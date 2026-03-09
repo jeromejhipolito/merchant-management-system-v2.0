@@ -1,0 +1,471 @@
+'use client'
+
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { useParams, useRouter } from 'next/navigation'
+import AppLayout from '@/components/layout/AppLayout'
+import StatusBadge from '@/components/ui/StatusBadge'
+import Button from '@/components/ui/Button'
+import Modal from '@/components/ui/Modal'
+import Toast from '@/components/ui/Toast'
+import useToast from '@/hooks/useToast'
+import Skeleton from '@/components/ui/Skeleton'
+import useDetail from '@/hooks/useDetail'
+import useAuthStore from '@/stores/authStore'
+import api from '@/lib/api'
+import { ENDPOINTS } from '@/lib/endpoints'
+import ActivityTimeline from '@/components/ui/ActivityTimeline'
+
+const GALLERY_TYPES = [
+  { key: 'gallery_photos', label: 'Photos', limit: 15 },
+  { key: 'gallery_interiors', label: 'Interiors', limit: 10 },
+  { key: 'gallery_exteriors', label: 'Exteriors', limit: 10 },
+  { key: 'gallery_feature_images', label: 'Feature Image', limit: 1 }
+]
+
+function GallerySection ({ merchantUuid, showToast }) {
+  const [activeTab, setActiveTab] = useState('gallery_photos')
+  const [images, setImages] = useState({})
+  const [uploading, setUploading] = useState(false)
+  const [deleting, setDeleting] = useState(null)
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [selectedMedia, setSelectedMedia] = useState(null)
+  const [replacing, setReplacing] = useState(null)
+  const fileRef = useRef(null)
+  const replaceRef = useRef(null)
+
+  const loadImages = useCallback(async (type) => {
+    if (!merchantUuid) return
+    try {
+      const res = await api.get(ENDPOINTS.merchants.gallery(merchantUuid, type))
+      const raw = res?.data?.data || res?.data || []
+      const items = Array.isArray(raw) ? raw : []
+      const normalized = items.map(item => {
+        if (item.attributes) return { id: item.id, ...item.attributes }
+        return item
+      })
+      setImages(prev => ({ ...prev, [type]: normalized }))
+    } catch {
+      setImages(prev => ({ ...prev, [type]: [] }))
+    }
+  }, [merchantUuid])
+
+  useEffect(() => {
+    GALLERY_TYPES.forEach(t => loadImages(t.key))
+  }, [loadImages])
+
+  async function handleUpload (e) {
+    const files = Array.from(e.target.files || [])
+    if (!files.length) return
+    setUploading(true)
+    try {
+      const form = new FormData()
+      form.append('type', activeTab)
+      files.forEach(f => form.append('gallery[]', f))
+      await api.post(ENDPOINTS.merchants.galleryUpload(merchantUuid), form)
+      showToast({ title: 'Upload successful', description: `${files.length} image(s) uploaded` })
+      await loadImages(activeTab)
+    } catch (err) {
+      const rawMsg = err?.message || err?.error_message || ''
+      const description = rawMsg.includes('cannot be opened') || rawMsg.includes('server')
+        ? 'Could not upload images. Please try again.'
+        : rawMsg || 'Could not upload images'
+      showToast({ title: 'Upload failed', description, variant: 'error' })
+    } finally {
+      setUploading(false)
+      if (fileRef.current) fileRef.current.value = ''
+    }
+  }
+
+  async function handleDelete () {
+    if (!selectedMedia) return
+    setDeleting(selectedMedia.id)
+    try {
+      await api.delete(ENDPOINTS.merchants.galleryMedia(merchantUuid, selectedMedia.id))
+      showToast({ title: 'Image deleted' })
+      await loadImages(activeTab)
+    } catch (err) {
+      showToast({ title: 'Delete failed', description: err.message || 'Could not delete image', variant: 'error' })
+    } finally {
+      setDeleting(null)
+      setShowDeleteModal(false)
+      setSelectedMedia(null)
+    }
+  }
+
+  async function handleReplace (e) {
+    const file = e.target.files?.[0]
+    if (!file || !replacing) return
+    try {
+      const form = new FormData()
+      form.append('photo', file)
+      await api.put(ENDPOINTS.merchants.galleryMedia(merchantUuid, replacing), form)
+      showToast({ title: 'Image replaced' })
+      await loadImages(activeTab)
+    } catch (err) {
+      showToast({ title: 'Replace failed', description: err.message || 'Could not replace image', variant: 'error' })
+    } finally {
+      setReplacing(null)
+      if (replaceRef.current) replaceRef.current.value = ''
+    }
+  }
+
+  const currentImages = images[activeTab] || []
+  const currentType = GALLERY_TYPES.find(t => t.key === activeTab)
+
+  return (
+    <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm mt-5'>
+      <Modal
+        open={showDeleteModal}
+        variant='delete'
+        title='Delete Image?'
+        message='Are you sure you want to delete this image? This action cannot be undone.'
+        onClose={() => { setShowDeleteModal(false); setSelectedMedia(null) }}
+        onConfirm={handleDelete}
+        isLoading={!!deleting}
+      />
+      <div className='flex items-center justify-between mb-4'>
+        <span className='font-display text-[14px] font-semibold text-neutral-900'>Photo Gallery</span>
+        <div className='flex items-center gap-2'>
+          <input
+            ref={fileRef}
+            type='file'
+            accept='image/jpeg,image/png,image/jpg'
+            multiple={currentType?.limit > 1}
+            className='hidden'
+            onChange={handleUpload}
+          />
+          <Button
+            variant='action'
+            size='sm'
+            loading={uploading}
+            onClick={() => fileRef.current?.click()}
+            icon={<svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><line x1='12' y1='5' x2='12' y2='19' /><line x1='5' y1='12' x2='19' y2='12' /></svg>}
+          >
+            Upload
+          </Button>
+        </div>
+      </div>
+      <div className='flex gap-1 mb-4 border-b border-neutral-100'>
+        {GALLERY_TYPES.map(t => (
+          <button
+            key={t.key}
+            type='button'
+            onClick={() => setActiveTab(t.key)}
+            className={`px-3 py-2 text-[12px] font-medium border-b-2 transition-colors cursor-pointer bg-transparent border-x-0 border-t-0 ${activeTab === t.key ? 'border-brand-500 text-brand-600' : 'border-transparent text-neutral-500 hover:text-neutral-700'}`}
+          >
+            {t.label} ({(images[t.key] || []).length}/{t.limit})
+          </button>
+        ))}
+      </div>
+      {currentImages.length === 0 ? (
+        <div className='flex flex-col items-center justify-center py-10 text-neutral-400'>
+          <svg width='32' height='32' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.5'><rect x='3' y='3' width='18' height='18' rx='2' ry='2' /><circle cx='8.5' cy='8.5' r='1.5' /><polyline points='21 15 16 10 5 21' /></svg>
+          <span className='text-[13px] mt-2'>No {currentType?.label.toLowerCase()} uploaded</span>
+        </div>
+      ) : (
+        <div className='grid grid-cols-4 gap-3'>
+          <input ref={replaceRef} type='file' accept='image/jpeg,image/png,image/jpg' className='hidden' onChange={handleReplace} />
+          {currentImages.map(img => (
+            <div key={img.id} className='group relative aspect-square rounded-lg overflow-hidden border border-neutral-200 bg-neutral-50'>
+              <img src={img.original_url} alt={img.file_name} className='w-full h-full object-cover' />
+              <div className='absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100'>
+                <button
+                  type='button'
+                  onClick={() => { setReplacing(img.id); replaceRef.current?.click() }}
+                  className='w-8 h-8 rounded-full bg-white/90 flex items-center justify-center cursor-pointer border-none hover:bg-white transition-colors'
+                  title='Replace'
+                >
+                  <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='#374151' strokeWidth='2'><path d='M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7' /><path d='M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z' /></svg>
+                </button>
+                <button
+                  type='button'
+                  onClick={() => { setSelectedMedia(img); setShowDeleteModal(true) }}
+                  className='w-8 h-8 rounded-full bg-white/90 flex items-center justify-center cursor-pointer border-none hover:bg-white transition-colors'
+                  title='Delete'
+                >
+                  <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='#EF4444' strokeWidth='2'><polyline points='3 6 5 6 21 6' /><path d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2' /></svg>
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function DetailSkeleton () {
+  return (
+    <div className='pb-4 animate-pulse'>
+      <div className='mb-5'>
+        <Skeleton height={14} width={130} />
+      </div>
+
+      <div className='flex items-start justify-between mb-7 gap-4'>
+        <div className='flex flex-col gap-2'>
+          <Skeleton height={26} width={260} rounded='rounded-md' />
+          <div className='flex items-center gap-2.5'>
+            <Skeleton height={22} width={72} rounded='rounded-full' />
+            <Skeleton height={12} width={90} />
+            <Skeleton height={12} width={120} />
+            <Skeleton height={12} width={100} />
+          </div>
+        </div>
+        <div className='flex items-center gap-2 flex-shrink-0'>
+          <Skeleton height={38} width={110} rounded='rounded-md' />
+          <Skeleton height={38} width={80} rounded='rounded-md' />
+          <Skeleton height={38} width={38} rounded='rounded-md' />
+        </div>
+      </div>
+
+      <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm'>
+        <div className='flex items-center justify-between mb-5'>
+          <Skeleton height={14} width={160} />
+        </div>
+        <div className='grid grid-cols-2 gap-4'>
+          {[...Array(9)].map((_, i) => (
+            <div key={i} className={i === 6 ? 'col-span-2' : ''}>
+              <Skeleton height={10} width={100} className='mb-2' />
+              <Skeleton height={14} width={i === 6 ? '80%' : 180} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function FieldGroup ({ label, value, mono, full }) {
+  return (
+    <div className={full ? 'col-span-2' : ''}>
+      <div className='text-[11px] font-semibold uppercase tracking-[0.5px] text-neutral-400 mb-1'>{label}</div>
+      <div className={`text-[14px] text-neutral-900 ${mono ? 'font-mono text-[13px]' : ''}`}>{value ?? '—'}</div>
+    </div>
+  )
+}
+
+export default function MerchantDetailPage () {
+  const { slug } = useParams()
+  const router = useRouter()
+  const { toast, showToast, dismissToast } = useToast()
+  const { data: merchant, isLoading, mutate } = useDetail(ENDPOINTS.merchants.detail, slug)
+  const { permissions } = useAuthStore()
+  const canEdit = permissions.includes('merchant.update')
+  const canDelete = permissions.includes('merchant.delete')
+  const canToggle = permissions.includes('merchant.update')
+  const canApprove = permissions.includes('merchant.storeApproval')
+
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [showStatusModal, setShowStatusModal] = useState(false)
+  const [showApprovalModal, setShowApprovalModal] = useState(false)
+  const [approvalAction, setApprovalAction] = useState(null)
+  const [approvalRemarks, setApprovalRemarks] = useState('')
+  const [deleteLoading, setDeleteLoading] = useState(false)
+  const [statusLoading, setStatusLoading] = useState(false)
+  const [approvalLoading, setApprovalLoading] = useState(false)
+
+  async function handleToggleStatus () {
+    setStatusLoading(true)
+    try {
+      await api.post(ENDPOINTS.merchants.toggleActive(slug))
+      await mutate()
+      showToast({ title: 'Status updated', description: `Merchant is now ${merchant?.is_active ? 'inactive' : 'active'}` })
+    } catch (err) {
+      showToast({ title: 'Status update failed', description: err.message || 'Something went wrong', variant: 'error' })
+    } finally {
+      setStatusLoading(false)
+      setShowStatusModal(false)
+    }
+  }
+
+  async function handleApproval () {
+    if (!approvalAction) return
+    setApprovalLoading(true)
+    try {
+      await api.put(ENDPOINTS.merchants.storeUpdateStatus(slug), {
+        status: approvalAction,
+        remarks: approvalRemarks || undefined
+      })
+      await mutate()
+      showToast({ title: `Merchant ${approvalAction}`, description: `Merchant has been ${approvalAction} successfully` })
+    } catch (err) {
+      showToast({ title: 'Approval failed', description: err.message || 'Something went wrong', variant: 'error' })
+    } finally {
+      setApprovalLoading(false)
+      setShowApprovalModal(false)
+      setApprovalAction(null)
+      setApprovalRemarks('')
+    }
+  }
+
+  async function handleDelete () {
+    setDeleteLoading(true)
+    try {
+      await api.delete(ENDPOINTS.merchants.delete(slug))
+      showToast({ title: 'Merchant deleted', description: `${merchant?.name} has been removed` })
+      setTimeout(() => router.push('/merchants'), 800)
+    } catch (err) {
+      showToast({ title: 'Delete failed', description: err.message || 'Something went wrong', variant: 'error' })
+      setDeleteLoading(false)
+      setShowDeleteModal(false)
+    }
+  }
+
+  return (
+    <AppLayout breadcrumbs={['Operations', 'Merchants', 'Merchant Detail']}>
+      <Toast toast={toast} onDismiss={dismissToast} />
+      <Modal
+        open={showDeleteModal}
+        variant='delete'
+        title='Archive Merchant?'
+        message={<span>Are you sure you want to archive <strong>{merchant?.name}</strong>? The merchant will be soft-deleted and can be restored later.</span>}
+        consequences={['Merchant will be archived and hidden from active lists', 'Merchant portal access will be suspended', 'Can be restored by an administrator']}
+        onClose={() => setShowDeleteModal(false)}
+        onConfirm={handleDelete}
+        isLoading={deleteLoading}
+      />
+      <Modal
+        open={showStatusModal}
+        variant='confirm'
+        title={merchant?.is_active ? 'Deactivate Merchant?' : 'Activate Merchant?'}
+        message={<span>Are you sure you want to {merchant?.is_active ? 'deactivate' : 'activate'} <strong>{merchant?.name}</strong>? {merchant?.is_active ? 'The merchant will lose access to their portal and all stores will be hidden.' : 'The merchant will regain access to their portal and stores will become visible.'}</span>}
+        confirmLabel={merchant?.is_active ? 'Deactivate' : 'Activate'}
+        confirmColor={merchant?.is_active ? 'amber' : 'brand'}
+        onClose={() => setShowStatusModal(false)}
+        onConfirm={handleToggleStatus}
+        isLoading={statusLoading}
+      />
+      <Modal
+        open={showApprovalModal}
+        variant={approvalAction === 'rejected' ? 'delete' : 'confirm'}
+        title={approvalAction === 'approved' ? 'Approve Merchant?' : 'Reject Merchant?'}
+        message={
+          <div>
+            <p className='mb-3'>Are you sure you want to {approvalAction === 'approved' ? 'approve' : 'reject'} <strong>{merchant?.name}</strong>?</p>
+            <label className='block text-[12px] font-medium text-neutral-600 mb-1'>Remarks (optional)</label>
+            <textarea
+              value={approvalRemarks}
+              onChange={(e) => setApprovalRemarks(e.target.value)}
+              placeholder='Add remarks...'
+              className='w-full h-20 px-3 py-2 text-[13px] bg-white border border-neutral-200 rounded-lg text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-400 resize-none'
+            />
+          </div>
+        }
+        confirmLabel={approvalAction === 'approved' ? 'Approve' : 'Reject'}
+        confirmColor={approvalAction === 'approved' ? 'brand' : 'red'}
+        onClose={() => { setShowApprovalModal(false); setApprovalAction(null); setApprovalRemarks('') }}
+        onConfirm={handleApproval}
+        isLoading={approvalLoading}
+      />
+
+      {isLoading ? <DetailSkeleton /> : (
+        <div className='pb-4'>
+          <button
+            type='button'
+            onClick={() => router.push('/merchants')}
+            className='inline-flex items-center gap-1.5 text-brand-600 text-[13px] font-semibold no-underline mb-5 transition-opacity hover:opacity-75 cursor-pointer bg-transparent border-none p-0'
+          >
+            <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><polyline points='15 18 9 12 15 6' /></svg>
+            Back to Merchants
+          </button>
+
+          <div className='flex items-start justify-between mb-7 gap-4'>
+            <div className='flex flex-col gap-2'>
+              <h1 className='font-display text-[26px] font-bold text-neutral-900 leading-tight'>{merchant?.name ?? '—'}</h1>
+              <div className='flex items-center gap-2.5 flex-wrap'>
+                <StatusBadge status={merchant?.status ?? 'inactive'} />
+                <span className='text-[12px] text-neutral-500'>ID: {merchant?.code ?? '—'}</span>
+                <span className='text-neutral-300 text-[12px]'>·</span>
+                <span className='text-[12px] text-neutral-500'>Registered {merchant?.created_at ?? '—'}</span>
+                <span className='text-neutral-300 text-[12px]'>·</span>
+                <span className='text-[12px] text-neutral-500'>{merchant?.line_of_business_name ?? '—'}</span>
+              </div>
+            </div>
+            <div className='flex items-center gap-2 flex-shrink-0'>
+              {canApprove && (merchant?.status === 'pending' || merchant?.status === 'for approval') && (
+                <>
+                  <Button
+                    variant='action'
+                    loading={approvalLoading}
+                    onClick={() => { setApprovalAction('approved'); setShowApprovalModal(true) }}
+                    icon={<svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><polyline points='20 6 9 17 4 12' /></svg>}
+                  >
+                    Approve
+                  </Button>
+                  <Button
+                    variant='outline'
+                    loading={approvalLoading}
+                    onClick={() => { setApprovalAction('rejected'); setShowApprovalModal(true) }}
+                    className='border-red-200 text-red-600 hover:bg-red-50'
+                    icon={<svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><line x1='18' y1='6' x2='6' y2='18' /><line x1='6' y1='6' x2='18' y2='18' /></svg>}
+                  >
+                    Reject
+                  </Button>
+                </>
+              )}
+              {canToggle && (
+                <Button
+                  variant='outline'
+                  loading={statusLoading}
+                  onClick={() => setShowStatusModal(true)}
+                  icon={<svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'><circle cx='12' cy='12' r='10' /><line x1='12' y1='8' x2='12' y2='12' /><line x1='12' y1='16' x2='12.01' y2='16' /></svg>}
+                >
+                  {merchant?.is_active ? 'Deactivate' : 'Activate'}
+                </Button>
+              )}
+              {canEdit && (
+                <Button
+                  variant='action'
+                  onClick={() => router.push(`/merchants/${slug}/edit`)}
+                  icon={<svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'><path d='M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7' /><path d='M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z' /></svg>}
+                >
+                  Edit
+                </Button>
+              )}
+              {canDelete && (
+                <button
+                  type='button'
+                  onClick={() => setShowDeleteModal(true)}
+                  className='h-[38px] w-[38px] rounded-md border-[1.5px] border-red-200 bg-transparent flex items-center justify-center cursor-pointer hover:bg-red-50 hover:border-red-300 transition-colors'
+                >
+                  <svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='#EF4444' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+                    <polyline points='3 6 5 6 21 6' />
+                    <path d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2' />
+                  </svg>
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm'>
+            <div className='flex items-center justify-between mb-5'>
+              <span className='font-display text-[14px] font-semibold text-neutral-900'>Business Information</span>
+            </div>
+            <div className='grid grid-cols-2 gap-4'>
+              <FieldGroup label='Business Name' value={merchant?.name} />
+              <FieldGroup label='Registration Number' value={merchant?.registration_no} mono />
+              <FieldGroup label='Line of Business' value={merchant?.line_of_business_name} />
+              <FieldGroup label='Branch' value={merchant?.branch} />
+              <FieldGroup label='TIN Number' value={merchant?.tin_number} mono />
+              <FieldGroup label='Store Code' value={merchant?.code} mono />
+              <FieldGroup label='Description' value={merchant?.description} full />
+              <FieldGroup label='Store Link' value={merchant?.store_link} />
+              <FieldGroup label='URL Slug' value={merchant?.slug} mono />
+            </div>
+          </div>
+
+          {merchant?.uuid && (
+            <GallerySection merchantUuid={merchant.uuid} showToast={showToast} />
+          )}
+
+          {merchant?.id && (
+            <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm mt-5'>
+              <span className='font-display text-[14px] font-semibold text-neutral-900 block mb-4'>Activity History</span>
+              <ActivityTimeline modelType='merchant' modelId={merchant.id} maxItems={10} />
+            </div>
+          )}
+        </div>
+      )}
+    </AppLayout>
+  )
+}
