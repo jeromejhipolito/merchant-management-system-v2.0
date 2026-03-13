@@ -63,9 +63,8 @@ function getAvatarGradient (initials) {
 
 const roleBadgeStyles = {
   'Super Admin': 'bg-gradient-to-r from-brand-800 to-brand-600 text-white',
-  Admin: 'bg-blue-700 text-white',
-  Moderator: 'bg-purple-700 text-white',
-  Support: 'bg-sky-700 text-white',
+  'Merchant Admin': 'bg-blue-700 text-white',
+  'Customer Support': 'bg-sky-700 text-white',
 }
 
 const statusDotColors = {
@@ -83,6 +82,10 @@ const statusTextColors = {
 export default function UsersPage () {
   const router = useRouter()
   const currentUser = useAuthStore((s) => s.user)
+  const permissions = useAuthStore((s) => s.permissions)
+  const canCreate = permissions.includes('user.create')
+  const canUpdate = permissions.includes('user.update')
+  const canDelete = permissions.includes('user.delete')
   const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1))
   const [search, setSearch] = useQueryState('q', parseAsString.withDefault(''))
   const [roleFilter, setRoleFilter] = useQueryState('role', parseAsString.withDefault(''))
@@ -138,9 +141,8 @@ export default function UsersPage () {
   const roleOptions = [
     { label: 'All Roles', value: '' },
     { label: 'Super Admin', value: 'super admin' },
-    { label: 'Admin', value: 'admin' },
-    { label: 'Moderator', value: 'moderator' },
-    { label: 'Support', value: 'support' },
+    { label: 'Merchant Admin', value: 'merchant admin' },
+    { label: 'Customer Support', value: 'customer support' },
   ]
 
   const statusOptions = [
@@ -245,17 +247,18 @@ export default function UsersPage () {
       width: '80px',
       render: (row) => (
         <ActionMenu
-          items={
-            row.status === 'locked'
+          items={[
+            ...(row.status === 'locked'
               ? [
-                  { label: 'Unlock', icon: <><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 9.9-1" /></>, onClick: () => handleUnsupported('Unlock') },
-                  { label: 'Delete', icon: <><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></>, onClick: () => handleUnsupported('Delete'), danger: true },
+                  canUpdate && { label: 'Unlock', icon: <><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 9.9-1" /></>, onClick: () => handleUnsupported('Unlock') },
+                  canDelete && { label: 'Delete', icon: <><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></>, onClick: () => handleUnsupported('Delete'), danger: true },
                 ]
               : [
-                  { label: 'Edit', icon: <><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></>, onClick: () => router.push(`/users/create?edit=${row.id}`) },
-                  { label: 'Lock', icon: <><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></>, onClick: () => handleUnsupported('Lock'), danger: true },
+                  canUpdate && { label: 'Edit', icon: <><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></>, onClick: () => router.push(`/users/create?edit=${row.id}`) },
+                  canUpdate && { label: 'Lock', icon: <><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></>, onClick: () => handleUnsupported('Lock'), danger: true },
                 ]
-          }
+            ),
+          ].filter(Boolean)}
         />
       )
     }
@@ -268,12 +271,11 @@ export default function UsersPage () {
         title="User Management"
         subtitle="Manage platform administrators and staff accounts"
       >
-        <Button variant="ghost" icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>} onClick={() => handleUnsupported('Export')}>
-          Export
-        </Button>
-        <Button variant="action" onClick={() => router.push('/users/create')} icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="8.5" cy="7" r="4" /><line x1="20" y1="8" x2="20" y2="14" /><line x1="23" y1="11" x2="17" y2="11" /></svg>}>
-          Invite User
-        </Button>
+        {canCreate && (
+          <Button variant="action" onClick={() => router.push('/users/create')} icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="8.5" cy="7" r="4" /><line x1="20" y1="8" x2="20" y2="14" /><line x1="23" y1="11" x2="17" y2="11" /></svg>}>
+            Invite User
+          </Button>
+        )}
       </PageHeader>
 
       <KPIStrip items={kpis} />

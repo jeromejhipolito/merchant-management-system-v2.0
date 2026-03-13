@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import useSWR from 'swr'
@@ -26,11 +26,12 @@ export default function EnrollMerchantPage () {
   const [showPass, setShowPass] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const { register, handleSubmit, setValue, watch, formState: { errors }, setError: setFieldError } = useForm({
+  const { register, handleSubmit, setValue, watch, formState: { errors, isDirty }, setError: setFieldError } = useForm({
     defaultValues: {
       business_name: '',
       branch_name: '',
       line_of_business_id: '',
+      organization_id: '',
       first_name: '',
       last_name: '',
       email: '',
@@ -50,7 +51,8 @@ export default function EnrollMerchantPage () {
   const selectedLobId = watch('line_of_business_id')
 
   const { data: lobData } = useSWR(ENDPOINTS.lob.flatList)
-  const { data: cityData } = useSWR(ENDPOINTS.address.cities)
+  const { data: orgData } = useSWR(ENDPOINTS.business.list)
+  const { data: cityData } = useSWR(`${ENDPOINTS.address.cities}?page[size]=9999`)
   const { data: filterData } = useSWR(
     selectedLobId ? ENDPOINTS.filters.flatList(selectedLobId) : null
   )
@@ -58,7 +60,26 @@ export default function EnrollMerchantPage () {
   const filterOptions = filterData?.data || filterData || []
 
   const lobOptions = lobData?.data || lobData || []
+  const orgOptions = orgData?.data || orgData || []
   const cityOptions = cityData?.data || cityData || []
+
+  const handleBeforeUnload = useCallback((e) => {
+    if (isDirty) {
+      e.preventDefault()
+    }
+  }, [isDirty])
+
+  useEffect(() => {
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [handleBeforeUnload])
+
+  function handleNavigateBack () {
+    if (isDirty) {
+      if (!window.confirm('You have unsaved changes. Are you sure you want to leave?')) return
+    }
+    router.push('/merchants')
+  }
 
   function regeneratePassword () {
     setValue('password', generatePassword())
@@ -71,6 +92,7 @@ export default function EnrollMerchantPage () {
         business_name: data.business_name,
         branch_name: data.branch_name,
         line_of_business_id: data.line_of_business_id,
+        organization_id: data.organization_id ? Number(data.organization_id) : undefined,
         registration_no: data.registration_number || undefined,
         first_name: data.first_name,
         last_name: data.last_name,
@@ -106,7 +128,7 @@ export default function EnrollMerchantPage () {
       <div className='pb-4'>
         <button
           type='button'
-          onClick={() => router.push('/merchants')}
+          onClick={handleNavigateBack}
           className='inline-flex items-center gap-1.5 text-brand-600 text-[13px] font-semibold no-underline mb-5 transition-opacity hover:opacity-75 cursor-pointer bg-transparent border-none'
         >
           <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><polyline points='15 18 9 12 15 6' /></svg>
@@ -149,6 +171,18 @@ export default function EnrollMerchantPage () {
                   {Array.isArray(lobOptions) && lobOptions.map((lob) => (
                     <option key={lob.id || lob.uuid} value={lob.id || lob.uuid}>
                       {lob.name || lob.title}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+            </FormRow>
+            <FormRow cols={1}>
+              <FormField label='Business Organization' required error={errors.organization_id?.message}>
+                <Select {...register('organization_id', { required: 'Business organization is required' })}>
+                  <option value=''>Select business organization...</option>
+                  {Array.isArray(orgOptions) && orgOptions.map((org) => (
+                    <option key={org.id || org.uuid} value={org.id || org.uuid}>
+                      {org.name}
                     </option>
                   ))}
                 </Select>
@@ -208,14 +242,16 @@ export default function EnrollMerchantPage () {
               </FormField>
             </FormRow>
             <FormRow cols={2}>
-              <FormField label='Phone Number'>
+              <FormField label='Phone Number' id='phone'>
                 <div className='flex'>
                   <div className='flex items-center gap-1.5 h-[38px] px-3 bg-neutral-50 border border-neutral-200 border-r-0 rounded-l-lg text-[13px] font-semibold text-neutral-700 flex-shrink-0'>
                     <span className='text-sm'>🇵🇭</span>
                     +63
                   </div>
                   <input
+                    id='phone'
                     type='tel'
+                    aria-label='Phone Number'
                     className='flex-1 h-[38px] px-3 text-[13px] bg-white border border-neutral-200 rounded-r-lg text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-400'
                     placeholder='9XX XXX XXXX'
                     {...register('phone')}
@@ -226,6 +262,8 @@ export default function EnrollMerchantPage () {
                 <div className='relative flex'>
                   <input
                     type={showPass ? 'text' : 'password'}
+                    id='password'
+                    aria-label='Password'
                     className='flex-1 h-[38px] px-3 pr-20 text-[13px] bg-white border border-neutral-200 rounded-lg text-neutral-900 font-mono focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-400'
                     readOnly
                     {...register('password', { required: 'Password is required', minLength: { value: 8, message: 'Min 8 characters' } })}
@@ -303,14 +341,16 @@ export default function EnrollMerchantPage () {
               <FormField label='Store Email'>
                 <TextInput type='email' placeholder='store@example.com' {...register('store_email')} />
               </FormField>
-              <FormField label='Store Phone'>
+              <FormField label='Store Phone' id='store_phone'>
                 <div className='flex'>
                   <div className='flex items-center gap-1.5 h-[38px] px-3 bg-neutral-50 border border-neutral-200 border-r-0 rounded-l-lg text-[13px] font-semibold text-neutral-700 flex-shrink-0'>
                     <span className='text-sm'>🇵🇭</span>
                     +63
                   </div>
                   <input
+                    id='store_phone'
                     type='tel'
+                    aria-label='Store Phone'
                     className='flex-1 h-[38px] px-3 text-[13px] bg-white border border-neutral-200 rounded-r-lg text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-400'
                     placeholder='9XX XXX XXXX'
                     {...register('store_phone')}
@@ -321,7 +361,7 @@ export default function EnrollMerchantPage () {
           </FormCard>
 
           <div className='flex items-center justify-end gap-3 mt-8 pt-6 border-t border-neutral-200'>
-            <Button variant='outline' type='button' onClick={() => router.push('/merchants')}>Cancel</Button>
+            <Button variant='outline' type='button' onClick={handleNavigateBack}>Cancel</Button>
             <Button
               variant='action'
               type='submit'

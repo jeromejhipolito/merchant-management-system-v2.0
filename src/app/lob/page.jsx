@@ -19,6 +19,7 @@ import useToast from '@/hooks/useToast'
 import api from '@/lib/api'
 import { ENDPOINTS } from '@/lib/endpoints'
 import useAuthStore from '@/stores/authStore'
+import usePermissionGuard from '@/hooks/usePermissionGuard'
 
 function LOBFormSheet ({ open, onClose, item, onSave, showToast }) {
   const [isSaving, setIsSaving] = useState(false)
@@ -65,7 +66,7 @@ function LOBFormSheet ({ open, onClose, item, onSave, showToast }) {
       onSave?.()
       onClose?.()
     } catch (err) {
-      const errors = err?.response?.data?.errors
+      const errors = err?.errors || err?.response?.data?.errors
       if (errors && typeof errors === 'object') {
         const mapped = {}
         for (const [field, messages] of Object.entries(errors)) {
@@ -73,7 +74,7 @@ function LOBFormSheet ({ open, onClose, item, onSave, showToast }) {
         }
         setFieldErrors(mapped)
       } else {
-        const msg = err?.response?.data?.message || (isEdit ? 'Failed to update category' : 'Failed to create category')
+        const msg = err?.message || err?.response?.data?.message || (isEdit ? 'Failed to update category' : 'Failed to create category')
         showToast?.({ title: msg, description: 'Please try again.', variant: 'error' })
       }
     } finally {
@@ -193,7 +194,7 @@ function FilterFormSheet ({ open, onClose, filter, lobId, onSave, showToast }) {
       onSave?.()
       onClose?.()
     } catch (err) {
-      const errors = err?.response?.data?.errors
+      const errors = err?.errors || err?.response?.data?.errors
       if (errors && typeof errors === 'object') {
         const mapped = {}
         for (const [field, messages] of Object.entries(errors)) {
@@ -201,7 +202,7 @@ function FilterFormSheet ({ open, onClose, filter, lobId, onSave, showToast }) {
         }
         setFieldErrors(mapped)
       } else {
-        const msg = err?.response?.data?.message || (isEdit ? 'Failed to update filter' : 'Failed to create filter')
+        const msg = err?.message || err?.response?.data?.message || (isEdit ? 'Failed to update filter' : 'Failed to create filter')
         showToast?.({ title: msg, description: 'Please try again.', variant: 'error' })
       }
     } finally {
@@ -246,6 +247,7 @@ function FilterFormSheet ({ open, onClose, filter, lobId, onSave, showToast }) {
 }
 
 export default function LineOfBusinessPage () {
+  usePermissionGuard('lineOfBusiness.viewAny')
   const [activeCategory, setActiveCategory] = useQueryState('cat', parseAsString.withDefault(''))
   const [search, setSearch] = useQueryState('q', parseAsString.withDefault(''))
   const [statusFilter, setStatusFilter] = useQueryState('status', parseAsString.withDefault(''))
@@ -262,8 +264,8 @@ export default function LineOfBusinessPage () {
   const permissions = useAuthStore((s) => s.permissions)
   const canWrite = permissions.includes('lineOfBusiness.update') || permissions.includes('lineOfBusiness.create')
   const canDelete = permissions.includes('lineOfBusiness.delete')
-  const canWriteFilter = permissions.includes('generalFilter.update') || permissions.includes('generalFilter.create')
-  const canDeleteFilter = permissions.includes('generalFilter.delete')
+  const canWriteFilter = permissions.includes('generalFilters.update') || permissions.includes('generalFilters.create')
+  const canDeleteFilter = permissions.includes('generalFilters.delete')
 
   const debouncedSearch = useDebouncedValue(search, 300)
 
@@ -373,7 +375,7 @@ export default function LineOfBusinessPage () {
           )}
         </PageHeader>
 
-        <div className='grid grid-cols-3 gap-4 mb-7'>
+        <div className='grid grid-cols-1 sm:grid-cols-3 gap-4 mb-7'>
           {isLoading ? (
             [1, 2, 3].map((i) => (
               <div key={i} className='bg-surface-base border border-neutral-200 rounded-xl p-5 shadow-sm animate-pulse'>
@@ -412,7 +414,7 @@ export default function LineOfBusinessPage () {
             <EmptyState
               title='No categories found'
               description={search ? 'Try adjusting your search terms.' : 'Create your first business category to get started.'}
-              action={!search && (
+              action={!search && canWrite && (
                 <Button variant='action' onClick={() => { setEditItem(null); setSheetOpen(true) }}>
                   Add Category
                 </Button>
@@ -420,7 +422,7 @@ export default function LineOfBusinessPage () {
             />
           </div>
         ) : (
-          <div className='grid gap-5' style={{ gridTemplateColumns: '1fr 380px' }}>
+          <div className='grid gap-5 grid-cols-1 lg:grid-cols-[1fr_380px]'>
             <div className='bg-surface-base border border-neutral-200 rounded-xl shadow-sm overflow-hidden'>
               <div className='flex items-center justify-between px-5 py-4 border-b border-neutral-100'>
                 <div className='font-display text-[14px] font-semibold text-neutral-900'>Business Categories</div>
@@ -530,7 +532,7 @@ export default function LineOfBusinessPage () {
             </div>
 
             {active && (
-              <div className='bg-surface-base border border-neutral-200 rounded-xl shadow-sm overflow-hidden sticky top-20 self-start'>
+              <div className='hidden lg:block bg-surface-base border border-neutral-200 rounded-xl shadow-sm overflow-hidden sticky top-20 self-start'>
                 <div className='p-5 bg-gradient-to-br from-brand-800 to-brand-950'>
                   <div className='w-[52px] h-[52px] rounded-[14px] bg-white/15 flex items-center justify-center text-[20px] font-bold text-white mb-3 overflow-hidden'>
                     {active.icon_url ? (

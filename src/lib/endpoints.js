@@ -13,16 +13,25 @@ export const ENDPOINTS = {
     detail: (slug) => `/admin/merchants/${slug}`,
     storeInfo: (id) => `/admin/merchants/store-info/${id}`,
     toggleStatus: (id) => `/admin/merchants/toggle-status/${id}`,
-    toggleActive: (slug) => `/admin/merchants/${slug}/toggle-active`,
+    toggleActive: (slug) => `/admin/merchants/toggle-status/${slug}`,
     storeUpdateStatus: (slug) => `/admin/merchants/store-update-status/${slug}`,
     manualCreate: '/admin/merchant/manual-create',
     update: (slug) => `/admin/merchants/${slug}`,
     delete: (slug) => `/admin/merchants/${slug}`,
     servicesGroups: (uuid) => `/merchant/${uuid}/services-groups`,
+    serviceGroupCreate: '/service-groups',
+    serviceGroup: (id) => `/service-groups/${id}`,
+    serviceItemCreate: '/services',
+    serviceItem: (id) => `/services/${id}`,
     gallery: (uuid, type) => `/merchant/${uuid}/gallery/${type}`,
     galleryUpload: (uuid) => `/merchant/${uuid}/gallery`,
     galleryMedia: (uuid, mediaId) => `/merchant/${uuid}/gallery/${mediaId}`,
-    requiredFields: (uuid) => `/merchant/${uuid}/required-fields`
+    requiredFields: (uuid) => `/merchant/${uuid}/required-fields`,
+    notes: (slug) => `/admin/merchants/${slug}/notes`,
+    noteDetail: (slug, id) => `/admin/merchants/${slug}/notes/${id}`,
+    messages: (slug) => `/admin/merchants/${slug}/messages`,
+    messageDetail: (slug, id) => `/admin/merchants/${slug}/messages/${id}`,
+    messageMarkRead: (slug, id) => `/admin/merchants/${slug}/messages/${id}/mark-read`
   },
   ads: {
     list: '/ads',
@@ -35,9 +44,8 @@ export const ENDPOINTS = {
   campaigns: {
     list: '/campaigns',
     detail: (id) => `/campaigns/${id}`,
-    publish: (id) => `/campaigns/${id}/publish`,
-    unpublish: (id) => `/campaigns/${id}/unpublish`,
-    sync: (id) => `/campaigns/${id}/sync`,
+    update: (id) => `/campaigns/${id}`,
+    destroy: (id) => `/campaigns/${id}`,
     performance: (id) => `/campaigns/${id}/performance`
   },
   promotions: {
@@ -51,7 +59,6 @@ export const ENDPOINTS = {
     updateDraft: (id) => `/promotions/draft/${id}`,
     coupons: (id) => `/promotions/${id}/coupons`,
     exportCoupons: (id) => `/promotions/${id}/coupons/export`,
-    redeemCoupon: (id) => `/coupons/${id}/redeem`,
     dropdown: '/promotions/for-dropdown'
   },
   customers: {

@@ -11,7 +11,7 @@ export default function useCampaignDetail (campaignId) {
 
   const { data: campaign, isLoading, mutate } = useSWR(
     campaignId ? ENDPOINTS.campaigns.detail(campaignId) : null,
-    (url) => api.get(url).then(r => r.data)
+    (url) => api.get(url).then(r => r.data?.data || r.data)
   )
 
   const { data: timeSeries } = useSWR(
@@ -19,31 +19,30 @@ export default function useCampaignDetail (campaignId) {
     (url) => api.get(url).then(r => r.data).catch(() => [])
   )
 
-  async function publish () {
+  async function update (data) {
     setIsProcessing(true)
     setError(null)
     try {
-      await api.post(ENDPOINTS.campaigns.publish(campaignId))
+      const response = await api.put(ENDPOINTS.campaigns.update(campaignId), data)
       await mutate()
-      return true
+      return response
     } catch (err) {
-      setError(err.message || 'Failed to publish')
-      return false
+      setError(err.message || 'Failed to update')
+      throw err
     } finally {
       setIsProcessing(false)
     }
   }
 
-  async function unpublish () {
+  async function destroy () {
     setIsProcessing(true)
     setError(null)
     try {
-      await api.post(ENDPOINTS.campaigns.unpublish(campaignId))
-      await mutate()
+      await api.delete(ENDPOINTS.campaigns.destroy(campaignId))
       return true
     } catch (err) {
-      setError(err.message || 'Failed to unpublish')
-      return false
+      setError(err.message || 'Failed to delete')
+      throw err
     } finally {
       setIsProcessing(false)
     }
@@ -55,8 +54,8 @@ export default function useCampaignDetail (campaignId) {
     isLoading,
     isProcessing,
     error,
-    publish,
-    unpublish,
+    update,
+    destroy,
     mutate,
   }
 }

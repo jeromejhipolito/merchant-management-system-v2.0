@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import useSWR from 'swr'
+import usePermissionGuard from '@/hooks/usePermissionGuard'
 import AppLayout from '@/components/layout/AppLayout'
 import FormCard from '@/components/ui/FormCard'
 import FormField from '@/components/ui/FormField'
@@ -97,17 +98,21 @@ function EditFormSkeleton () {
 export default function EditMerchantPage () {
   const { slug } = useParams()
   const router = useRouter()
+  const hasAccess = usePermissionGuard('merchant.update')
   const { toast, showToast, dismissToast } = useToast()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const { data: merchant, isLoading: detailLoading } = useDetail(ENDPOINTS.merchants.detail, slug)
+  const { data: merchant, isLoading: detailLoading, mutate: mutateDetail } = useDetail(ENDPOINTS.merchants.detail, slug)
   const { data: lobData } = useSWR(ENDPOINTS.lob.flatList)
+  const { data: orgData } = useSWR(ENDPOINTS.business.list)
   const { data: cityData } = useSWR(ENDPOINTS.address.cities)
 
   const lobOptions = lobData?.data || lobData || []
+  const orgOptions = orgData?.data || orgData || []
   const cityOptions = cityData?.data || cityData || []
 
-  const { register, handleSubmit, setValue, watch, reset, formState: { errors }, setError: setFieldError } = useForm()
+  const { register, handleSubmit, setValue, watch, reset, formState: { errors, isDirty }, setError: setFieldError } = useForm()
+  const [isFormReset, setIsFormReset] = useState(false)
 
   const selectedLobId = watch('line_of_business_id')
   const { data: filterData } = useSWR(
@@ -119,10 +124,13 @@ export default function EditMerchantPage () {
     if (merchant && lobOptions.length > 0) {
       const existingFilterIds = (merchant.generalFilters || []).map((f) => String(f.id))
       const addr = merchant.address || {}
+      const orgId = merchant.businessOrganization?.id || merchant.business_organization_id || ''
+      const cityId = addr.city?.id || addr.city_id || ''
       reset({
         business_name: merchant.name || '',
         branch_name: merchant.branch || '',
         line_of_business_id: String(merchant.line_of_business || ''),
+        organization_id: orgId ? String(orgId) : '',
         registration_number: merchant.registration_no || '',
         description: merchant.description || '',
         tin_number: merchant.tin_number || '',
@@ -130,12 +138,31 @@ export default function EditMerchantPage () {
         general_filter_ids: existingFilterIds,
         address_line_1: addr.address_line_1 || '',
         address_line_2: addr.address_line_2 || '',
-        city_id: addr.city?.id ? String(addr.city.id) : '',
+        city_id: cityId ? String(cityId) : '',
         postal_code: addr.postal_code || '',
         landmark: addr.landmark || ''
       })
+      setIsFormReset(true)
     }
-  }, [merchant, lobOptions, reset])
+  }, [merchant, lobOptions, orgOptions, cityOptions, reset])
+
+  const handleBeforeUnload = useCallback((e) => {
+    if (isDirty && isFormReset) {
+      e.preventDefault()
+    }
+  }, [isDirty, isFormReset])
+
+  useEffect(() => {
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [handleBeforeUnload])
+
+  function handleNavigateBack () {
+    if (isDirty && isFormReset) {
+      if (!window.confirm('You have unsaved changes. Are you sure you want to leave?')) return
+    }
+    router.push(`/merchants/${slug}`)
+  }
 
   async function onSubmit (data) {
     setIsSubmitting(true)
@@ -145,6 +172,7 @@ export default function EditMerchantPage () {
         branch_name: data.branch_name,
         line_of_business_id: data.line_of_business_id,
         registration_number: data.registration_number || undefined,
+        organization_id: data.organization_id ? Number(data.organization_id) : undefined,
         description: data.description || undefined,
         tin_number: data.tin_number || undefined,
         store_link: data.store_link || undefined,
@@ -156,6 +184,7 @@ export default function EditMerchantPage () {
         postal_code: data.postal_code || undefined,
         landmark: data.landmark || undefined
       })
+      await mutateDetail()
       showToast({ title: 'Merchant updated', description: 'Changes saved successfully' })
       setTimeout(() => router.push(`/merchants/${slug}`), 1000)
     } catch (err) {
@@ -169,6 +198,8 @@ export default function EditMerchantPage () {
       setIsSubmitting(false)
     }
   }
+
+  if (!hasAccess) return null
 
   if (detailLoading) {
     return (
@@ -184,7 +215,7 @@ export default function EditMerchantPage () {
       <div className='pb-4'>
         <button
           type='button'
-          onClick={() => router.push(`/merchants/${slug}`)}
+          onClick={handleNavigateBack}
           className='inline-flex items-center gap-1.5 text-brand-600 text-[13px] font-semibold no-underline mb-5 transition-opacity hover:opacity-75 cursor-pointer bg-transparent border-none p-0'
         >
           <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><polyline points='15 18 9 12 15 6' /></svg>
@@ -193,7 +224,7 @@ export default function EditMerchantPage () {
 
         <div className='mb-7'>
           <h1 className='font-display text-[24px] font-bold text-neutral-900 mb-1'>Edit Merchant</h1>
-          <p className='text-[14px] text-neutral-500'>Update merchant information for {merchant?.name}</p>
+          <p className='text-[14px] text-neutral-600'>Update merchant information for {merchant?.name}</p>
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)}>
@@ -232,6 +263,18 @@ export default function EditMerchantPage () {
                 </Select>
               </FormField>
             </FormRow>
+            <FormRow cols={1}>
+              <FormField label='Business Organization' error={errors.organization_id?.message}>
+                <Select {...register('organization_id')}>
+                  <option value=''>Select business organization...</option>
+                  {Array.isArray(orgOptions) && orgOptions.map((org) => (
+                    <option key={org.id || org.uuid} value={org.id || org.uuid}>
+                      {org.name}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+            </FormRow>
             {Array.isArray(filterOptions) && filterOptions.length > 0 && (
               <FormRow cols={1}>
                 <FormField label='General Filters'>
@@ -240,7 +283,7 @@ export default function EditMerchantPage () {
                       <label key={filter.id} className='inline-flex items-center gap-2 cursor-pointer text-[13px] text-neutral-700'>
                         <input
                           type='checkbox'
-                          value={filter.id}
+                          value={String(filter.id)}
                           className='w-4 h-4 rounded border-neutral-300 text-brand-600 focus:ring-brand-500'
                           {...register('general_filter_ids')}
                         />
@@ -334,7 +377,7 @@ export default function EditMerchantPage () {
           </FormCard>
 
           <div className='flex items-center justify-end gap-3 mt-8 pt-6 border-t border-neutral-200'>
-            <Button variant='outline' type='button' onClick={() => router.push(`/merchants/${slug}`)}>Cancel</Button>
+            <Button variant='outline' type='button' onClick={handleNavigateBack}>Cancel</Button>
             <Button
               variant='action'
               type='submit'

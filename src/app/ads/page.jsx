@@ -1,6 +1,8 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useQueryState, parseAsString, parseAsInteger } from 'nuqs'
+import useAuthStore from '@/stores/authStore'
 import AppLayout from '@/components/layout/AppLayout'
 import PageHeader from '@/components/ui/PageHeader'
 import KPIStrip from '@/components/ui/KPIStrip'
@@ -9,6 +11,7 @@ import DataTable from '@/components/ui/DataTable'
 import StatusBadge from '@/components/ui/StatusBadge'
 import Pagination from '@/components/ui/Pagination'
 import Button from '@/components/ui/Button'
+import EmptyState from '@/components/ui/EmptyState'
 import useList from '@/hooks/useList'
 import { ENDPOINTS } from '@/lib/endpoints'
 
@@ -39,29 +42,16 @@ const defaultKpis = [
   }
 ]
 
-const placementColors = {
-  Banner: 'bg-info-light text-blue-700',
-  Featured: 'bg-purple-100 text-purple-700',
-  Sidebar: 'bg-warning-light text-amber-700',
-}
-
-const ctrColors = {
-  good: 'text-success font-bold',
-  avg: 'text-warning font-bold',
-  low: 'text-error font-bold',
-}
-
-function getCtrClass (ctr) {
-  const val = parseFloat(ctr)
-  if (val >= 3.5) return ctrColors.good
-  if (val >= 2.0) return ctrColors.avg
-  return ctrColors.low
+function formatDate (dateStr) {
+  if (!dateStr) return '—'
+  const d = new Date(dateStr)
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 const columns = [
   {
     header: 'Ad Creative',
-    key: 'title',
+    key: 'ads_campaign_name',
     render: (row) => (
       <div className="flex items-center gap-2.5">
         <div className="w-12 h-[34px] rounded bg-neutral-200 flex-shrink-0 flex items-center justify-center overflow-hidden">
@@ -72,63 +62,37 @@ const columns = [
           </svg>
         </div>
         <div>
-          <div className="font-semibold text-neutral-800 text-[13px]">{row.title}</div>
-          <div className="text-[11px] text-neutral-400 font-mono">{row.id}</div>
+          <div className="font-semibold text-neutral-800 text-[13px]">{row.ads_campaign_name}</div>
+          <div className="text-[11px] text-neutral-400 font-mono">{row.code || row.id}</div>
         </div>
       </div>
     )
   },
   {
-    header: 'Merchant',
-    key: 'merchant',
-    render: (row) => <span className="text-[12.5px] text-neutral-700">{row.merchant}</span>
+    header: 'Category',
+    key: 'adsCategory',
+    render: (row) => (
+      <span className="text-[12.5px] text-neutral-700">{row.adsCategory?.name || '—'}</span>
+    )
   },
   {
     header: 'Placement',
-    key: 'placement',
-    render: (row) => (
-      <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold ${placementColors[row.placement] || 'bg-neutral-100 text-neutral-600'}`}>
-        {row.placement}
-      </span>
-    )
+    key: 'adsCategoryLocation',
+    render: (row) => {
+      const name = row.adsCategoryLocation?.name
+      return name
+        ? <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-purple-100 text-purple-700">{name}</span>
+        : <span className="text-[12px] text-neutral-400">—</span>
+    }
   },
   {
     header: 'Duration',
-    key: 'duration',
+    key: 'start_date',
     render: (row) => (
       <div>
-        <div className="text-[12px] text-neutral-600">{row.duration}</div>
-        <div className={`text-[11px] ${row.durationSub === 'Ended' ? 'text-error' : 'text-neutral-400'}`}>{row.durationSub}</div>
+        <div className="text-[12px] text-neutral-600">{formatDate(row.start_date)}</div>
+        <div className="text-[11px] text-neutral-400">{row.end_date ? `to ${formatDate(row.end_date)}` : ''}</div>
       </div>
-    )
-  },
-  {
-    header: 'Impressions',
-    key: 'impressions',
-    render: (row) => (
-      <div>
-        <div className="font-mono text-[13px] font-semibold text-neutral-800">{row.impressions}</div>
-        <div className="text-[10px] text-neutral-400">impressions</div>
-      </div>
-    )
-  },
-  {
-    header: 'Clicks',
-    key: 'clicks',
-    render: (row) => (
-      <div>
-        <div className="font-mono text-[13px] font-semibold text-neutral-800">{row.clicks}</div>
-        <div className="text-[10px] text-neutral-400">clicks</div>
-      </div>
-    )
-  },
-  {
-    header: 'CTR',
-    key: 'ctr',
-    render: (row) => (
-      row.ctr === '—'
-        ? <span className="text-neutral-400 text-[12px]">—</span>
-        : <span className={`text-[13px] ${getCtrClass(row.ctr)}`}>{row.ctr}</span>
     )
   },
   {
@@ -139,6 +103,9 @@ const columns = [
 ]
 
 export default function AdsPage () {
+  const router = useRouter()
+  const { permissions } = useAuthStore()
+  const canCreate = permissions.includes('ads.create')
   const [activeTab, setActiveTab] = useQueryState('tab', parseAsString.withDefault('all'))
   const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1))
   const [search, setSearch] = useQueryState('q', parseAsString.withDefault(''))
@@ -146,6 +113,7 @@ export default function AdsPage () {
   const { data, meta, isLoading } = useList(ENDPOINTS.ads.list, {
     params: {
       page,
+      include: 'adsCategory,adsCategoryLocation',
       'filter[q]': search || undefined,
       'filter[status]': activeTab !== 'all' ? activeTab : undefined
     }
@@ -162,21 +130,10 @@ export default function AdsPage () {
 
   const statusTabs = [
     { label: 'All', value: 'all' },
-    { label: 'Active', value: 'active' },
-    { label: 'Pending', value: 'pending' },
+    { label: 'Active', value: 'running' },
+    { label: 'Pending', value: 'for_review' },
     { label: 'Rejected', value: 'rejected' },
     { label: 'Expired', value: 'expired' },
-  ]
-
-  const placementOptions = [
-    { label: 'All Placements', value: '' },
-    { label: 'Banner', value: 'banner' },
-    { label: 'Featured', value: 'featured' },
-    { label: 'Sidebar', value: 'sidebar' },
-  ]
-
-  const merchantOptions = [
-    { label: 'All Merchants', value: '' },
   ]
 
   const handleTabChange = (tab) => {
@@ -190,32 +147,39 @@ export default function AdsPage () {
         title="Ads Management"
         subtitle="Review and manage merchant advertisements"
       >
-        <Button variant="action" icon={<><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></>} onClick={() => router.push('/ads/create')}>
-          Create Ad
-        </Button>
+        {canCreate && (
+          <Button variant="action" icon={<><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></>} onClick={() => router.push('/ads/create')}>
+            Create Ad
+          </Button>
+        )}
       </PageHeader>
 
       <KPIStrip items={kpis} />
 
       <FilterBar
         searchPlaceholder="Search ads..."
+        value={search}
         onSearch={(v) => { setSearch(v || null); setPage(null) }}
-        actions={
-          <Button variant="ghost" icon={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></>}>
-            Export
-          </Button>
-        }
       >
         <StatusTabs tabs={statusTabs} active={activeTab} onChange={handleTabChange} />
-        <div className="w-px h-6 bg-neutral-200" />
-        <FilterSelect options={placementOptions} defaultValue="" />
-        <FilterSelect options={merchantOptions} defaultValue="" />
       </FilterBar>
 
       <DataTable
         columns={columns}
         rows={data}
         loading={isLoading}
+        onRowClick={(row) => router.push(`/ads/${row.id}`)}
+        emptyState={
+          <EmptyState
+            title="No ads found"
+            description={search || activeTab !== 'all' ? 'Try adjusting your search or filters.' : 'Get started by creating your first ad.'}
+            action={
+              search || activeTab !== 'all'
+                ? <Button variant="ghost" onClick={() => { setSearch(null); setActiveTab(null); setPage(null) }}>Clear Filters</Button>
+                : canCreate ? <Button variant="action" icon={<><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></>} onClick={() => router.push('/ads/create')}>Create Ad</Button> : null
+            }
+          />
+        }
       />
 
       <Pagination

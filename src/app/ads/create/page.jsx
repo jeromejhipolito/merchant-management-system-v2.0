@@ -1,209 +1,406 @@
 'use client'
 import { useRouter } from 'next/navigation'
+import usePermissionGuard from '@/hooks/usePermissionGuard'
 import AppLayout from '@/components/layout/AppLayout'
 import FormCard from '@/components/ui/FormCard'
 import FormField from '@/components/ui/FormField'
 import FormRow from '@/components/ui/FormRow'
-import { TextInput, Select, DateInput, NumberInput, Textarea, InputWithAddon } from '@/components/ui/Input'
+import { TextInput, Select, DateInput } from '@/components/ui/Input'
 import Button from '@/components/ui/Button'
-import { useState } from 'react'
+import Toast from '@/components/ui/Toast'
+import PlacementTypeGrid from '@/components/ads/PlacementTypeGrid'
+import PlacementPreview from '@/components/ads/PlacementPreview'
+import AdSummary from '@/components/ads/AdSummary'
+import PlacementGuide from '@/components/ads/PlacementGuide'
+import AdsTermsModal from '@/components/ads/AdsTermsModal'
+import { useState, useEffect, useMemo, useCallback } from 'react'
+import useMutation from '@/hooks/useMutation'
+import useToast from '@/hooks/useToast'
+import useAuthStore from '@/stores/authStore'
+import { ENDPOINTS } from '@/lib/endpoints'
+import api from '@/lib/api'
 
-const PLACEMENTS = [
-  { id: 'banner', name: 'Top Banner', dim: '1200 × 300 px', selected: true },
-  { id: 'hero', name: 'Main Hero', dim: '800 × 450 px', selected: false },
-  { id: 'side', name: 'Side Banner', dim: '300 × 600 px', selected: false },
-  { id: 'card', name: 'Featured Card', dim: '400 × 300 px', selected: false },
-  { id: 'popup', name: 'Pop-up', dim: '500 × 500 px', selected: false },
-  { id: 'mobile', name: 'Mobile Banner', dim: '375 × 200 px', selected: false },
-]
-
-const STEPS = [
-  { num: 1, name: 'Ad Details', active: true },
-  { num: 2, name: 'Creative Upload', active: false },
-  { num: 3, name: 'Review & Submit', active: false },
+const LINK_TYPE_OPTIONS = [
+  { value: '', label: 'Select link type' },
+  { value: 'outside_link', label: 'Outside Link' },
+  { value: 'store_link', label: 'Store Link' },
+  { value: 'coupon_link', label: 'Coupon Link' },
 ]
 
 export default function CreateAdPage () {
   const router = useRouter()
-  const [selectedPlacement, setSelectedPlacement] = useState('banner')
+  const hasAccess = usePermissionGuard('ads.create')
+
+  const { mutate: createAd, isLoading: isSubmitting } = useMutation('post')
+  const { toast, showToast, dismissToast } = useToast()
+  const user = useAuthStore((s) => s.user)
+
+  const userRole = useMemo(() => {
+    const roles = user?.roles || user?.data?.roles
+    if (!roles?.length) return null
+    const first = roles[0]
+    return first?.name || first?.attributes?.name || (typeof first === 'string' ? first : null)
+  }, [user])
+  const isAdmin = userRole && userRole !== 'merchant'
+
+  const [categories, setCategories] = useState([])
+  const [merchants, setMerchants] = useState([])
+  const [form, setForm] = useState({
+    ads_campaign_name: '',
+    ads_category_id: '',
+    ads_category_location_id: '',
+    merchant_id: '',
+    link_type: '',
+    outside_link: '',
+    start_date: '',
+    end_date: '',
+    daily_budget: '',
+    total_budget: '',
+    i_understand: false,
+  })
+  const [banner, setBanner] = useState(null)
+  const [errors, setErrors] = useState({})
+  const [termsOpen, setTermsOpen] = useState(false)
+  const closeTerms = useCallback(() => setTermsOpen(false), [])
+
+  useEffect(() => {
+    api.get(`${ENDPOINTS.ads.categories}?include=adsCategoryLocations`).then((res) => {
+      const items = res.data?.data || res.data || []
+      const included = res.included || res.data?.included || []
+      const parsed = items.map((item) => {
+        const attrs = item.attributes || item
+        const locs = item.relationships?.adsCategoryLocations?.data || []
+        const resolvedLocs = locs.map((loc) => {
+          const found = included.find((inc) => String(inc.id) === String(loc.id))
+          return found ? { id: found.id, ...(found.attributes || {}) } : { id: loc.id }
+        })
+        return { id: item.id, name: attrs.name, slug: attrs.slug, locations: resolvedLocs }
+      })
+      setCategories(parsed)
+    }).catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (!isAdmin) return
+    api.get(`${ENDPOINTS.merchants.list}?per_page=100`).then((res) => {
+      const items = res.data?.data || res.data || []
+      const parsed = items.map((item) => {
+        const attrs = item.attributes || item
+        return { id: item.id, name: attrs.name || attrs.business_name || `Merchant ${item.id}` }
+      })
+      setMerchants(parsed)
+    }).catch(() => {})
+  }, [isAdmin])
+
+  const merchantOptions = useMemo(() => [
+    { value: '', label: 'Select merchant' },
+    ...merchants.map((m) => ({ value: String(m.id), label: m.name }))
+  ], [merchants])
+
+  const HIDDEN_SLUGS = ['featured_promo', 'recommendation', 'mobile_full']
+
+  const allLocations = useMemo(() => {
+    const raw = !form.ads_category_id
+      ? categories.flatMap((c) => c.locations || [])
+      : categories.find((c) => String(c.id) === String(form.ads_category_id))?.locations || []
+    return raw.filter((loc) => {
+      const slug = loc.slug?.value || loc.slug || ''
+      return !HIDDEN_SLUGS.includes(slug)
+    })
+  }, [form.ads_category_id, categories])
+
+  const selectedLocation = useMemo(() => {
+    if (!form.ads_category_location_id) return null
+    return allLocations.find((loc) => String(loc.id) === String(form.ads_category_location_id)) || null
+  }, [form.ads_category_location_id, allLocations])
+
+  const categoryOptions = useMemo(() => [
+    { value: '', label: 'All Categories' },
+    ...categories.map((c) => ({ value: String(c.id), label: c.name }))
+  ], [categories])
+
+  const updateField = (field, value) => {
+    setForm((prev) => {
+      const next = { ...prev, [field]: value }
+      if (field === 'ads_category_id') next.ads_category_location_id = ''
+      return next
+    })
+    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: null }))
+  }
+
+  const handlePlacementSelect = (loc) => {
+    const cat = categories.find((c) => (c.locations || []).some((l) => String(l.id) === String(loc.id)))
+    setForm((prev) => ({
+      ...prev,
+      ads_category_id: cat ? String(cat.id) : prev.ads_category_id,
+      ads_category_location_id: String(loc.id),
+    }))
+    if (errors.ads_category_location_id) setErrors((prev) => ({ ...prev, ads_category_location_id: null }))
+    if (errors.ads_category_id) setErrors((prev) => ({ ...prev, ads_category_id: null }))
+  }
+
+  const validateForm = () => {
+    const newErrors = {}
+    if (!form.ads_campaign_name.trim()) newErrors.ads_campaign_name = 'Campaign name is required.'
+    if (!form.ads_category_id) newErrors.ads_category_id = 'Please select a category.'
+    if (!form.ads_category_location_id) newErrors.ads_category_location_id = 'Please select a placement type.'
+    if (!form.start_date) newErrors.start_date = 'Start date is required.'
+    if (!form.end_date) newErrors.end_date = 'End date is required.'
+    if (form.start_date && form.end_date && new Date(form.end_date) <= new Date(form.start_date)) {
+      newErrors.end_date = 'End date must be after start date.'
+    }
+    if (!form.i_understand) newErrors.i_understand = 'You must agree to the terms and conditions.'
+    if (form.link_type === 'outside_link' && !form.outside_link.trim()) {
+      newErrors.outside_link = 'Target URL is required for outside links.'
+    }
+    if (isAdmin && !form.merchant_id) newErrors.merchant_id = 'Please select a merchant.'
+    return newErrors
+  }
+
+  const handleSubmit = async () => {
+    const validationErrors = validateForm()
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors)
+      showToast({ title: 'Validation error', description: 'Please fill in all required fields.', variant: 'error' })
+      return
+    }
+
+    const formData = new FormData()
+    formData.append('ads_campaign_name', form.ads_campaign_name)
+    formData.append('ads_category_id', form.ads_category_id)
+    formData.append('ads_category_location_id', form.ads_category_location_id)
+    formData.append('start_date', form.start_date)
+    formData.append('end_date', form.end_date)
+    formData.append('i_understand', form.i_understand ? '1' : '0')
+    formData.append('is_lottie_file', banner?.name?.endsWith('.json') ? '1' : '0')
+
+    if (isAdmin && form.merchant_id) formData.append('merchant_id', form.merchant_id)
+    if (form.link_type) formData.append('link_type', form.link_type)
+    if (form.link_type === 'outside_link' && form.outside_link) formData.append('outside_link', form.outside_link)
+    if (form.daily_budget) formData.append('daily_budget', form.daily_budget)
+    if (form.total_budget) formData.append('total_budget', form.total_budget)
+    if (banner) formData.append('banner', banner)
+
+    try {
+      setErrors({})
+      await createAd(ENDPOINTS.ads.list, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      })
+      showToast({ title: 'Ad created successfully', variant: 'success' })
+      router.push('/ads')
+    } catch (err) {
+      if (err?.errors) {
+        setErrors(err.errors)
+      }
+      showToast({ title: 'Failed to create ad', description: err?.message || 'Please check the form and try again.', variant: 'error' })
+    }
+  }
+
+  if (!hasAccess) return null
 
   return (
     <AppLayout breadcrumbs={['Management', 'Ads & Promos', 'Create Ad']}>
+      {toast && <Toast {...toast} onDismiss={dismissToast} />}
       <div className='pb-4'>
-        <a href='#' className='inline-flex items-center gap-1.5 text-brand-600 text-[13px] font-semibold no-underline mb-5 transition-opacity hover:opacity-75'>
+        <a onClick={() => router.push('/ads')} className='inline-flex items-center gap-1.5 text-brand-600 text-[13px] font-semibold no-underline mb-5 transition-opacity hover:opacity-75 cursor-pointer'>
           <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><polyline points='15 18 9 12 15 6' /></svg>
           Back to Ads
         </a>
 
         <div className='mb-6'>
           <h1 className='font-display text-[24px] font-bold text-neutral-900 mb-1'>Create New Ad</h1>
-          <p className='text-[14px] text-neutral-500'>Set up an advertisement campaign for your merchants</p>
+          <p className='text-[14px] text-neutral-500'>Set up an advertisement campaign</p>
         </div>
 
-        {/* Wizard Steps */}
-        <div className='flex items-center gap-2 mb-8'>
-          {STEPS.map((step, i) => (
-            <div key={step.num} className='flex items-center gap-2'>
-              <div className={`flex items-center gap-2.5 px-4 py-2.5 rounded-lg ${step.active ? 'bg-[#E8F5EC] border border-[#A4E4D1]' : 'bg-neutral-100'}`}>
-                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[12px] font-bold ${step.active ? 'bg-[#4FA968] text-white' : 'bg-neutral-300 text-neutral-600'}`}>
-                  {step.num}
-                </div>
-                <div>
-                  <div className={`text-[10px] font-semibold ${step.active ? 'text-brand-600' : 'text-neutral-400'}`}>Step {step.num} of 3</div>
-                  <div className={`text-[12px] font-semibold ${step.active ? 'text-brand-700' : 'text-neutral-500'}`}>{step.name}</div>
-                </div>
-              </div>
-              {i < STEPS.length - 1 && (
-                <div className='w-8 h-px bg-neutral-300' />
-              )}
-            </div>
-          ))}
-        </div>
-
-        <div className='grid grid-cols-[1fr_340px] gap-6 items-start max-[1200px]:grid-cols-1'>
-          {/* LEFT — Forms */}
+        <div className='grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 items-start'>
           <div className='flex flex-col gap-5'>
-            {/* Basic Information */}
             <FormCard
               icon={<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><circle cx='12' cy='12' r='10'/><line x1='12' y1='8' x2='12' y2='12'/><line x1='12' y1='16' x2='12.01' y2='16'/></svg>}
               title='Basic Information'
             >
-              <FormRow cols={1}>
-                <FormField label='Ad Title' required>
-                  <TextInput placeholder='e.g., Jollibee Summer Sale Banner' defaultValue='Jollibee Summer Sale Banner' />
-                </FormField>
-              </FormRow>
-              <FormRow cols={1}>
-                <FormField label='Description'>
-                  <Textarea placeholder='Brief description of this advertisement...' defaultValue='Promotional banner for Jollibee&apos;s summer sale campaign running March to May 2026.' />
-                </FormField>
-              </FormRow>
               <FormRow cols={2}>
-                <FormField label='Merchant' required>
-                  <Select options={[
-                    { value: 'jollibee', label: 'Jollibee' },
-                    { value: 'mcdo', label: "McDonald's" },
-                    { value: 'starbucks', label: 'Starbucks' },
-                  ]} defaultValue='jollibee' />
+                <FormField label='Campaign Name' required error={errors.ads_campaign_name}>
+                  <TextInput
+                    placeholder='e.g., Summer Hero Banner'
+                    value={form.ads_campaign_name}
+                    onChange={(e) => updateField('ads_campaign_name', e.target.value)}
+                  />
                 </FormField>
-                <FormField label='Store(s)' helper='Filtered by selected merchant.'>
-                  <Select options={[
-                    { value: 'all', label: 'All Jollibee Stores' },
-                    { value: 'moa', label: 'SM Mall of Asia' },
-                    { value: 'bgc', label: 'BGC High Street' },
-                  ]} defaultValue='all' />
-                </FormField>
-              </FormRow>
-              <FormRow cols={1}>
-                <FormField label='Target URL' helper='Where users land after clicking this ad.'>
-                  <TextInput type='url' placeholder='https://...' defaultValue='https://b-ticket.app/promos/jollibee-summer' />
+                <FormField label='Ad Category' error={errors.ads_category_id}>
+                  <Select
+                    options={categoryOptions}
+                    value={form.ads_category_id}
+                    onChange={(e) => updateField('ads_category_id', e.target.value)}
+                  />
                 </FormField>
               </FormRow>
+              {isAdmin && (
+                <FormRow cols={2}>
+                  <FormField label='Merchant' required error={errors.merchant_id}>
+                    <Select
+                      options={merchantOptions}
+                      value={form.merchant_id}
+                      onChange={(e) => updateField('merchant_id', e.target.value)}
+                    />
+                  </FormField>
+                </FormRow>
+              )}
             </FormCard>
 
-            {/* Ad Placement Type */}
             <FormCard
-              icon={<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><rect x='3' y='3' width='18' height='18' rx='2'/><path d='M3 9h18M9 21V9'/></svg>}
-              title='Ad Placement Type'
+              icon={<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><rect x='3' y='3' width='7' height='7'/><rect x='14' y='3' width='7' height='7'/><rect x='3' y='14' width='7' height='7'/><rect x='14' y='14' width='7' height='7'/></svg>}
+              title='Placement Type'
             >
-              <p className='text-[12px] text-neutral-500 mb-4'>Select where this ad will be displayed in the app. Each placement has different dimensions and visibility.</p>
-              <div className='grid grid-cols-3 gap-3 max-[900px]:grid-cols-2'>
-                {PLACEMENTS.map((p) => (
-                  <button
-                    key={p.id}
-                    type='button'
-                    onClick={() => setSelectedPlacement(p.id)}
-                    className={`relative flex flex-col items-center p-3 rounded-xl border-2 cursor-pointer transition-all text-left ${selectedPlacement === p.id ? 'border-[#4FA968] bg-[#E8F5EC]' : 'border-neutral-200 bg-white hover:border-neutral-300'}`}
-                  >
-                    <div className={`absolute top-2.5 right-2.5 w-4 h-4 rounded-full border-2 flex items-center justify-center transition-all ${selectedPlacement === p.id ? 'border-[#4FA968] bg-[#4FA968]' : 'border-neutral-300'}`}>
-                      {selectedPlacement === p.id && (
-                        <svg width='8' height='8' viewBox='0 0 24 24' fill='none' stroke='#fff' strokeWidth='3'><polyline points='20 6 9 17 4 12'/></svg>
-                      )}
-                    </div>
-                    <div className={`w-full h-14 rounded-lg mb-2.5 flex items-center justify-center ${selectedPlacement === p.id ? 'bg-white/60' : 'bg-neutral-100'}`}>
-                      {p.id === 'banner' && <div className='w-[90%] h-3 bg-[#4FA968] rounded opacity-60' />}
-                      {p.id === 'hero' && <div className='w-[85%] h-5 bg-neutral-300 rounded' />}
-                      {p.id === 'side' && <div className='w-4 h-8 bg-neutral-300 rounded' />}
-                      {p.id === 'card' && <div className='w-10 h-6 bg-neutral-300 rounded' />}
-                      {p.id === 'popup' && <div className='w-8 h-8 bg-neutral-300 rounded' />}
-                      {p.id === 'mobile' && <div className='w-[80%] h-2.5 bg-neutral-300 rounded' />}
-                    </div>
-                    <div className='text-[12px] font-semibold text-neutral-900'>{p.name}</div>
-                    <div className='text-[11px] text-neutral-400 mt-0.5'>{p.dim}</div>
-                  </button>
-                ))}
-              </div>
+              {errors.ads_category_location_id && (
+                <p className='text-[12px] text-red-500 mb-3'>{errors.ads_category_location_id}</p>
+              )}
+              <PlacementTypeGrid
+                locations={allLocations}
+                selectedId={form.ads_category_location_id}
+                onSelect={handlePlacementSelect}
+              />
+              {!allLocations.length && (
+                <p className='text-[13px] text-neutral-400 text-center py-6'>No placement types available</p>
+              )}
             </FormCard>
 
-            {/* Schedule & Budget */}
+            <FormCard
+              icon={<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><path d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' /><path d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' /></svg>}
+              title='Link Settings'
+            >
+              <FormRow cols={2}>
+                <FormField label='Link Type' error={errors.link_type}>
+                  <Select
+                    options={LINK_TYPE_OPTIONS}
+                    value={form.link_type}
+                    onChange={(e) => updateField('link_type', e.target.value)}
+                  />
+                </FormField>
+                {form.link_type === 'outside_link' && (
+                  <FormField label='Target URL' required error={errors.outside_link}>
+                    <TextInput
+                      type='url'
+                      placeholder='https://...'
+                      value={form.outside_link}
+                      onChange={(e) => updateField('outside_link', e.target.value)}
+                    />
+                  </FormField>
+                )}
+              </FormRow>
+            </FormCard>
+
             <FormCard
               icon={<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><rect x='3' y='4' width='18' height='18' rx='2' ry='2'/><line x1='16' y1='2' x2='16' y2='6'/><line x1='8' y1='2' x2='8' y2='6'/><line x1='3' y1='10' x2='21' y2='10'/></svg>}
               title='Schedule & Budget'
             >
               <FormRow cols={2}>
-                <FormField label='Start Date' required>
-                  <DateInput defaultValue='2026-03-01' />
+                <FormField label='Start Date' required error={errors.start_date}>
+                  <DateInput
+                    value={form.start_date}
+                    onChange={(e) => updateField('start_date', e.target.value)}
+                  />
                 </FormField>
-                <FormField label='End Date' required>
-                  <DateInput defaultValue='2026-05-31' />
+                <FormField label='End Date' required error={errors.end_date}>
+                  <DateInput
+                    value={form.end_date}
+                    onChange={(e) => updateField('end_date', e.target.value)}
+                  />
                 </FormField>
               </FormRow>
               <FormRow cols={2}>
-                <FormField label='Daily Budget' helper='Maximum spend per day.'>
-                  <InputWithAddon addon='₱' type='number' placeholder='0.00' defaultValue='500' />
+                <FormField label='Daily Budget' error={errors.daily_budget}>
+                  <TextInput
+                    type='number'
+                    placeholder='0.00'
+                    value={form.daily_budget}
+                    onChange={(e) => updateField('daily_budget', e.target.value)}
+                  />
                 </FormField>
-                <FormField label='Total Budget' helper='Maximum campaign spend.'>
-                  <InputWithAddon addon='₱' type='number' placeholder='0.00' defaultValue='15000' />
+                <FormField label='Total Budget' error={errors.total_budget}>
+                  <TextInput
+                    type='number'
+                    placeholder='0.00'
+                    value={form.total_budget}
+                    onChange={(e) => updateField('total_budget', e.target.value)}
+                  />
                 </FormField>
               </FormRow>
-              <div className='flex items-start gap-2 mt-2 p-3 bg-[#DBEAFE] border border-[#BFDBFE] rounded-lg text-[13px] text-[#1D4ED8]'>
-                <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='flex-shrink-0 mt-0.5'><circle cx='12' cy='12' r='10'/><line x1='12' y1='8' x2='12' y2='12'/><line x1='12' y1='16' x2='12.01' y2='16'/></svg>
-                At ₱500/day, your ₱15,000 total budget covers 30 days — ending Apr 30, 2026.
-              </div>
+              {form.start_date && form.end_date && form.daily_budget && (
+                <div className='mt-2 flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2'>
+                  <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='text-blue-500 flex-shrink-0'>
+                    <circle cx='12' cy='12' r='10' /><line x1='12' y1='16' x2='12' y2='12' /><line x1='12' y1='8' x2='12.01' y2='8' />
+                  </svg>
+                  <span className='text-[11px] text-blue-700'>
+                    Estimated total: &#x20B1;{(() => {
+                      const days = Math.ceil((new Date(form.end_date) - new Date(form.start_date)) / (1000 * 60 * 60 * 24))
+                      return days > 0 ? (days * Number(form.daily_budget)).toLocaleString('en-PH', { minimumFractionDigits: 2 }) : '0.00'
+                    })()}
+                    {' '}({(() => {
+                      const days = Math.ceil((new Date(form.end_date) - new Date(form.start_date)) / (1000 * 60 * 60 * 24))
+                      return days > 0 ? `${days} days` : '0 days'
+                    })()})
+                  </span>
+                </div>
+              )}
             </FormCard>
-          </div>
 
-          {/* RIGHT — Preview */}
-          <div className='flex flex-col gap-5'>
-            <div className='bg-white border border-neutral-200 rounded-xl p-5 shadow-sm sticky top-6'>
-              <div className='text-[13px] font-semibold text-neutral-700 mb-3'>Ad Preview</div>
-              <div className='relative rounded-xl overflow-hidden h-[140px] mb-4 flex items-center justify-center bg-gradient-to-br from-brand-700 via-[#4FA968] to-brand-400'>
-                <div className='absolute inset-0 bg-gradient-to-r from-black/30 to-transparent' />
-                <div className='relative z-10 text-left pl-5'>
-                  <div className='text-[10px] text-white/60 uppercase tracking-widest mb-0.5'>Jollibee</div>
-                  <div className='text-[16px] font-display font-bold text-white'>Summer Sale Banner</div>
-                  <div className='text-[11px] text-white/80 mt-0.5'>Visit us at b-ticket.app</div>
-                  <div className='mt-2 inline-flex items-center px-3 py-1 rounded-md bg-white text-brand-700 text-[11px] font-bold'>Learn More →</div>
-                </div>
-                <div className='absolute top-2 right-2'>
-                  <span className='text-[10px] px-2 py-0.5 rounded-full bg-white/20 text-white font-semibold'>Top Banner</span>
-                </div>
-              </div>
-              <div className='space-y-2 text-[12px]'>
-                {[
-                  { label: 'Placement', value: 'Top Banner · 1200×300px' },
-                  { label: 'Merchant', value: 'Jollibee' },
-                  { label: 'Schedule', value: 'Mar 1 — May 31, 2026' },
-                  { label: 'Budget', value: '₱500/day · ₱15,000 total' },
-                ].map((item) => (
-                  <div key={item.label} className='flex justify-between'>
-                    <span className='text-neutral-500'>{item.label}</span>
-                    <span className='font-semibold text-neutral-700'>{item.value}</span>
-                  </div>
-                ))}
-              </div>
+            <FormCard
+              icon={<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><rect x='3' y='3' width='18' height='18' rx='2'/><circle cx='8.5' cy='8.5' r='1.5'/><polyline points='21 15 16 10 5 21'/></svg>}
+              title='Creative Upload'
+            >
+              <FormRow cols={1}>
+                <FormField label='Banner Image' error={errors.banner} helper='Accepted formats: JPG, PNG, or Lottie JSON. Max 5MB.'>
+                  <input
+                    type='file'
+                    accept='.jpg,.jpeg,.png,.json'
+                    onChange={(e) => setBanner(e.target.files?.[0] || null)}
+                    className='block w-full text-[13px] text-neutral-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-[12px] file:font-semibold file:bg-brand-50 file:text-brand-600 hover:file:bg-brand-100 cursor-pointer'
+                  />
+                </FormField>
+              </FormRow>
+            </FormCard>
+
+            <div className='flex items-start gap-2.5 p-4 bg-white border border-neutral-200 rounded-xl'>
+              <input
+                type='checkbox'
+                id='i_understand'
+                checked={form.i_understand}
+                onChange={(e) => updateField('i_understand', e.target.checked)}
+                className='mt-0.5 accent-brand-500'
+              />
+              <label htmlFor='i_understand' className='text-[13px] text-neutral-700 cursor-pointer'>
+                I understand and agree to the{' '}
+                <button
+                  type='button'
+                  onClick={(e) => { e.preventDefault(); setTermsOpen(true) }}
+                  className='text-brand-600 font-medium underline underline-offset-2 hover:text-brand-700 transition-colors cursor-pointer'
+                >
+                  advertising terms and conditions
+                </button>
+              </label>
+            </div>
+            {errors.i_understand && <p className='text-[12px] text-red-500 -mt-3'>{errors.i_understand}</p>}
+            <AdsTermsModal open={termsOpen} onClose={closeTerms} />
+
+            <div className='flex items-center justify-between pt-6 border-t border-neutral-200'>
+              <Button variant='outline' onClick={() => router.push('/ads')}>Cancel</Button>
+              <Button variant='action' onClick={handleSubmit} disabled={isSubmitting}>
+                {isSubmitting ? 'Creating...' : 'Create Ad'}
+              </Button>
             </div>
           </div>
-        </div>
 
-        {/* Footer */}
-        <div className='flex items-center justify-between mt-8 pt-6 border-t border-neutral-200'>
-          <Button variant='outline' onClick={() => router.push('/ads')}>Cancel</Button>
-          <div className='flex items-center gap-3'>
-            <Button variant='outline'>Save Draft</Button>
-            <Button variant='action' icon={<svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'><polyline points='9 18 15 12 9 6'/></svg>}>
-              Continue to Creative Upload
-            </Button>
+          <div className='flex flex-col gap-4 lg:sticky lg:top-6'>
+            <PlacementPreview selectedLocation={selectedLocation} />
+            <AdSummary
+              merchantName={isAdmin ? merchants.find((m) => String(m.id) === String(form.merchant_id))?.name : null}
+              placementName={selectedLocation?.name}
+              startDate={form.start_date}
+              endDate={form.end_date}
+              dailyBudget={form.daily_budget}
+              totalBudget={form.total_budget}
+            />
+            <PlacementGuide locations={allLocations} />
           </div>
         </div>
       </div>

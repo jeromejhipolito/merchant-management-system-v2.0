@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useQueryState, parseAsString, parseAsInteger } from 'nuqs'
+import useAuthStore from '@/stores/authStore'
 import AppLayout from '@/components/layout/AppLayout'
 import PageHeader from '@/components/ui/PageHeader'
 import KPIStrip from '@/components/ui/KPIStrip'
@@ -114,7 +115,7 @@ const columns = [
     width: '60px',
     render: (row) => {
       const attrs = row.attributes || row
-      const rowId = attrs.uuid || row.id
+      const rowId = row.id
       return (
         <ActionMenu
           items={[
@@ -123,6 +124,11 @@ const columns = [
               icon: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>,
               onClick: () => window.location.href = `/campaigns/${rowId}`
             },
+            ...(['draft', 'active', 'scheduled'].includes(attrs.status) ? [{
+              label: 'Edit',
+              icon: <><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></>,
+              onClick: () => window.location.href = `/campaigns/${rowId}/edit`
+            }] : []),
           ]}
         />
       )
@@ -132,15 +138,20 @@ const columns = [
 
 export default function CampaignsPage () {
   const router = useRouter()
+  const { permissions } = useAuthStore()
+  const canCreate = permissions.includes('campaigns.create')
+  const canUpdate = permissions.includes('campaigns.update')
   const [activeTab, setActiveTab] = useQueryState('tab', parseAsString.withDefault('all'))
   const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1))
   const [search, setSearch] = useQueryState('q', parseAsString.withDefault(''))
+  const [typeFilter, setTypeFilter] = useQueryState('type', parseAsString.withDefault(''))
 
   const { data: apiData, meta, isLoading } = useList(ENDPOINTS.campaigns.list, {
     params: {
       page,
       'filter[q]': search || undefined,
-      'filter[status]': activeTab !== 'all' ? activeTab : undefined
+      'filter[status]': activeTab !== 'all' ? activeTab : undefined,
+      'filter[campaign_type]': typeFilter || undefined
     }
   })
 
@@ -178,25 +189,23 @@ export default function CampaignsPage () {
         title="Campaign Management"
         subtitle="Organize and track marketing campaigns"
       >
-        <Button variant="action" onClick={() => router.push('/campaigns/create')} icon={<><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></>}>
-          New Campaign
-        </Button>
+        {canCreate && (
+          <Button variant="action" onClick={() => router.push('/campaigns/create')} icon={<><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></>}>
+            New Campaign
+          </Button>
+        )}
       </PageHeader>
 
       <KPIStrip items={kpis} />
 
       <FilterBar
         searchPlaceholder="Search campaigns..."
+        value={search}
         onSearch={(v) => { setSearch(v || null); setPage(null) }}
-        actions={
-          <Button variant="ghost" icon={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></>}>
-            Export
-          </Button>
-        }
       >
         <StatusTabs tabs={statusTabs} active={activeTab} onChange={handleTabChange} />
         <div className="w-px h-6 bg-neutral-200" />
-        <FilterSelect options={typeOptions} defaultValue="" />
+        <FilterSelect options={typeOptions} value={typeFilter} onChange={(v) => { setTypeFilter(v || null); setPage(null) }} />
       </FilterBar>
 
       <DataTable
@@ -204,8 +213,7 @@ export default function CampaignsPage () {
         rows={apiData}
         loading={isLoading}
         onRowClick={(row) => {
-          const attrs = row.attributes || row
-          router.push(`/campaigns/${attrs.uuid || row.id}`)
+          router.push(`/campaigns/${row.id}`)
         }}
       />
 

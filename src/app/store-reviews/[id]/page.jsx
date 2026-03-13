@@ -1,6 +1,9 @@
 'use client'
 
+import { useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import usePermissionGuard from '@/hooks/usePermissionGuard'
+import AppLayout from '@/components/layout/AppLayout'
 import MultiStepStepper from '@/components/ui/MultiStepStepper'
 import PageHeader from '@/components/ui/PageHeader'
 import PageSkeleton from '@/components/ui/PageSkeleton'
@@ -123,10 +126,10 @@ function DecisionStep ({ review, submitComment, isSubmitting, error }) {
   )
 }
 
-import { useState } from 'react'
-
 export default function StoreReviewDetailPage () {
   const { id } = useParams()
+  const router = useRouter()
+  const hasAccess = usePermissionGuard('review.view')
   const {
     steps,
     currentStep,
@@ -140,7 +143,9 @@ export default function StoreReviewDetailPage () {
     submitComment,
   } = useStoreReview(id)
 
-  if (isLoading) return <PageSkeleton />
+  if (!hasAccess) return null
+
+  if (isLoading) return <AppLayout breadcrumbs={['Operations', 'Store Info Review', 'Review']}><PageSkeleton /></AppLayout>
 
   function renderStep () {
     switch (steps[currentStep]?.key) {
@@ -203,14 +208,23 @@ export default function StoreReviewDetailPage () {
   }
 
   return (
-    <div className='p-6'>
-      <PageHeader
-        title='Store Review'
-        subtitle={`Reviewing: ${review?.merchant?.name || 'Store Application'}`}
-        backHref='/store-reviews'
-      />
+    <AppLayout breadcrumbs={['Operations', 'Store Info Review', review?.merchant?.name || 'Review']}>
+      <div className='pb-4'>
+        <button
+          type='button'
+          onClick={() => router.push('/store-reviews')}
+          className='inline-flex items-center gap-1.5 text-brand-600 text-[13px] font-semibold no-underline mb-5 transition-opacity hover:opacity-75 cursor-pointer bg-transparent border-none p-0'
+        >
+          <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><polyline points='15 18 9 12 15 6' /></svg>
+          Back to Store Reviews
+        </button>
 
-      <div className='max-w-2xl mx-auto mt-6'>
+        <PageHeader
+          title='Store Review'
+          subtitle={`Reviewing: ${review?.merchant?.name || 'Store Application'}`}
+        />
+
+      <div className='max-w-2xl mx-auto'>
         <div className='overflow-x-auto pb-2 mb-6'>
           <MultiStepStepper steps={steps} currentStep={currentStep} onStepClick={setCurrentStep} />
         </div>
@@ -235,6 +249,7 @@ export default function StoreReviewDetailPage () {
           )}
         </div>
       </div>
-    </div>
+      </div>
+    </AppLayout>
   )
 }

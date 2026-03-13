@@ -264,10 +264,11 @@ export default function UserDetailPage () {
         onClose={() => setShowResetModal(false)}
         onConfirm={handleResetPassword}
         isLoading={isResetting}
-        variant='delete'
+        variant='confirm'
+        confirmLabel='Reset Password'
+        confirmColor='red'
         title='Reset Password?'
         message={`Are you sure you want to reset the password for ${user?.name || 'this user'}? A new password will be generated and sent to their email address.`}
-        consequences={['The user will be logged out of all active sessions', 'A new temporary password will be emailed to the user']}
       />
 
       <Toast toast={toast} onDismiss={dismissToast} />

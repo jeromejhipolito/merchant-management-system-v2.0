@@ -42,6 +42,9 @@ export default function ActionMenu({ items = [] }) {
     <>
       <button
         ref={btnRef}
+        aria-label="Actions"
+        aria-expanded={open}
+        aria-haspopup="true"
         onClick={(e) => { e.stopPropagation(); setOpen(!open) }}
         className="w-8 h-8 rounded-md flex items-center justify-center text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 transition-colors cursor-pointer"
       >

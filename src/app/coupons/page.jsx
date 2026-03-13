@@ -1,11 +1,10 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQueryState, parseAsString, parseAsInteger } from 'nuqs'
 import AppLayout from '@/components/layout/AppLayout'
 import PageHeader from '@/components/ui/PageHeader'
-import QRScannerModal from '@/components/ui/QRScannerModal'
 import KPIStrip from '@/components/ui/KPIStrip'
 import FilterBar, { StatusTabs, FilterSelect } from '@/components/ui/FilterBar'
 import DataTable from '@/components/ui/DataTable'
@@ -18,6 +17,7 @@ import Toast from '@/components/ui/Toast'
 import useList from '@/hooks/useList'
 import useMutation from '@/hooks/useMutation'
 import useToast from '@/hooks/useToast'
+import useAuthStore from '@/stores/authStore'
 import api from '@/lib/api'
 import { ENDPOINTS } from '@/lib/endpoints'
 
@@ -67,6 +67,14 @@ function formatLabel (value) {
   return value.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
+function formatDate (dateStr) {
+  if (!dateStr) return '—'
+  const cleaned = String(dateStr).trim().split(' ')[0]
+  const d = new Date(cleaned + 'T00:00:00')
+  if (isNaN(d.getTime())) return dateStr
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
 export default function CouponsPage () {
   const router = useRouter()
   const [activeTab, setActiveTab] = useQueryState('tab', parseAsString.withDefault('all'))
@@ -74,10 +82,13 @@ export default function CouponsPage () {
   const [search, setSearch] = useQueryState('q', parseAsString.withDefault(''))
   const [typeFilter, setTypeFilter] = useQueryState('type', parseAsString.withDefault(''))
   const [merchantFilter, setMerchantFilter] = useQueryState('merchant', parseAsString.withDefault(''))
-  const [scannerOpen, setScannerOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const { toast, showToast, dismissToast } = useToast()
   const { mutate: deleteMutate, isLoading: isDeleting } = useMutation('delete')
+  const permissions = useAuthStore((s) => s.permissions)
+  const canCreate = permissions.includes('coupon.create')
+  const canUpdate = permissions.includes('coupon.update')
+  const canDelete = permissions.includes('coupon.delete')
 
   const { data: apiData, meta, isLoading, mutate: refreshList } = useList(ENDPOINTS.promotions.list, {
     params: {
@@ -89,8 +100,12 @@ export default function CouponsPage () {
     }
   })
 
-  const { data: merchantData } = useList(ENDPOINTS.merchants.list, {
-    params: { per_page: 100 }
+  const { data: allCoupons } = useList(ENDPOINTS.promotions.list, {
+    params: { per_page: 500 }
+  })
+
+  const { data: merchantsList } = useList(ENDPOINTS.merchants.list, {
+    params: { per_page: 500 }
   })
 
   const kpis = meta?.statistics
@@ -118,12 +133,37 @@ export default function CouponsPage () {
     { label: 'Freebies', value: 'freebies' },
   ]
 
+  const merchantNameMap = useMemo(() => {
+    const map = {}
+    ;(merchantsList || []).forEach((m) => {
+      if (m.id) {
+        map[m.id] = m.name || m.business_name || `Store ${m.id}`
+      }
+    })
+    return map
+  }, [merchantsList])
+
+  const couponMerchants = useMemo(() => {
+    const map = { ...merchantNameMap }
+    ;(allCoupons || []).forEach((c) => {
+      const m = c.merchant
+      const mid = c.merchant_id || c['merchant_id ']
+      if (m && m.id) {
+        map[m.id] = m.name || m.business_name || map[m.id] || `Store ${m.id}`
+      } else if (mid && !map[mid]) {
+        map[mid] = `Store ${mid}`
+      }
+    })
+    return map
+  }, [allCoupons, merchantNameMap])
+
+  const merchantMap = couponMerchants
+
   const merchantOptions = [
-    { label: 'All Merchants', value: '' },
-    ...(merchantData || []).map((m) => ({
-      label: m.name || m.business_name || `Merchant ${m.id}`,
-      value: String(m.id)
-    }))
+    { label: 'All Stores', value: '' },
+    ...Object.entries(couponMerchants)
+      .sort(([, a], [, b]) => a.localeCompare(b))
+      .map(([id, name]) => ({ label: name, value: String(id) }))
   ]
 
   const handleTabChange = (tab) => {
@@ -169,7 +209,7 @@ export default function CouponsPage () {
         showToast({ title: 'No data', description: 'No coupons to export', variant: 'error' })
         return
       }
-      const headers = ['Coupon Code', 'Name', 'Type', 'Discount', 'Merchant', 'Status', 'Start', 'Expiry']
+      const headers = ['Coupon Code', 'Name', 'Type', 'Discount', 'Store', 'Status', 'Start', 'Expiry']
       const csvRows = rows.map((r) => {
         const attr = r.attributes || r
         return [
@@ -177,7 +217,7 @@ export default function CouponsPage () {
           attr.name,
           formatLabel(attr.discount_type),
           attr.discount_value,
-          attr.merchant?.name || '',
+          attr.merchant?.name || merchantMap[attr.merchant_id || attr['merchant_id ']] || '',
           attr.status,
           attr.coupon_start,
           attr.coupon_expiry
@@ -234,18 +274,28 @@ export default function CouponsPage () {
       render: (row) => {
         const t = row.discount_type || row.deal_type || ''
         const val = row.discount_value ?? '—'
-        const suffix = t === 'percentage' ? '%' : t === 'fixed_amount' ? ' PHP' : ''
+        if (t === 'buy_x_get_y') {
+          return <span className={`text-[14px] font-bold font-display ${discountColors[t] || 'text-neutral-500'}`}>BOGO</span>
+        }
+        if (t === 'freebies') {
+          return <span className={`text-[14px] font-bold font-display ${discountColors[t] || 'text-neutral-500'}`}>Free</span>
+        }
+        const prefix = t === 'fixed_amount' ? '₱' : ''
+        const suffix = t === 'percentage' ? '%' : ''
         return (
           <span className={`text-[16px] font-bold font-display ${discountColors[t] || 'text-neutral-500'}`}>
-            {val}{val !== '—' ? suffix : ''}
+            {val !== '—' ? `${prefix}${val}${suffix}` : '—'}
           </span>
         )
       }
     },
     {
-      header: 'Merchant',
+      header: 'Store',
       key: 'merchant',
-      render: (row) => <span className="text-[12.5px] text-neutral-700">{row.merchant?.name || '—'}</span>
+      render: (row) => {
+        const mid = row.merchant_id || row['merchant_id ']
+        return <span className="text-[12.5px] text-neutral-700">{row.merchant?.name || merchantMap[mid] || '—'}</span>
+      }
     },
     {
       header: 'Usage',
@@ -273,15 +323,36 @@ export default function CouponsPage () {
       header: 'Valid Period',
       key: 'coupon_start',
       render: (row) => {
-        const start = row.coupon_start ? row.coupon_start.split(' ')[0] : '—'
-        const end = row.coupon_expiry ? row.coupon_expiry.split(' ')[0] : null
-        const isExpired = row.status?.value === 'expired' || row.status === 'expired'
+        const start = formatDate(row.coupon_start)
+        const end = row.coupon_expiry ? formatDate(row.coupon_expiry) : null
+        const statusVal = typeof row.status === 'object' ? row.status?.value : row.status
+        const isExpired = statusVal === 'expired'
         return (
           <div>
             <div className="text-[11.5px] font-medium text-neutral-700">
               {end ? `${start} – ${end}` : start}
             </div>
             {isExpired && <div className="text-[12px] text-error">Expired</div>}
+          </div>
+        )
+      }
+    },
+    {
+      header: 'Running',
+      key: 'is_running',
+      render: (row) => {
+        const statusVal = typeof row.status === 'object' ? row.status?.value : row.status
+        const now = new Date()
+        const start = row.coupon_start ? new Date(String(row.coupon_start).trim().split(' ')[0] + 'T00:00:00') : null
+        const end = row.coupon_expiry ? new Date(String(row.coupon_expiry).trim().split(' ')[0] + 'T23:59:59') : null
+        const inDateRange = start && end && now >= start && now <= end
+        const isRunning = inDateRange && (statusVal === 'running' || statusVal === 'active' || statusVal === 'approved')
+        return (
+          <div className='flex items-center gap-1.5'>
+            <span className={`w-2 h-2 rounded-full ${isRunning ? 'bg-green-500 animate-pulse' : 'bg-neutral-300'}`} />
+            <span className={`text-[12px] font-medium ${isRunning ? 'text-green-700' : 'text-neutral-400'}`}>
+              {isRunning ? 'Live' : 'Off'}
+            </span>
           </div>
         )
       }
@@ -299,9 +370,9 @@ export default function CouponsPage () {
         <ActionMenu
           items={[
             { label: 'View', icon: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>, onClick: () => router.push(`/coupons/${row.id}`) },
-            { label: 'Edit', icon: <><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></>, onClick: () => router.push(`/coupons/${row.id}/edit`) },
-            { label: 'Delete', icon: <><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></>, onClick: () => setDeleteTarget(row), danger: true },
-          ]}
+            canUpdate && { label: 'Edit', icon: <><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></>, onClick: () => router.push(`/coupons/${row.id}/edit`) },
+            canDelete && { label: 'Delete', icon: <><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></>, onClick: () => setDeleteTarget(row), danger: true },
+          ].filter(Boolean)}
         />
       )
     }
@@ -313,12 +384,11 @@ export default function CouponsPage () {
         title="Coupon Management"
         subtitle="Create and manage promotional coupons"
       >
-        <Button variant="outline" icon={<><path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" /><rect x="7" y="7" width="10" height="10" rx="1" /></>} onClick={() => setScannerOpen(true)}>
-          Scan QR
-        </Button>
-        <Button variant="action" icon={<><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></>} onClick={() => router.push('/coupons/create-promotion')}>
-          Create Coupon
-        </Button>
+        {canCreate && (
+          <Button variant="action" icon={<><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></>} onClick={() => router.push('/coupons/create-promotion')}>
+            Create Coupon
+          </Button>
+        )}
       </PageHeader>
 
       <KPIStrip items={kpis} />
@@ -334,8 +404,8 @@ export default function CouponsPage () {
       >
         <StatusTabs tabs={statusTabs} active={activeTab} onChange={handleTabChange} />
         <div className="w-px h-6 bg-neutral-200" />
-        <FilterSelect options={typeOptions} defaultValue="" onChange={handleTypeChange} />
-        <FilterSelect options={merchantOptions} defaultValue="" onChange={handleMerchantChange} />
+        <FilterSelect options={typeOptions} defaultValue="" onChange={handleTypeChange} label="Filter by type" />
+        <FilterSelect options={merchantOptions} defaultValue="" onChange={handleMerchantChange} label="Filter by store" />
       </FilterBar>
 
       <DataTable
@@ -351,12 +421,6 @@ export default function CouponsPage () {
         total={meta?.total || 0}
         perPage={meta?.per_page || 8}
         onPageChange={setPage}
-      />
-
-      <QRScannerModal
-        open={scannerOpen}
-        onClose={() => setScannerOpen(false)}
-        onRedeem={(coupon) => router.push(`/coupons/${coupon.id || coupon.uuid}`)}
       />
 
       <Modal

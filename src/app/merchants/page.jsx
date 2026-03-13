@@ -88,25 +88,25 @@ const defaultKpis = [
     label: 'Total Merchants',
     value: '—',
     color: 'blue',
-    icon: <><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></>
+    icon: <svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></svg>
   },
   {
     label: 'Approved',
     value: '—',
     color: 'green',
-    icon: <><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></>
+    icon: <svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
   },
   {
     label: 'Pending',
     value: '—',
     color: 'amber',
-    icon: <><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></>
+    icon: <svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
   },
   {
     label: 'Rejected',
     value: '—',
     color: 'red',
-    icon: <><circle cx="12" cy="12" r="10" /><line x1="4.93" y1="4.93" x2="19.07" y2="19.07" /></>
+    icon: <svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'><circle cx="12" cy="12" r="10" /><line x1="4.93" y1="4.93" x2="19.07" y2="19.07" /></svg>
   }
 ]
 
@@ -114,6 +114,8 @@ function StatusToggle ({ checked, loading, onClick }) {
   return (
     <button
       type='button'
+      role='switch'
+      aria-checked={!!checked}
       onClick={(e) => { e.stopPropagation(); onClick() }}
       disabled={loading}
       className={`relative inline-flex h-[22px] w-[40px] items-center rounded-full transition-colors cursor-pointer border-none ${
@@ -152,7 +154,10 @@ export default function MerchantsPage () {
       showToast({ title: 'Status updated', description: `${statusTarget.name} is now ${statusTarget.is_active ? 'inactive' : 'active'}` })
       mutate()
     } catch (err) {
-      showToast({ title: 'Status update failed', description: err.message || 'Something went wrong', variant: 'error' })
+      const errorMsg = err.errors
+        ? Object.values(err.errors).flat()[0]
+        : err.message
+      showToast({ title: 'Status update failed', description: errorMsg || 'Something went wrong', variant: 'error' })
     } finally {
       setStatusLoading(false)
       setShowStatusModal(false)
@@ -243,7 +248,7 @@ export default function MerchantsPage () {
         subtitle="Manage and monitor all registered merchants"
       >
         {canCreate && (
-          <Button variant="action" icon={<><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></>} onClick={() => router.push('/merchants/enroll')}>
+          <Button variant="action" icon={<svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>} onClick={() => router.push('/merchants/enroll')}>
             Enroll Merchant
           </Button>
         )}
@@ -253,6 +258,7 @@ export default function MerchantsPage () {
 
       <FilterBar
         searchPlaceholder="Search by name or ID..."
+        value={search}
         onSearch={(v) => { setSearch(v || null); setPage(null) }}
       >
         <StatusTabs tabs={statusTabs} active={activeTab} onChange={handleTabChange} />
@@ -269,13 +275,15 @@ export default function MerchantsPage () {
           />
           )}
 
-      <Pagination
-        page={meta?.current_page || page}
-        totalPages={meta?.last_page || 1}
-        total={meta?.total || 0}
-        perPage={meta?.per_page || 8}
-        onPageChange={setPage}
-      />
+      {!isLoading && (
+        <Pagination
+          page={meta?.current_page || page}
+          totalPages={meta?.last_page || 1}
+          total={meta?.total || 0}
+          perPage={meta?.per_page || 8}
+          onPageChange={setPage}
+        />
+      )}
     </AppLayout>
   )
 }

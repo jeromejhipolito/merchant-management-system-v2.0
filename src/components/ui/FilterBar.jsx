@@ -1,6 +1,6 @@
 'use client'
 
-export default function FilterBar({ children, searchPlaceholder = 'Search...', onSearch, actions }) {
+export default function FilterBar({ children, searchPlaceholder = 'Search...', onSearch, value, actions }) {
   return (
     <div className="bg-surface-base rounded-lg border border-neutral-200 p-3 flex items-center gap-3 mb-5 flex-wrap">
       <div className="relative">
@@ -19,6 +19,7 @@ export default function FilterBar({ children, searchPlaceholder = 'Search...', o
         <input
           type="text"
           placeholder={searchPlaceholder}
+          value={value ?? ''}
           onChange={(e) => onSearch?.(e.target.value)}
           className="w-[260px] bg-neutral-50 border border-neutral-200 rounded-md py-2 pl-9 pr-3 text-[13px] text-neutral-700 outline-none font-body placeholder:text-neutral-400 focus:border-action focus:ring-1 focus:ring-action/20 transition-colors"
         />
@@ -48,7 +49,7 @@ function StatusTabs({ tabs, active, onChange }) {
           className={`px-3 py-1.5 rounded-md text-[12px] font-semibold cursor-pointer transition-colors ${
             active === tab.value
               ? 'bg-brand-600 text-white'
-              : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200'
+              : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
           }`}
         >
           {tab.label}
@@ -65,10 +66,12 @@ function StatusTabs({ tabs, active, onChange }) {
   )
 }
 
-function FilterSelect({ options, defaultValue, onChange }) {
+function FilterSelect({ options, defaultValue, value, onChange, label }) {
   return (
     <select
-      defaultValue={defaultValue}
+      aria-label={label || options?.[0]?.label || 'Filter'}
+      value={value !== undefined ? value : undefined}
+      defaultValue={value !== undefined ? undefined : defaultValue}
       onChange={(e) => onChange?.(e.target.value)}
       className="h-[34px] bg-neutral-50 border border-neutral-200 rounded-md px-3 pr-7 text-[12px] font-medium text-neutral-600 outline-none cursor-pointer appearance-none font-body bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23A3A9A7%22%20stroke-width%3D%222.5%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%2F%3E%3C%2Fsvg%3E')] bg-[length:12px] bg-[right_8px_center] bg-no-repeat focus:border-action"
     >

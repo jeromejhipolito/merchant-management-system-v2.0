@@ -151,6 +151,41 @@ function SuccessModal ({ title, message, onClose, children }) {
   )
 }
 
+function FormModal ({ title, message, onClose, onConfirm, isLoading, confirmLabel, confirmColor = 'brand', children }) {
+  const colorMap = {
+    brand: { bg: 'bg-brand-600', hover: 'hover:bg-brand-700' },
+    amber: { bg: 'bg-[#F59E0B]', hover: 'hover:bg-[#D97706]' },
+    red: { bg: 'bg-[#EF4444]', hover: 'hover:bg-[#DC2626]' }
+  }
+  const colors = colorMap[confirmColor] || colorMap.brand
+  return (
+    <div className='relative z-[60] w-full max-w-[480px] bg-white rounded-2xl shadow-xl overflow-hidden'>
+      <div className='px-6 pt-6 pb-4'>
+        <h2 className='font-display text-[18px] font-bold text-neutral-900'>{title || 'Form'}</h2>
+      </div>
+      <div className='px-6 pb-5'>
+        {message}
+      </div>
+      {children}
+      <div className='flex items-center justify-end gap-3 px-6 py-4 border-t border-neutral-100'>
+        <button
+          onClick={onClose}
+          className='px-4 py-2.5 text-[13px] font-semibold text-neutral-700 bg-transparent border border-neutral-200 rounded-lg cursor-pointer hover:bg-neutral-100'
+        >
+          Cancel
+        </button>
+        <button
+          onClick={onConfirm}
+          disabled={isLoading}
+          className={`inline-flex items-center gap-1.5 px-4 py-2.5 text-[13px] font-semibold ${colors.bg} text-white rounded-lg cursor-pointer ${colors.hover} border-none disabled:opacity-50 disabled:cursor-not-allowed`}
+        >
+          {isLoading ? 'Saving...' : (confirmLabel || 'Save')}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function ConfirmModal ({ title, message, onClose, onConfirm, isLoading, confirmLabel, confirmColor = 'brand', children }) {
   const colorMap = {
     brand: { bg: 'bg-brand-600', hover: 'hover:bg-brand-700', icon: '#4FA968' },
@@ -305,6 +340,11 @@ export default function Modal ({ open, onClose, onConfirm, isLoading, variant = 
         <ConfirmModal title={title} message={message} onClose={onClose} onConfirm={onConfirm} isLoading={isLoading} confirmLabel={confirmLabel} confirmColor={confirmColor}>
           {children}
         </ConfirmModal>
+      )}
+      {variant === 'form' && (
+        <FormModal title={title} message={message} onClose={onClose} onConfirm={onConfirm} isLoading={isLoading} confirmLabel={confirmLabel} confirmColor={confirmColor}>
+          {children}
+        </FormModal>
       )}
       {variant === 'suspend' && (
         <SuspendModal title={title} message={message} onClose={onClose}>

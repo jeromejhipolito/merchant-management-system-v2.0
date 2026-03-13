@@ -9,6 +9,7 @@ import Button from '@/components/ui/Button'
 import useList from '@/hooks/useList'
 import useMutation from '@/hooks/useMutation'
 import useDebouncedValue from '@/hooks/useDebouncedValue'
+import useAuthStore from '@/stores/authStore'
 import { ENDPOINTS } from '@/lib/endpoints'
 import api from '@/lib/api'
 import Modal from '@/components/ui/Modal'
@@ -118,29 +119,35 @@ function RoleCard({ role, roleUsers, onEdit, onDelete, onDuplicate, duplicatingI
           Created {formatDate(role.created_at ?? role.createdDate)}
         </div>
         <div className="flex items-center gap-1.5">
-          <button
-            onClick={() => onDuplicate && onDuplicate(role)}
-            disabled={isDuplicating}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-neutral-600 border border-neutral-200 rounded-md bg-surface-base transition-colors ${isDuplicating ? 'opacity-60 cursor-not-allowed' : 'hover:bg-neutral-50 hover:border-neutral-300 cursor-pointer'}`}
-          >
-            {isDuplicating
-              ? <svg className="animate-spin" width="11" height="11" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" opacity="0.25" /><path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>
-              : <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="8" y="2" width="8" height="4" rx="1" /><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2" /></svg>}
-            {isDuplicating ? 'Duplicating...' : 'Duplicate'}
-          </button>
-          <button
-            onClick={() => onEdit && onEdit(role)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-action border border-action/30 rounded-md bg-action-light hover:bg-action/15 transition-colors cursor-pointer"
-          >
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
-            Edit
-          </button>
-          <button
-            onClick={() => onDelete && onDelete(role)}
-            className="w-[30px] h-[30px] inline-flex items-center justify-center text-neutral-400 border border-neutral-200 rounded-md bg-surface-base hover:bg-error-light hover:border-error hover:text-error transition-colors cursor-pointer"
-          >
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" /></svg>
-          </button>
+          {onDuplicate && (
+            <button
+              onClick={() => onDuplicate(role)}
+              disabled={isDuplicating}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-neutral-600 border border-neutral-200 rounded-md bg-surface-base transition-colors ${isDuplicating ? 'opacity-60 cursor-not-allowed' : 'hover:bg-neutral-50 hover:border-neutral-300 cursor-pointer'}`}
+            >
+              {isDuplicating
+                ? <svg className="animate-spin" width="11" height="11" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" opacity="0.25" /><path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>
+                : <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="8" y="2" width="8" height="4" rx="1" /><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2" /></svg>}
+              {isDuplicating ? 'Duplicating...' : 'Duplicate'}
+            </button>
+          )}
+          {onEdit && (
+            <button
+              onClick={() => onEdit(role)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-action border border-action/30 rounded-md bg-action-light hover:bg-action/15 transition-colors cursor-pointer"
+            >
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
+              Edit
+            </button>
+          )}
+          {onDelete && (
+            <button
+              onClick={() => onDelete(role)}
+              className="w-[30px] h-[30px] inline-flex items-center justify-center text-neutral-400 border border-neutral-200 rounded-md bg-surface-base hover:bg-error-light hover:border-error hover:text-error transition-colors cursor-pointer"
+            >
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" /></svg>
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -167,6 +174,10 @@ function RoleBadge ({ name }) {
 
 export default function RolesPage() {
   const router = useRouter()
+  const { permissions } = useAuthStore()
+  const canCreate = permissions.includes('role.create')
+  const canUpdate = permissions.includes('role.update')
+  const canDelete = permissions.includes('role.delete')
   const [activeTab, setActiveTab] = useQueryState('tab', parseAsString.withDefault('roles'))
   const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1))
 
@@ -328,9 +339,11 @@ export default function RolesPage() {
     <AppLayout breadcrumbs={['Admin', 'Users & Roles', 'Roles']}>
       <div className="max-w-[1400px]">
         <PageHeader title="Role Management" subtitle="Define roles and permission sets">
-          <Button variant="action" onClick={() => router.push('/roles/create')} icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>}>
-            Create Role
-          </Button>
+          {canCreate && (
+            <Button variant="action" onClick={() => router.push('/roles/create')} icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>}>
+              Create Role
+            </Button>
+          )}
         </PageHeader>
 
         <div className="flex gap-0.5 bg-neutral-100 rounded-lg p-[3px] mb-7 w-fit">
@@ -368,7 +381,7 @@ export default function RolesPage() {
             ) : (
               <div className="grid grid-cols-2 gap-5 max-[1200px]:grid-cols-1">
                 {apiData.map((role) => (
-                  <RoleCard key={role.id ?? role.name} role={role} roleUsers={roleUsersMap[role.id]} onEdit={handleEdit} onDelete={handleDelete} onDuplicate={handleDuplicate} duplicatingId={duplicatingId} />
+                  <RoleCard key={role.id ?? role.name} role={role} roleUsers={roleUsersMap[role.id]} onEdit={canUpdate ? handleEdit : undefined} onDelete={canDelete ? handleDelete : undefined} onDuplicate={canCreate ? handleDuplicate : undefined} duplicatingId={duplicatingId} />
                 ))}
               </div>
             )}

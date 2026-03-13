@@ -1,5 +1,6 @@
 'use client'
 
+import AppLayout from '@/components/layout/AppLayout'
 import PageHeader from '@/components/ui/PageHeader'
 import KPICardEnhanced from '@/components/ui/KPICardEnhanced'
 import TimelineComponent from '@/components/ui/TimelineComponent'
@@ -60,7 +61,7 @@ export default function DashboardPage () {
   ]
 
   return (
-    <div className='p-6'>
+    <AppLayout breadcrumbs={['Dashboard']}>
       <PageHeader
         title='Dashboard'
         subtitle={`Good morning — ${new Date().toLocaleDateString('en-PH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}`}
@@ -134,6 +135,6 @@ export default function DashboardPage () {
           <TimelineComponent items={activityFeed} maxItems={5} />
         </div>
       </div>
-    </div>
+    </AppLayout>
   )
 }

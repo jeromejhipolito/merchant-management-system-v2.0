@@ -1,35 +1,29 @@
 import axios from 'axios'
-import { API_URL, BACKEND_URL, PASSPORT_CLIENT_ID } from './env'
-import { getToken, setToken, setRefreshToken, getRefreshToken, removeToken, removeRefreshToken } from './auth'
+import { refreshToken } from './auth'
 
 let isRefreshing = false
 let failedQueue = []
 
-function processQueue (error, token = null) {
+function processQueue (error) {
   failedQueue.forEach(prom => {
     if (error) {
       prom.reject(error)
     } else {
-      prom.resolve(token)
+      prom.resolve()
     }
   })
   failedQueue = []
 }
 
 const api = axios.create({
-  baseURL: API_URL,
+  baseURL: '/api/proxy',
   headers: {
     Accept: 'application/json',
-    'Content-Type': 'application/json',
-    'X-API-Version': '1.1.0'
+    'Content-Type': 'application/json'
   }
 })
 
 api.interceptors.request.use(config => {
-  const token = getToken()
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
   if (config.data instanceof FormData) {
     delete config.headers['Content-Type']
   }
@@ -58,8 +52,7 @@ api.interceptors.response.use(
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject })
-        }).then(token => {
-          originalRequest.headers.Authorization = `Bearer ${token}`
+        }).then(() => {
           return api(originalRequest)
         })
       }
@@ -68,31 +61,11 @@ api.interceptors.response.use(
       isRefreshing = true
 
       try {
-        const refreshToken = getRefreshToken()
-        if (!refreshToken) {
-          throw new Error('No refresh token')
-        }
-
-        const response = await axios.post(`${BACKEND_URL}/oauth/token`, new URLSearchParams({
-          grant_type: 'refresh_token',
-          refresh_token: refreshToken,
-          client_id: PASSPORT_CLIENT_ID
-        }), {
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-        })
-
-        const { access_token, refresh_token } = response.data
-        setToken(access_token)
-        setRefreshToken(refresh_token)
-
-        processQueue(null, access_token)
-
-        originalRequest.headers.Authorization = `Bearer ${access_token}`
+        await refreshToken()
+        processQueue(null)
         return api(originalRequest)
       } catch (refreshError) {
-        processQueue(refreshError, null)
-        removeToken()
-        removeRefreshToken()
+        processQueue(refreshError)
         if (typeof window !== 'undefined') {
           window.location.href = '/login'
         }

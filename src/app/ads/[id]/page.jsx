@@ -7,6 +7,17 @@ import PageSkeleton from '@/components/ui/PageSkeleton'
 import useDetail from '@/hooks/useDetail'
 import { ENDPOINTS } from '@/lib/endpoints'
 
+function formatEnum (val) {
+  if (!val) return '—'
+  return val.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+}
+
+function formatDate (dateStr) {
+  if (!dateStr) return '—'
+  const d = new Date(dateStr)
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
 function FieldGroup ({ label, value, mono, full }) {
   return (
     <div className={full ? 'col-span-2' : ''}>
@@ -57,7 +68,7 @@ export default function AdDetailPage () {
                 </>
               )}
               <span className='text-neutral-300 text-[12px]'>·</span>
-              <span className='text-[12px] text-neutral-500'>Created {attrs.created_at || '—'}</span>
+              <span className='text-[12px] text-neutral-500'>Created {formatDate(attrs.created_at)}</span>
             </div>
           </div>
         </div>
@@ -80,7 +91,7 @@ export default function AdDetailPage () {
               <div className='flex gap-3 text-[12px] text-neutral-500'>
                 <span>Type: <strong className='text-neutral-700'>{attrs.is_lottie_file ? 'Lottie' : 'Image'}</strong></span>
                 <span>·</span>
-                <span>Link Type: <strong className='text-neutral-700'>{attrs.link_type || '—'}</strong></span>
+                <span>Link Type: <strong className='text-neutral-700'>{formatEnum(attrs.link_type)}</strong></span>
               </div>
             </div>
 
@@ -89,14 +100,11 @@ export default function AdDetailPage () {
               <div className='grid grid-cols-2 gap-4'>
                 <FieldGroup label='Campaign Name' value={attrs.ads_campaign_name} full />
                 <FieldGroup label='Ad Code' value={attrs.code} mono />
-                <FieldGroup label='Link Type' value={attrs.link_type} />
+                <FieldGroup label='Link Type' value={formatEnum(attrs.link_type)} />
                 <FieldGroup label='Target URL' value={attrs.outside_link} mono full />
                 <FieldGroup label='Promo / Coupon' value={attrs.promo_coupon_to_advertise} />
-                <FieldGroup label='Payment Condition' value={attrs.payment_condition} />
-                <FieldGroup label='Contact Email' value={attrs.email} />
-                <FieldGroup label='Contact Number' value={attrs.contact_number} />
-                <FieldGroup label='Campaign Start' value={attrs.start_date} />
-                <FieldGroup label='Campaign End' value={attrs.end_date} />
+                <FieldGroup label='Campaign Start' value={formatDate(attrs.start_date)} />
+                <FieldGroup label='Campaign End' value={formatDate(attrs.end_date)} />
               </div>
             </div>
 
@@ -133,9 +141,8 @@ export default function AdDetailPage () {
             <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm'>
               <div className='font-display text-[14px] font-semibold text-neutral-900 mb-4'>Schedule</div>
               {[
-                { label: 'Start Date', value: attrs.start_date },
-                { label: 'End Date', value: attrs.end_date },
-                { label: 'Payment Condition', value: attrs.payment_condition },
+                { label: 'Start Date', value: formatDate(attrs.start_date) },
+                { label: 'End Date', value: formatDate(attrs.end_date) },
               ].map((row) => (
                 <div key={row.label} className='flex items-center justify-between py-2.5 border-b border-neutral-100 last:border-0'>
                   <span className='text-[12px] text-neutral-500'>{row.label}</span>
@@ -201,11 +208,11 @@ export default function AdDetailPage () {
               <div className='space-y-2 text-[12px]'>
                 <div className='flex justify-between'>
                   <span className='text-neutral-500'>Created</span>
-                  <span className='text-neutral-700'>{attrs.created_at || '—'}</span>
+                  <span className='text-neutral-700'>{formatDate(attrs.created_at)}</span>
                 </div>
                 <div className='flex justify-between'>
                   <span className='text-neutral-500'>Updated</span>
-                  <span className='text-neutral-700'>{attrs.updated_at || '—'}</span>
+                  <span className='text-neutral-700'>{formatDate(attrs.updated_at)}</span>
                 </div>
               </div>
             </div>

@@ -1,21 +1,39 @@
 'use client'
 
 import { useParams, useRouter } from 'next/navigation'
+import AppLayout from '@/components/layout/AppLayout'
 import PageHeader from '@/components/ui/PageHeader'
 import PageSkeleton from '@/components/ui/PageSkeleton'
 import Button from '@/components/ui/Button'
 import StatusBadge from '@/components/ui/StatusBadge'
 import TimelineComponent from '@/components/ui/TimelineComponent'
 import Avatar from '@/components/ui/Avatar'
+import usePermissionGuard from '@/hooks/usePermissionGuard'
 import useSubscriberDetail from '@/hooks/useSubscriberDetail'
 
 export default function SubscriberDetailPage () {
   const { id } = useParams()
   const router = useRouter()
+  const hasAccess = usePermissionGuard('customers.view')
   const { subscriber: apiSubscriber, subscriptions, activity, preferences, isLoading, isProcessing, error, suspend, sendReminder } = useSubscriberDetail(id)
 
-  if (isLoading) return <PageSkeleton />
-  if (!apiSubscriber) return <div className='p-6 text-center text-[13px] text-neutral-400'>Subscriber not found.</div>
+  const breadcrumbs = ['Content', 'B-Ticket Subscribers', apiSubscriber?.name || 'Detail']
+
+  if (!hasAccess) return null
+  if (isLoading) return <AppLayout breadcrumbs={breadcrumbs}><PageSkeleton /></AppLayout>
+  if (!apiSubscriber) return (
+    <AppLayout breadcrumbs={breadcrumbs}>
+      <div className='p-6 text-center'>
+        <div className='text-[13px] text-neutral-400 mb-4'>Subscriber not found.</div>
+        <button
+          onClick={() => router.push('/subscribers')}
+          className='text-[13px] text-brand-600 hover:text-brand-700 font-semibold cursor-pointer'
+        >
+          Back to Subscribers
+        </button>
+      </div>
+    </AppLayout>
+  )
 
   const subscriber = apiSubscriber
 
@@ -29,11 +47,19 @@ export default function SubscriberDetailPage () {
   }
 
   return (
-    <div className='p-6'>
+    <AppLayout breadcrumbs={breadcrumbs}>
+      <button
+        onClick={() => router.push('/subscribers')}
+        className='inline-flex items-center gap-1.5 text-[13px] text-neutral-500 hover:text-neutral-700 font-medium mb-4 cursor-pointer'
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <polyline points="15 18 9 12 15 6" />
+        </svg>
+        Back to Subscribers
+      </button>
       <PageHeader
         title='Subscriber Detail'
         subtitle='View subscriber profile and activity'
-        backHref='/subscribers'
       >
         <Button
           variant='outline'
@@ -148,6 +174,6 @@ export default function SubscriberDetailPage () {
           )}
         </div>
       </div>
-    </div>
+    </AppLayout>
   )
 }

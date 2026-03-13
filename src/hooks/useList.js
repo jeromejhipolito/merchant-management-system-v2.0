@@ -3,6 +3,8 @@
 import useSWR from 'swr'
 import { useCallback, useMemo } from 'react'
 
+const EMPTY_ARRAY = []
+
 export default function useList (endpoint, { params = {}, enabled = true } = {}) {
   const paramsKey = JSON.stringify(params)
   const query = useMemo(() => {
@@ -23,9 +25,12 @@ export default function useList (endpoint, { params = {}, enabled = true } = {})
 
   const refresh = useCallback(() => mutate(), [mutate])
 
+  const items = data?.data ?? EMPTY_ARRAY
+  const meta = data?.meta ?? null
+
   return {
-    data: data?.data || [],
-    meta: data?.meta || null,
+    data: items,
+    meta,
     isLoading,
     isValidating,
     error,

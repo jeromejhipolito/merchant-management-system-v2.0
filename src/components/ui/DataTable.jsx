@@ -1,4 +1,4 @@
-export default function DataTable({ columns, rows: rawRows, onRowClick }) {
+export default function DataTable({ columns, rows: rawRows, onRowClick, emptyState }) {
   const rows = Array.isArray(rawRows) ? rawRows : []
   return (
     <div className="bg-surface-base rounded-lg border border-neutral-200 overflow-hidden">
@@ -35,8 +35,12 @@ export default function DataTable({ columns, rows: rawRows, onRowClick }) {
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={columns.length} className="px-4 py-12 text-center text-[13px] text-neutral-400">
-                  No data found
+                <td colSpan={columns.length}>
+                  {emptyState || (
+                    <div className="px-4 py-12 text-center text-[13px] text-neutral-400">
+                      No data found
+                    </div>
+                  )}
                 </td>
               </tr>
             )}

@@ -4,6 +4,7 @@ import { Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import useAuthStore from '@/stores/authStore'
+import BTicketLogo from '@/components/ui/BTicketLogo'
 
 function LoginContent () {
   const searchParams = useSearchParams()
@@ -23,13 +24,8 @@ function LoginContent () {
       <div className='w-full max-w-[440px]'>
         <div className='bg-white rounded-lg shadow-lg p-12'>
 
-          <div className='flex items-center gap-[10px] mb-8'>
-            <div className='w-8 h-8 rounded-md bg-gradient-to-br from-action to-brand-300 flex items-center justify-center flex-shrink-0'>
-              <svg width='17' height='22' viewBox='0 0 17 22' fill='none'>
-                <path d='M14.9936 11.224C14.796 10.976 14.5815 10.745 14.3558 10.5308C14.4969 10.3843 14.6323 10.2322 14.7621 10.0744C15.5298 9.11643 15.9192 7.92741 15.9192 6.54681C15.9192 5.39724 15.6144 4.3322 15.0049 3.39114C14.4009 2.45571 13.5204 1.70624 12.3859 1.17653C11.3079 0.669372 10.0323 0.410156 8.58738 0.410156H1.74659C0.905604 0.410156 0.222656 1.09201 0.222656 1.93164V19.8457C0.222656 20.6853 0.905604 21.3672 1.74659 21.3672H8.92603C10.3371 21.3672 11.607 21.108 12.6964 20.5895C13.8478 20.0486 14.7509 19.2822 15.3774 18.313C16.0095 17.3381 16.3312 16.228 16.3312 15.0277C16.3312 13.6133 15.8797 12.3341 14.9936 11.2183V11.224ZM11.2006 14.7177C11.2006 15.3827 10.9975 15.8729 10.5798 16.228C10.1395 16.6055 9.49046 16.7915 8.65511 16.7915H5.34196V12.5144H8.55352C9.38886 12.5144 10.0492 12.7229 10.529 13.1286C10.9805 13.5175 11.2006 14.0359 11.2006 14.7121V14.7177ZM5.3476 8.80086V4.98588H8.32775C9.12922 4.98588 9.75008 5.16057 10.1678 5.50994C10.5572 5.84242 10.7435 6.28196 10.7435 6.90182C10.7435 7.52169 10.5629 7.97249 10.1734 8.28806C9.75573 8.62617 9.13487 8.80086 8.32775 8.80086H5.3476Z' fill='white' />
-              </svg>
-            </div>
-            <span className='font-display text-base font-semibold text-neutral-900'>B-Ticket Merchant</span>
+          <div className='mb-8'>
+            <BTicketLogo variant='light' width={150} />
           </div>
 
           <h1 className='font-display text-[28px] font-semibold text-neutral-900 tracking-tight mb-2'>

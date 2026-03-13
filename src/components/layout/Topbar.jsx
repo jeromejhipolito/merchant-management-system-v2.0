@@ -4,6 +4,25 @@ import Link from 'next/link'
 import useSWR from 'swr'
 import { ENDPOINTS } from '@/lib/endpoints'
 
+const BREADCRUMB_ROUTES = {
+  Overview: '/dashboard',
+  Dashboard: '/dashboard',
+  Operations: '/merchants',
+  Merchants: '/merchants',
+  Management: '/coupons',
+  Coupons: '/coupons',
+  Subscribers: '/subscribers',
+  'Store Reviews': '/store-reviews',
+  Configuration: '/business',
+  'Business Orgs': '/business',
+  'Line of Business': '/lob',
+  Admin: '/users',
+  Users: '/users',
+  Roles: '/roles',
+  Ads: '/ads',
+  Campaigns: '/campaigns',
+}
+
 function IconButton ({ children, badge, href }) {
   const cls = 'w-9 h-9 border border-neutral-200 rounded-md bg-transparent cursor-pointer flex items-center justify-center text-neutral-500 transition-all duration-150 hover:bg-neutral-100 hover:text-neutral-700 relative no-underline'
   if (href) {
@@ -20,27 +39,52 @@ function Badge ({ count }) {
   )
 }
 
-export default function Topbar ({ breadcrumbs = [] }) {
-  const { data: unread } = useSWR(ENDPOINTS.notifications.unread)
+export default function Topbar ({ breadcrumbs = [], onMenuToggle }) {
+  const { data: unread } = useSWR(ENDPOINTS.notifications?.unread || null, {
+    onErrorRetry: () => {}
+  })
 
   const unreadCount = unread?.data?.count || unread?.count || 0
 
   return (
-    <header className='h-[60px] bg-surface-base border-b border-neutral-200 flex items-center px-8 gap-4 sticky top-0 z-50 shadow-sm'>
-      <div className='flex items-center gap-1.5 text-[13px] text-neutral-500'>
-        {breadcrumbs.map((crumb, i) => (
-          <span key={i} className='flex items-center gap-1.5'>
-            {i > 0 && (
-              <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='opacity-40'>
-                <polyline points='9 18 15 12 9 6' />
-              </svg>
-            )}
-            <span className={i === breadcrumbs.length - 1 ? 'text-neutral-800 font-semibold' : ''}>
-              {crumb}
+    <header className='h-[60px] bg-surface-base border-b border-neutral-200 flex items-center px-4 lg:px-8 gap-4 sticky top-0 z-50 shadow-sm'>
+      {onMenuToggle && (
+        <button
+          onClick={onMenuToggle}
+          className='lg:hidden w-9 h-9 border border-neutral-200 rounded-md bg-transparent cursor-pointer flex items-center justify-center text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700 transition-all duration-150'
+          aria-label='Toggle menu'
+        >
+          <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+            <line x1='3' y1='6' x2='21' y2='6' />
+            <line x1='3' y1='12' x2='21' y2='12' />
+            <line x1='3' y1='18' x2='21' y2='18' />
+          </svg>
+        </button>
+      )}
+      <nav aria-label='Breadcrumb' className='flex items-center gap-1.5 text-[13px] text-neutral-500'>
+        {breadcrumbs.map((crumb, i) => {
+          const isLast = i === breadcrumbs.length - 1
+          const href = !isLast ? BREADCRUMB_ROUTES[crumb] : null
+          return (
+            <span key={i} className='flex items-center gap-1.5'>
+              {i > 0 && (
+                <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='opacity-40'>
+                  <polyline points='9 18 15 12 9 6' />
+                </svg>
+              )}
+              {href ? (
+                <Link href={href} className='hover:text-neutral-700 transition-colors duration-150 no-underline text-neutral-500'>
+                  {crumb}
+                </Link>
+              ) : (
+                <span className={isLast ? 'text-neutral-800 font-semibold' : ''}>
+                  {crumb}
+                </span>
+              )}
             </span>
-          </span>
-        ))}
-      </div>
+          )
+        })}
+      </nav>
       <div className='ml-auto flex items-center gap-3'>
         <IconButton badge={unreadCount > 0 ? unreadCount : undefined}>
           <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>

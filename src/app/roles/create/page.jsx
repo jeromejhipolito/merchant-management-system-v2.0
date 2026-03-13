@@ -1,5 +1,6 @@
 'use client'
 import { useRouter, useSearchParams } from 'next/navigation'
+import usePermissionGuard from '@/hooks/usePermissionGuard'
 import AppLayout from '@/components/layout/AppLayout'
 import FormCard from '@/components/ui/FormCard'
 import FormField from '@/components/ui/FormField'
@@ -38,6 +39,7 @@ function CreateRolePage () {
   const searchParams = useSearchParams()
   const editId = searchParams.get('edit')
   const isEditMode = !!editId
+  const hasAccess = usePermissionGuard(isEditMode ? 'role.update' : 'role.create')
 
   const { mutate: createRole, isLoading: isCreating } = useMutation('post')
   const { mutate: updateRole, isLoading: isUpdating } = useMutation('put')
@@ -85,12 +87,16 @@ function CreateRolePage () {
     try {
       const response = await api.get(ENDPOINTS.roles.detail(roleId) + '?include=permissions')
       const rawData = response.data || response
-      const roleData = rawData?.data || rawData
-      const perms = roleData?.relationships?.permissions?.data || []
-      const permNames = new Set(perms.map((p) => p.attributes?.name || p.name))
+      const included = rawData?.included || []
+      const permNames = new Set(
+        included
+          .filter((item) => item.type === 'permissions')
+          .map((p) => p.attributes?.name)
+          .filter(Boolean)
+      )
       setSelectedPermissions(permNames)
     } catch (err) {
-      // ignore — permissions just won't be pre-selected
+      setSelectedPermissions(new Set())
     }
   }, [])
 
@@ -179,6 +185,8 @@ function CreateRolePage () {
     { value: '', label: 'Start from scratch' },
     ...existingRoles.map((r) => ({ value: String(r.id), label: r.name }))
   ]
+
+  if (!hasAccess) return null
 
   return (
     <AppLayout breadcrumbs={['Admin', 'Users & Roles', isEditMode ? 'Edit Role' : 'Create Role']}>

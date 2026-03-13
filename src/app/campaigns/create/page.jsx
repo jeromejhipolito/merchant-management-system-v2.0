@@ -3,19 +3,24 @@
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { useState } from 'react'
+import usePermissionGuard from '@/hooks/usePermissionGuard'
 import PageHeader from '@/components/ui/PageHeader'
 import FormField from '@/components/ui/FormField'
 import Input from '@/components/ui/Input'
 import Button from '@/components/ui/Button'
+import AppLayout from '@/components/layout/AppLayout'
 import api from '@/lib/api'
 import { ENDPOINTS } from '@/lib/endpoints'
 
 export default function CreateCampaignPage () {
   const router = useRouter()
+  const hasAccess = usePermissionGuard('campaign.create')
+
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isSavingDraft, setIsSavingDraft] = useState(false)
   const [error, setError] = useState(null)
 
-  const { register, handleSubmit, formState: { errors } } = useForm({
+  const { register, handleSubmit, setError: setFieldError, formState: { errors } } = useForm({
     defaultValues: {
       campaign_name: '',
       campaign_type: 'image_banner',
@@ -32,19 +37,47 @@ export default function CreateCampaignPage () {
       const res = await api.post(ENDPOINTS.campaigns.list, data)
       router.push(`/campaigns/${res.data?.id || ''}`)
     } catch (err) {
-      setError(err.message || 'Failed to create campaign')
+      if (err.errors && typeof err.errors === 'object') {
+        Object.entries(err.errors).forEach(([field, messages]) => {
+          setFieldError(field, { type: 'server', message: Array.isArray(messages) ? messages[0] : messages })
+        })
+      } else {
+        setError(err.message || 'Failed to create campaign')
+      }
     } finally {
       setIsSubmitting(false)
     }
   }
 
+  async function onSaveDraft (data) {
+    setIsSavingDraft(true)
+    setError(null)
+    try {
+      const res = await api.post(ENDPOINTS.campaigns.list, { ...data, is_draft: true })
+      router.push(`/campaigns/${res.data?.id || ''}`)
+    } catch (err) {
+      if (err.errors && typeof err.errors === 'object') {
+        Object.entries(err.errors).forEach(([field, messages]) => {
+          setFieldError(field, { type: 'server', message: Array.isArray(messages) ? messages[0] : messages })
+        })
+      } else {
+        setError(err.message || 'Failed to save draft')
+      }
+    } finally {
+      setIsSavingDraft(false)
+    }
+  }
+
+  if (!hasAccess) return null
+
   return (
-    <div className='p-6'>
-      <PageHeader
-        title='Create Campaign'
-        subtitle='Set up a new marketing campaign for your ads'
-        backHref='/campaigns'
-      />
+    <AppLayout breadcrumbs={['Content', 'Campaigns', 'Create']}>
+      <div className='p-6'>
+        <PageHeader
+          title='Create Campaign'
+          subtitle='Set up a new marketing campaign for your ads'
+          backHref='/campaigns'
+        />
 
       <div className='max-w-2xl mx-auto'>
         <form onSubmit={handleSubmit(onSubmit)}>
@@ -102,13 +135,17 @@ export default function CreateCampaignPage () {
               <Button variant='outline' type='button' onClick={() => router.push('/campaigns')}>
                 Cancel
               </Button>
-              <Button type='submit' loading={isSubmitting}>
+              <Button variant='ghost' type='button' loading={isSavingDraft} disabled={isSubmitting || isSavingDraft} onClick={handleSubmit(onSaveDraft)}>
+                {isSavingDraft ? 'Saving...' : 'Save as Draft'}
+              </Button>
+              <Button type='submit' loading={isSubmitting} disabled={isSubmitting || isSavingDraft}>
                 {isSubmitting ? 'Creating...' : 'Create Campaign'}
               </Button>
             </div>
           </div>
         </form>
+        </div>
       </div>
-    </div>
+    </AppLayout>
   )
 }

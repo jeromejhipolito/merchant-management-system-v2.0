@@ -1,36 +1,62 @@
 'use client'
 
+import { useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import PageHeader from '@/components/ui/PageHeader'
 import PageSkeleton from '@/components/ui/PageSkeleton'
 import Button from '@/components/ui/Button'
 import StatusBadge from '@/components/ui/StatusBadge'
+import Modal from '@/components/ui/Modal'
+import Toast from '@/components/ui/Toast'
 import LineChart from '@/components/charts/LineChart'
+import AppLayout from '@/components/layout/AppLayout'
 import useCampaignDetail from '@/hooks/useCampaignDetail'
+import useToast from '@/hooks/useToast'
 
 export default function CampaignDetailPage () {
   const { id } = useParams()
   const router = useRouter()
-  const { campaign: apiCampaign, timeSeries, isLoading, isProcessing, error, publish, unpublish } = useCampaignDetail(id)
+  const { campaign: apiCampaign, timeSeries, isLoading, isProcessing, error, destroy } = useCampaignDetail(id)
+  const { toast, showToast, dismissToast } = useToast()
+  const [deleteOpen, setDeleteOpen] = useState(false)
 
-  if (isLoading) return <PageSkeleton />
-  if (!apiCampaign) return <div className='p-6 text-center text-[13px] text-neutral-400'>Campaign not found.</div>
+  if (isLoading) return <AppLayout breadcrumbs={['Content', 'Campaigns']}><PageSkeleton /></AppLayout>
+  if (!apiCampaign) return <AppLayout breadcrumbs={['Content', 'Campaigns']}><div className='p-6 text-center text-[13px] text-neutral-400'>Campaign not found.</div></AppLayout>
 
   const attrs = apiCampaign?.attributes || apiCampaign
   const chartData = timeSeries || []
+  const isEditable = ['draft', 'active', 'scheduled'].includes(attrs.status)
+  const isDeletable = ['draft', 'active', 'scheduled', 'paused', 'cancelled'].includes(attrs.status)
+
+  async function handleDelete () {
+    try {
+      await destroy()
+      showToast({ title: 'Campaign deleted', description: `${attrs.campaign_name} has been removed` })
+      setDeleteOpen(false)
+      router.push('/campaigns')
+    } catch (err) {
+      const msg = err?.response?.data?.message || err.message || 'Failed to delete campaign'
+      showToast({ title: 'Error', description: msg.replace(/[A-Z]:\\[^\s]+/g, '[server]').replace(/\/[a-z]+\/[^\s]+\.(php|json)/gi, '[server]'), variant: 'error' })
+      setDeleteOpen(false)
+    }
+  }
 
   return (
-    <div className='p-6'>
-      <PageHeader
-        title={attrs.campaign_name}
-        subtitle={`${attrs.start_date} → ${attrs.end_date}`}
-        backHref='/campaigns'
-      >
+    <AppLayout breadcrumbs={['Content', 'Campaigns', attrs.campaign_name]}>
+      <div className='p-6'>
+        <PageHeader
+          title={attrs.campaign_name}
+          subtitle={`${attrs.start_date} → ${attrs.end_date}`}
+          backHref='/campaigns'
+        >
         <StatusBadge status={attrs.status} />
-        {attrs.status === 'active' ? (
-          <Button variant='outline' onClick={unpublish} loading={isProcessing}>Pause</Button>
-        ) : (
-          <Button onClick={publish} loading={isProcessing}>Publish</Button>
+        {isEditable && (
+          <Button variant='outline' onClick={() => router.push(`/campaigns/${id}/edit`)}>Edit</Button>
+        )}
+        {isDeletable && (
+          <Button variant='outline' className='text-error border-error/30 hover:bg-error-light' onClick={() => setDeleteOpen(true)} loading={isProcessing}>
+            Delete
+          </Button>
         )}
       </PageHeader>
 
@@ -87,6 +113,19 @@ export default function CampaignDetailPage () {
           )}
         </div>
       </div>
-    </div>
+
+      <Modal
+        open={deleteOpen}
+        variant='delete'
+        title='Delete Campaign?'
+        message={<span>Are you sure you want to delete <strong>{attrs.campaign_name}</strong>? This action cannot be undone.</span>}
+        onClose={() => setDeleteOpen(false)}
+        onConfirm={handleDelete}
+        isLoading={isProcessing}
+      />
+
+      {toast && <Toast {...toast} onDismiss={dismissToast} />}
+      </div>
+    </AppLayout>
   )
 }

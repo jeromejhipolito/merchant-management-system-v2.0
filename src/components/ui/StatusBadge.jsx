@@ -14,13 +14,36 @@ const styles = {
   completed: 'bg-brand-50 text-brand-600',
   locked: 'bg-error-light text-error',
   verified: 'bg-success-light text-success',
+  under_review: 'bg-info-light text-info',
+  deleted: 'bg-error-light text-error',
+}
+
+const statusLabels = {
+  running: 'Active',
+  scheduled: 'Scheduled',
+  expired: 'Expired',
+  draft: 'Draft',
+  pending: 'Pending',
+  under_review: 'Under Review',
+  approved: 'Approved',
+  paused: 'Paused',
+  rejected: 'Rejected',
+  deleted: 'Deleted',
+  active: 'Active',
+  inactive: 'Inactive',
+  suspended: 'Suspended',
+  published: 'Published',
+  completed: 'Completed',
+  locked: 'Locked',
+  verified: 'Verified',
 }
 
 export default function StatusBadge({ status, label }) {
-  const display = label || status
-  const key = status?.toLowerCase()
+  const raw = typeof status === 'object' && status !== null ? (status.value || status.label || '') : status
+  const key = typeof raw === 'string' ? raw.toLowerCase() : ''
+  const display = label || statusLabels[key] || (typeof raw === 'string' ? raw.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : raw)
   return (
-    <span className={`inline-flex items-center text-[11px] font-semibold px-2 py-[3px] rounded-[10px] capitalize ${styles[key] || styles.inactive}`}>
+    <span className={`inline-flex items-center text-[11px] font-semibold px-2 py-[3px] rounded-[10px] ${styles[key] || styles.inactive}`}>
       {display}
     </span>
   )

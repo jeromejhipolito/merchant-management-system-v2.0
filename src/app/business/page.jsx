@@ -12,7 +12,6 @@ import Button from '@/components/ui/Button'
 import Sheet from '@/components/ui/Sheet'
 import FormField from '@/components/ui/FormField'
 import Input from '@/components/ui/Input'
-import GeographicCascade from '@/components/ui/GeographicCascade'
 import DataTable from '@/components/ui/DataTable'
 import PageSkeleton from '@/components/ui/PageSkeleton'
 import EmptyState from '@/components/ui/EmptyState'
@@ -37,24 +36,12 @@ const defaultKpis = [
     icon: <><circle cx="12" cy="12" r="10" /><polyline points="9 11 12 14 22 4" /></>,
   },
   {
-    label: 'Pending Verification',
+    label: 'Inactive',
     value: '—',
     color: 'amber',
     icon: <><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></>,
   },
-  {
-    label: 'Total Merchants Linked',
-    value: '—',
-    color: 'brand',
-    icon: <><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></>,
-  },
 ]
-
-const typeBadgeStyles = {
-  Corporation: 'bg-info-light text-[#1D4ED8]',
-  Partnership: 'bg-[#F3E8FF] text-[#7C3AED]',
-  'Sole Prop': 'bg-warning-light text-[#92400E]',
-}
 
 const orgIconColors = [
   { bg: 'bg-action-light', text: 'text-action' },
@@ -73,45 +60,32 @@ function OrgCard({ org, index, onEdit, onView, onToggleStatus }) {
   return (
     <div className="bg-surface-base border border-neutral-200 rounded-xl shadow-sm overflow-hidden transition-all hover:shadow-md hover:-translate-y-px">
       <div className="p-4 flex items-start gap-3">
-        <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${iconColor.bg} ${iconColor.text}`}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="2" y="7" width="20" height="14" rx="2" /><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16" />
-          </svg>
-        </div>
+        {org.logo_url ? (
+          <img src={org.logo_url} alt={org.name} className="w-10 h-10 rounded-lg object-cover flex-shrink-0 border border-neutral-200" />
+        ) : (
+          <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${iconColor.bg} ${iconColor.text}`}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="2" y="7" width="20" height="14" rx="2" /><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16" />
+            </svg>
+          </div>
+        )}
         <div className="flex-1 min-w-0">
           <div className="font-semibold text-[14px] text-neutral-900 truncate">{org.name}</div>
-          <div className="text-[11px] text-neutral-400 font-mono mt-0.5">{org.registration_number}</div>
-          <div className="mt-1">
-            <span className={`inline-flex items-center text-[10px] font-semibold px-2 py-[2px] rounded-md ${typeBadgeStyles[org.type] || 'bg-neutral-100 text-neutral-500'}`}>
-              {org.type}
-            </span>
-          </div>
+          {org.code && <div className="text-[11px] text-neutral-400 font-mono mt-0.5">{org.code}</div>}
         </div>
         <StatusBadge status={org.status} />
       </div>
 
-      <div className="px-4 pb-3 flex flex-col gap-1.5">
-        <div className="flex items-center gap-2 text-[12px]">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-neutral-400 flex-shrink-0"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
-          <span className="text-neutral-400">Owner</span>
-          <span className="text-neutral-700 font-medium ml-auto">{org.owner}</span>
+      {org.description && (
+        <div className="px-4 pb-3">
+          <p className="text-[12px] text-neutral-500 line-clamp-2">{org.description}</p>
         </div>
-        <div className="flex items-center gap-2 text-[12px]">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-neutral-400 flex-shrink-0"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" /><circle cx="12" cy="10" r="3" /></svg>
-          <span className="text-neutral-400">Address</span>
-          <span className="text-neutral-700 font-medium ml-auto">{org.address?.city || '—'}</span>
-        </div>
-        <div className="flex items-center gap-2 text-[12px]">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-neutral-400 flex-shrink-0"><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>
-          <span className="text-neutral-400">Since</span>
-          <span className="text-neutral-700 font-medium ml-auto">{org.since}</span>
-        </div>
-      </div>
+      )}
 
       <div className="px-4 py-3 border-t border-neutral-100 flex items-center justify-between">
-        <div className="flex items-center gap-1.5 text-[12px] text-neutral-500">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>
-          <strong className="text-neutral-800">{org.merchants_count ?? 0}</strong> merchants
+        <div className="flex items-center gap-1.5 text-[12px] text-neutral-400">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+          {org.created_by || '—'}
         </div>
         <div className="flex items-center gap-1.5">
           <button
@@ -228,35 +202,66 @@ function LogoCropper ({ value, onChange, existingUrl }) {
   )
 }
 
+function ConfirmDialog ({ open, onConfirm, onCancel, title, message, confirmLabel, variant }) {
+  if (!open) return null
+  return (
+    <div className='fixed inset-0 z-[60] flex items-center justify-center'>
+      <div className='absolute inset-0 bg-black/40' onClick={onCancel} />
+      <div className='relative bg-white rounded-xl shadow-xl max-w-[400px] w-full mx-4 p-6'>
+        <h3 className='text-[16px] font-semibold text-neutral-900 mb-2'>{title}</h3>
+        <p className='text-[13px] text-neutral-600 mb-5'>{message}</p>
+        <div className='flex items-center justify-end gap-2'>
+          <button onClick={onCancel} className='px-4 py-2 text-[13px] font-medium text-neutral-700 border border-neutral-200 rounded-lg hover:bg-neutral-50 cursor-pointer'>Cancel</button>
+          <button onClick={onConfirm} className={`px-4 py-2 text-[13px] font-medium text-white rounded-lg cursor-pointer ${variant === 'danger' ? 'bg-error hover:bg-error/90' : 'bg-action hover:bg-action/90'}`}>{confirmLabel || 'Confirm'}</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function OrgFormSheet ({ open, onClose, org, onSave, showToast }) {
-  const [address, setAddress] = useState(org?.address || {})
   const [isSaving, setIsSaving] = useState(false)
   const [formError, setFormError] = useState(null)
   const [logoFile, setLogoFile] = useState(null)
+  const [isDirty, setIsDirty] = useState(false)
+  const [showDirtyConfirm, setShowDirtyConfirm] = useState(false)
   const isEdit = !!org
+
+  function handleFieldChange () {
+    if (!isDirty) setIsDirty(true)
+  }
+
+  function handleClose () {
+    if (isDirty) {
+      setShowDirtyConfirm(true)
+    } else {
+      onClose?.()
+    }
+  }
 
   async function handleSubmit (e) {
     e.preventDefault()
+    if (isSaving) return
     const formData = new FormData(e.target)
-    Object.entries(address).forEach(([key, val]) => {
-      if (val) formData.append(`address[${key}]`, val)
-    })
     formData.delete('logo')
     if (logoFile) formData.append('logo', logoFile)
     setIsSaving(true)
     setFormError(null)
     try {
+      let response
       if (isEdit) {
         formData.append('_method', 'PUT')
-        await api.post(ENDPOINTS.business.detail(org.uuid), formData, {
+        response = await api.post(ENDPOINTS.business.detail(org.uuid), formData, {
           headers: { 'Content-Type': 'multipart/form-data' }
         })
       } else {
-        await api.post(ENDPOINTS.business.list, formData, {
+        response = await api.post(ENDPOINTS.business.list, formData, {
           headers: { 'Content-Type': 'multipart/form-data' }
         })
       }
-      showToast?.({ title: isEdit ? 'Organization updated' : 'Organization created', description: `${formData.get('name') || 'Organization'} saved successfully` })
+      const savedName = response?.data?.data?.attributes?.name || formData.get('name') || 'Organization'
+      showToast?.({ title: isEdit ? 'Organization updated' : 'Organization created', description: `${savedName} saved successfully` })
+      setIsDirty(false)
       onSave?.()
       onClose?.()
     } catch (err) {
@@ -272,98 +277,90 @@ function OrgFormSheet ({ open, onClose, org, onSave, showToast }) {
   }
 
   return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title={isEdit ? 'Edit Organization' : 'Add Organization'}
-      description={isEdit ? `Editing: ${org?.name}` : 'Create a new business organization'}
-      footer={
-        <>
-          <Button variant='outline' type='button' onClick={onClose}>Cancel</Button>
-          <Button type='submit' form='org-form' disabled={isSaving}>
-            {isSaving ? 'Saving...' : isEdit ? 'Save Changes' : 'Create'}
-          </Button>
-        </>
-      }
-    >
-      <form id='org-form' onSubmit={handleSubmit} className='space-y-4'>
-        {formError && (
-          <div className='text-[13px] text-error bg-error-light border border-error/20 rounded-lg px-3 py-2'>
-            {formError.includes('\n')
-              ? <ul className='list-disc list-inside space-y-0.5'>{formError.split('\n').map((e, i) => <li key={i}>{e}</li>)}</ul>
-              : formError}
-          </div>
-        )}
-        <FormField label='Organization Name' required>
-          <Input name='name' defaultValue={org?.name} placeholder='Business or corporation name' required />
-        </FormField>
-        <FormField label='Registration Number'>
-          <Input name='registration_number' defaultValue={org?.registration_number} placeholder='REG-YYYY-PH-XXXXX' />
-        </FormField>
-        <FormField label='Organization Type' required>
-          <select
-            name='type'
-            defaultValue={org?.type || ''}
-            className='w-full h-[38px] px-3 text-[13px] bg-white border border-neutral-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-400 appearance-none'
-          >
-            <option value=''>Select type</option>
-            <option value='Corporation'>Corporation</option>
-            <option value='Partnership'>Partnership</option>
-            <option value='Sole Prop'>Sole Proprietorship</option>
-          </select>
-        </FormField>
-        <FormField label='Owner Name'>
-          <Input name='owner' defaultValue={org?.owner} placeholder='Full name of owner' />
-        </FormField>
-        <FormField label='Since'>
-          <Input name='since' type='date' defaultValue={org?.since} />
-        </FormField>
-        <FormField label='Description'>
-          <textarea
-            name='description'
-            defaultValue={org?.description}
-            placeholder='Brief description of the organization'
-            rows={3}
-            className='w-full px-3 py-2 text-[13px] bg-white border border-neutral-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-400 resize-none'
-          />
-        </FormField>
-        <FormField label='Logo'>
-          <LogoCropper value={logoFile} onChange={setLogoFile} existingUrl={org?.logo_url} />
-        </FormField>
-        <FormField label='Location'>
-          <GeographicCascade value={address} onChange={setAddress} />
-        </FormField>
-        <FormField label='Street Address'>
-          <Input name='street_address' defaultValue={org?.street_address} placeholder='Unit, Building, Street' />
-        </FormField>
-      </form>
-    </Sheet>
+    <>
+      <ConfirmDialog
+        open={showDirtyConfirm}
+        title='Unsaved changes'
+        message='You have unsaved changes. Are you sure you want to close without saving?'
+        confirmLabel='Discard'
+        variant='danger'
+        onConfirm={() => { setShowDirtyConfirm(false); setIsDirty(false); onClose?.() }}
+        onCancel={() => setShowDirtyConfirm(false)}
+      />
+      <Sheet
+        open={open}
+        onClose={handleClose}
+        title={isEdit ? 'Edit Organization' : 'Add Organization'}
+        description={isEdit ? `Editing: ${org?.name}` : 'Create a new business organization'}
+        footer={
+          <>
+            <Button variant='outline' type='button' onClick={handleClose}>Cancel</Button>
+            <Button type='submit' form='org-form' disabled={isSaving}>
+              {isSaving ? 'Saving...' : isEdit ? 'Save Changes' : 'Create'}
+            </Button>
+          </>
+        }
+      >
+        <form id='org-form' onSubmit={handleSubmit} onChange={handleFieldChange} className='space-y-4'>
+          {formError && (
+            <div className='text-[13px] text-error bg-error-light border border-error/20 rounded-lg px-3 py-2'>
+              {formError.includes('\n')
+                ? <ul className='list-disc list-inside space-y-0.5'>{formError.split('\n').map((e, i) => <li key={i}>{e}</li>)}</ul>
+                : formError}
+            </div>
+          )}
+          <FormField label='Organization Name' required>
+            <Input name='name' defaultValue={org?.name} placeholder='Business or corporation name' required />
+          </FormField>
+          <FormField label='Description'>
+            <textarea
+              name='description'
+              defaultValue={org?.description}
+              placeholder='Brief description of the organization'
+              rows={3}
+              className='w-full px-3 py-2 text-[13px] bg-white border border-neutral-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-400 resize-none'
+            />
+          </FormField>
+          <FormField label='Logo'>
+            <LogoCropper value={logoFile} onChange={(f) => { setLogoFile(f); handleFieldChange() }} existingUrl={org?.logo_url} />
+          </FormField>
+        </form>
+      </Sheet>
+    </>
   )
 }
 
 export default function BusinessManagementPage() {
   const router = useRouter()
   const [search, setSearch] = useQueryState('q', parseAsString.withDefault(''))
-  const [typeFilter, setTypeFilter] = useQueryState('type', parseAsString.withDefault(''))
+  const [typeFilter] = useQueryState('type', parseAsString.withDefault(''))
   const [statusFilter, setStatusFilter] = useQueryState('status', parseAsString.withDefault(''))
   const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1))
   const [view, setView] = useQueryState('view', parseAsString.withDefault('cards'))
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editOrg, setEditOrg] = useState(null)
   const [sheetKey, setSheetKey] = useState(0)
+  const [toggleConfirm, setToggleConfirm] = useState(null)
   const { toast, showToast, dismissToast } = useToast()
   const debouncedSearch = useDebouncedValue(search, 300)
 
   const { data: apiData, meta, isLoading, error, refresh } = useList(ENDPOINTS.business.list, {
     params: {
       page,
+      sort: '-created_at',
       'filter[q]': debouncedSearch || undefined,
-      'filter[type]': typeFilter || undefined,
       'filter[status]': statusFilter || undefined
     }
   })
 
-  async function handleToggleStatus (org) {
+  function requestToggleStatus (org) {
+    setToggleConfirm(org)
+  }
+
+  async function handleToggleStatus () {
+    const org = toggleConfirm
+    if (!org) return
+    setToggleConfirm(null)
     try {
       await api.post(ENDPOINTS.business.toggleStatus(org.uuid))
       refresh()
@@ -377,8 +374,7 @@ export default function BusinessManagementPage() {
     ? [
         { ...defaultKpis[0], value: String(meta.statistics.total || meta.total || 0) },
         { ...defaultKpis[1], value: String(meta.statistics.active || 0) },
-        { ...defaultKpis[2], value: String(meta.statistics.pending || 0) },
-        { ...defaultKpis[3], value: String(meta.statistics.total_merchants || 0) }
+        { ...defaultKpis[2], value: String(meta.statistics.inactive || 0) }
       ]
     : defaultKpis
 
@@ -433,9 +429,21 @@ export default function BusinessManagementPage() {
     )
   }
 
+  const hasFilters = !!(debouncedSearch || statusFilter)
+  const showFilteredEmpty = !isLoading && apiData.length === 0 && hasFilters
+
   return (
     <AppLayout breadcrumbs={['Configuration', 'Business Management']}>
       <Toast toast={toast} onDismiss={dismissToast} />
+      <ConfirmDialog
+        open={!!toggleConfirm}
+        title={toggleConfirm?.status === 'active' ? 'Deactivate Organization' : 'Activate Organization'}
+        message={`Are you sure you want to ${toggleConfirm?.status === 'active' ? 'deactivate' : 'activate'} "${toggleConfirm?.name}"? ${toggleConfirm?.status === 'active' ? 'This will make the organization inactive.' : 'This will make the organization active again.'}`}
+        confirmLabel={toggleConfirm?.status === 'active' ? 'Deactivate' : 'Activate'}
+        variant={toggleConfirm?.status === 'active' ? 'danger' : undefined}
+        onConfirm={handleToggleStatus}
+        onCancel={() => setToggleConfirm(null)}
+      />
       <div className="max-w-[1400px]">
         <PageHeader title="Business Organizations" subtitle="Manage business entities and corporate structures">
           <Button variant="action" icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>} onClick={() => handleOpenSheet(null)}>
@@ -463,22 +471,14 @@ export default function BusinessManagementPage() {
               value={search}
               onChange={(e) => { setSearch(e.target.value || null); setPage(null) }}
               className="border-none outline-none bg-transparent text-[13px] text-neutral-800 placeholder-neutral-400 w-full"
+              aria-label="Search organizations"
             />
           </div>
-          <select
-            value={typeFilter}
-            onChange={(e) => { setTypeFilter(e.target.value || null); setPage(null) }}
-            className="bg-surface-base border border-neutral-200 rounded-lg px-3 py-2 text-[13px] text-neutral-700 outline-none focus:border-action cursor-pointer"
-          >
-            <option value="">All Types</option>
-            <option value="Corporation">Corporation</option>
-            <option value="Partnership">Partnership</option>
-            <option value="Sole Prop">Sole Proprietorship</option>
-          </select>
           <select
             value={statusFilter}
             onChange={(e) => { setStatusFilter(e.target.value || null); setPage(null) }}
             className="bg-surface-base border border-neutral-200 rounded-lg px-3 py-2 text-[13px] text-neutral-700 outline-none focus:border-action cursor-pointer"
+            aria-label="Filter by status"
           >
             <option value="">All Statuses</option>
             <option value="active">Active</option>
@@ -502,39 +502,50 @@ export default function BusinessManagementPage() {
           </div>
         </div>
 
-        {view === 'list' ? (
+        {showFilteredEmpty ? (
+          <div className='flex flex-col items-center justify-center py-16 text-center'>
+            <svg width='48' height='48' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.2' className='text-neutral-300 mb-4'><circle cx='11' cy='11' r='8' /><path d='M21 21l-4.35-4.35' /><line x1='8' y1='11' x2='14' y2='11' /></svg>
+            <h3 className='text-[15px] font-semibold text-neutral-700 mb-1'>No organizations found</h3>
+            <p className='text-[13px] text-neutral-500 mb-4 max-w-[300px]'>
+              {debouncedSearch ? `No results for "${debouncedSearch}"` : `No ${statusFilter} organizations`}. Try adjusting your search or filters.
+            </p>
+            <button
+              onClick={() => { setSearch(null); setStatusFilter(null); setPage(null) }}
+              className='px-4 py-2 text-[13px] font-medium text-action border border-action/30 rounded-lg bg-action-light hover:bg-action/15 cursor-pointer'
+            >
+              Clear filters
+            </button>
+          </div>
+        ) : view === 'list' ? (
           <DataTable
             columns={[
               {
                 header: 'Organization',
                 render: (org) => (
                   <div className='flex items-center gap-2.5'>
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${orgIconColors[0].bg} ${orgIconColors[0].text}`}>
-                      <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.8'><rect x='2' y='7' width='20' height='14' rx='2' /><path d='M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16' /></svg>
-                    </div>
+                    {org.logo_url ? (
+                      <img src={org.logo_url} alt={org.name} className='w-8 h-8 rounded-lg object-cover flex-shrink-0 border border-neutral-200' />
+                    ) : (
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${orgIconColors[0].bg} ${orgIconColors[0].text}`}>
+                        <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.8'><rect x='2' y='7' width='20' height='14' rx='2' /><path d='M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16' /></svg>
+                      </div>
+                    )}
                     <div>
                       <div className='font-semibold text-[13px] text-neutral-900'>{org.name}</div>
-                      <div className='text-[11px] text-neutral-400 font-mono'>{org.registration_number}</div>
+                      {org.code && <div className='text-[11px] text-neutral-400 font-mono'>{org.code}</div>}
                     </div>
                   </div>
                 )
               },
               {
-                header: 'Type',
+                header: 'Description',
                 render: (org) => (
-                  <span className={`inline-flex items-center text-[10px] font-semibold px-2 py-[2px] rounded-md ${typeBadgeStyles[org.type] || 'bg-neutral-100 text-neutral-500'}`}>
-                    {org.type}
-                  </span>
+                  <span className='text-[12px] text-neutral-500 line-clamp-1'>{org.description || '—'}</span>
                 )
               },
-              { header: 'Owner', key: 'owner' },
               {
-                header: 'Address',
-                render: (org) => org.address?.city || '—'
-              },
-              {
-                header: 'Merchants',
-                render: (org) => org.merchants_count ?? 0
+                header: 'Created By',
+                render: (org) => org.created_by || '—'
               },
               {
                 header: 'Status',
@@ -546,7 +557,7 @@ export default function BusinessManagementPage() {
                 render: (org) => (
                   <div className='flex items-center gap-1.5' onClick={(e) => e.stopPropagation()}>
                     <button
-                      onClick={() => handleToggleStatus(org)}
+                      onClick={() => requestToggleStatus(org)}
                       className={`px-2 py-1 text-[11px] font-medium border rounded-md cursor-pointer ${org.status === 'active' ? 'text-error border-error/30 bg-error-light hover:bg-error/15' : 'text-success border-success/30 bg-success-light hover:bg-success/15'}`}
                     >
                       {org.status === 'active' ? 'Deactivate' : 'Activate'}
@@ -567,19 +578,21 @@ export default function BusinessManagementPage() {
                 org={org}
                 index={i}
                 onEdit={(o) => handleOpenSheet(o)}
-                onToggleStatus={handleToggleStatus}
+                onToggleStatus={requestToggleStatus}
                 onView={(o) => router.push(`/business/${o.uuid}`)}
               />
             ))}
           </div>
         )}
 
-        <div className="flex items-center justify-between mt-7 pt-5 border-t border-neutral-200">
-          <div className="text-[13px] text-neutral-500">
-            Showing <strong className="text-neutral-800">{meta?.from ?? 1}–{meta?.to ?? apiData.length}</strong> of <strong className="text-neutral-800">{meta?.total ?? apiData.length}</strong> organizations
+        {(meta?.total ?? apiData.length) > 0 && (
+          <div className="flex items-center justify-between mt-7 pt-5 border-t border-neutral-200">
+            <div className="text-[13px] text-neutral-500" aria-live="polite">
+              Showing <strong className="text-neutral-800">{meta?.from ?? 1}–{meta?.to ?? apiData.length}</strong> of <strong className="text-neutral-800">{meta?.total ?? apiData.length}</strong> organizations
+            </div>
+            <Pagination page={meta?.current_page || page} totalPages={meta?.last_page || 1} total={meta?.total || 0} perPage={meta?.per_page || 9} onPageChange={(p) => setPage(p)} />
           </div>
-          <Pagination page={meta?.current_page || page} totalPages={meta?.last_page || 1} total={meta?.total || 0} perPage={meta?.per_page || 9} onChange={(p) => setPage(p)} />
-        </div>
+        )}
       </div>
     </AppLayout>
   )

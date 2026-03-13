@@ -35,6 +35,17 @@ export const DateInput = forwardRef(function DateInput ({ className = '', ...pro
   )
 })
 
+export const TimeInput = forwardRef(function TimeInput ({ className = '', ...props }, ref) {
+  return (
+    <input
+      ref={ref}
+      type="time"
+      className={`${baseClasses} ${className}`}
+      {...props}
+    />
+  )
+})
+
 export const Textarea = forwardRef(function Textarea ({ className = '', ...props }, ref) {
   return (
     <textarea
@@ -61,8 +72,8 @@ export const Select = forwardRef(function Select ({ children, options, className
 
 export default TextInput
 
-export function InputWithAddon({ addon, addonPosition = 'left', children, type, placeholder, ...inputProps }) {
-  const inner = children || <input type={type || 'text'} placeholder={placeholder} className={baseClasses + ' rounded-l-none rounded-r-md'} {...inputProps} />
+export function InputWithAddon ({ addon, addonPosition = 'left', children, id, type, placeholder, ...inputProps }) {
+  const inner = children || <input id={id} type={type || 'text'} placeholder={placeholder} className={baseClasses + ' rounded-l-none rounded-r-md'} {...inputProps} />
   if (addonPosition === 'left') {
     return (
       <div className="flex items-stretch">
@@ -86,3 +97,5 @@ export function InputWithAddon({ addon, addonPosition = 'left', children, type, 
     </div>
   )
 }
+
+InputWithAddon.displayName = 'InputWithAddonInput'

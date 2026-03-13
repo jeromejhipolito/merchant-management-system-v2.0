@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
+import usePermissionGuard from '@/hooks/usePermissionGuard'
 import MultiStepStepper from '@/components/ui/MultiStepStepper'
 import PhotoGallery from '@/components/ui/PhotoGallery'
 import DocumentUploadCard from '@/components/ui/DocumentUploadCard'
@@ -103,6 +104,7 @@ function LegalStep () {
 export default function AdminStoreEditPage () {
   const { id } = useParams()
   const router = useRouter()
+  const hasAccess = usePermissionGuard('merchant.update')
   const {
     steps,
     currentStep,
@@ -117,6 +119,8 @@ export default function AdminStoreEditPage () {
   } = useAdminStoreEdit(id)
 
   const { register, handleSubmit, formState: { errors } } = useForm()
+
+  if (!hasAccess) return null
 
   if (isLoading) return <PageSkeleton />
 

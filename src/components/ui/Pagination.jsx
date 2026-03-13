@@ -21,6 +21,7 @@ export default function Pagination({ page = 1, totalPages = 1, total = 0, perPag
       </div>
       <div className="flex items-center gap-1">
         <button
+          aria-label="Previous page"
           onClick={() => onPageChange?.(page - 1)}
           disabled={page <= 1}
           className="w-8 h-8 rounded-md border border-neutral-200 bg-surface-base text-neutral-400 flex items-center justify-center cursor-pointer transition-colors hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed"
@@ -45,6 +46,7 @@ export default function Pagination({ page = 1, totalPages = 1, total = 0, perPag
           )
         )}
         <button
+          aria-label="Next page"
           onClick={() => onPageChange?.(page + 1)}
           disabled={page >= totalPages}
           className="w-8 h-8 rounded-md border border-neutral-200 bg-surface-base text-neutral-400 flex items-center justify-center cursor-pointer transition-colors hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed"

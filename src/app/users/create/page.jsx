@@ -2,6 +2,7 @@
 
 import { Suspense, useState, useEffect, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import usePermissionGuard from '@/hooks/usePermissionGuard'
 import AppLayout from '@/components/layout/AppLayout'
 import FormCard from '@/components/ui/FormCard'
 import FormField from '@/components/ui/FormField'
@@ -29,6 +30,7 @@ function CreateUserPage () {
   const searchParams = useSearchParams()
   const editId = searchParams.get('edit')
   const isEditMode = !!editId
+  const hasAccess = usePermissionGuard(isEditMode ? 'user.update' : 'user.create')
 
   const { mutate: createUser, isLoading: isCreating } = useMutation('post')
   const { mutate: updateUser, isLoading: isUpdating } = useMutation('put')
@@ -119,6 +121,8 @@ function CreateUserPage () {
   }, [name, email, phoneNumber, selectedRoleIds, isEditMode, editId, createUser, updateUser, router, showToast])
 
   const breadcrumbs = ['Admin', 'Users & Roles', isEditMode ? 'Edit User' : 'Invite User']
+
+  if (!hasAccess) return null
 
   return (
     <AppLayout breadcrumbs={breadcrumbs}>

@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import useAuthStore from '@/stores/authStore'
+import BTicketLogo from '@/components/ui/BTicketLogo'
 
 const NAV_SECTIONS = [
   {
@@ -23,15 +24,15 @@ const NAV_SECTIONS = [
   {
     label: 'Management',
     items: [
-      { name: 'Coupons', icon: 'tag', href: '/coupons', permission: 'promotion.viewAny' },
-      { name: 'Subscribers', icon: 'users', href: '/subscribers', permission: 'membership.viewAny' },
-      { name: 'Store Reviews', icon: 'check-circle', href: '/store-reviews', permission: 'merchant.viewAny' },
+      { name: 'Coupons', icon: 'tag', href: '/coupons', permission: 'coupon.viewAny' },
+      { name: 'Subscribers', icon: 'users', href: '/subscribers', permission: 'customers.viewAny' },
+      { name: 'Store Reviews', icon: 'check-circle', href: '/store-reviews', permission: 'review.viewAny' },
     ],
   },
   {
     label: 'Configuration',
     items: [
-      { name: 'Business Orgs', icon: 'briefcase', href: '/business', permission: 'feature.viewAny' },
+      { name: 'Business Orgs', icon: 'briefcase', href: '/business', permission: 'businessOrganization.viewAny' },
       { name: 'Line of Business', icon: 'layers', href: '/lob', permission: 'lineOfBusiness.viewAny' },
     ],
   },
@@ -88,7 +89,7 @@ function getRoleName (user) {
   return 'User'
 }
 
-export default function Sidebar () {
+export default function Sidebar ({ mobileOpen = false, onClose }) {
   const pathname = usePathname()
   const router = useRouter()
   const { user, permissions, hydrate, logout } = useAuthStore()
@@ -97,23 +98,26 @@ export default function Sidebar () {
     hydrate()
   }, [hydrate])
 
+  useEffect(() => {
+    if (mobileOpen) onClose?.()
+  }, [pathname])
+
   async function handleLogout () {
     await logout()
     router.push('/login')
   }
 
   return (
-    <aside className='fixed top-0 left-0 w-[240px] h-screen bg-gradient-to-b from-brand-800 to-brand-900 flex flex-col z-[100] overflow-y-auto max-lg:hidden'>
-      <div className='flex items-center gap-2.5 px-5 pt-5 pb-4 border-b border-white/[0.08]'>
-        <div className='w-8 h-8 bg-action rounded-lg flex items-center justify-center flex-shrink-0'>
-          <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='#fff' strokeWidth='2.5'>
-            <path d='M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v2z' />
-            <path d='M13 5v2M13 17v2M13 11v2' />
-          </svg>
-        </div>
-        <span className='font-display text-base font-bold text-white tracking-tight'>
-          B-<span className='text-brand-300'>Ticket</span>
-        </span>
+    <>
+      {mobileOpen && (
+        <div
+          className='fixed inset-0 bg-black/50 z-[99] lg:hidden'
+          onClick={onClose}
+        />
+      )}
+      <aside className={`fixed top-0 left-0 w-[240px] h-screen bg-gradient-to-b from-brand-800 to-brand-900 flex flex-col z-[100] overflow-y-auto transition-transform duration-200 ${mobileOpen ? 'translate-x-0' : 'max-lg:-translate-x-full'}`}>
+      <div className='flex items-center px-5 pt-5 pb-4 border-b border-white/[0.08]'>
+        <BTicketLogo variant='dark' width={130} />
       </div>
 
       <div className='px-4 pt-3 pb-2'>
@@ -125,6 +129,7 @@ export default function Sidebar () {
           <input
             type='text'
             placeholder='Search...'
+            aria-label='Search navigation'
             className='w-full bg-white/[0.07] border border-white/10 rounded-md py-[7px] pl-8 pr-2.5 text-white/70 text-xs font-body outline-none placeholder:text-white/[0.35] focus:bg-white/10'
           />
         </div>
@@ -138,7 +143,7 @@ export default function Sidebar () {
           if (visibleItems.length === 0) return null
           return (
           <div key={section.label} className='py-2'>
-            <div className='px-5 pb-1.5 text-[10px] font-semibold tracking-[0.08em] uppercase text-white/30'>
+            <div className='px-5 pb-1.5 text-[11px] font-semibold tracking-[0.08em] uppercase text-white/60'>
               {section.label}
             </div>
             {visibleItems.map((item) => {
@@ -172,7 +177,7 @@ export default function Sidebar () {
         </div>
         <div className='flex-1 min-w-0'>
           <div className='text-[13px] font-semibold text-white truncate'>{getDisplayName(user)}</div>
-          <div className='text-[11px] text-white/40'>{getRoleName(user)}</div>
+          <div className='text-[11px] text-white/60'>{getRoleName(user)}</div>
         </div>
         <button
           onClick={handleLogout}
@@ -187,5 +192,6 @@ export default function Sidebar () {
         </button>
       </div>
     </aside>
+    </>
   )
 }

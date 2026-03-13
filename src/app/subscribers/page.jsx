@@ -2,6 +2,8 @@
 
 import { useRouter } from 'next/navigation'
 import { useQueryState, parseAsString, parseAsInteger } from 'nuqs'
+import useAuthStore from '@/stores/authStore'
+import usePermissionGuard from '@/hooks/usePermissionGuard'
 import AppLayout from '@/components/layout/AppLayout'
 import PageHeader from '@/components/ui/PageHeader'
 import KPIStrip from '@/components/ui/KPIStrip'
@@ -136,31 +138,49 @@ const columns = [
     header: 'Actions',
     key: 'actions',
     width: '60px',
-    render: (row) => (
-      <ActionMenu
-        items={[
-          { label: 'View Profile', icon: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>, onClick: () => {} },
-          { label: 'Send Notification', icon: <><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></>, onClick: () => {} },
-          { label: 'Deactivate', icon: <><circle cx="12" cy="12" r="10" /><line x1="4.93" y1="4.93" x2="19.07" y2="19.07" /></>, onClick: () => {}, danger: true },
-        ]}
-      />
-    )
+    render: null
   }
 ]
 
 export default function SubscribersPage() {
   const router = useRouter()
+  const hasAccess = usePermissionGuard('customers.viewAny')
+  const { permissions } = useAuthStore()
+  const canManage = permissions.includes('customers.update') || permissions.includes('customers.create')
   const [activeTab, setActiveTab] = useQueryState('tab', parseAsString.withDefault('all'))
   const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1))
   const [search, setSearch] = useQueryState('q', parseAsString.withDefault(''))
+  const [plan, setPlan] = useQueryState('plan', parseAsString.withDefault(''))
+  const [dateJoined, setDateJoined] = useQueryState('date', parseAsString.withDefault(''))
 
   const { data: apiData, meta, isLoading } = useList(ENDPOINTS.customers.list, {
     params: {
       page,
       'filter[q]': search || undefined,
-      'filter[status]': activeTab !== 'all' ? activeTab : undefined
+      'filter[status]': activeTab !== 'all' ? activeTab : undefined,
+      'filter[plan]': plan || undefined,
+      'filter[date_joined]': dateJoined || undefined
     }
   })
+
+  const actionsColumn = {
+    header: 'Actions',
+    key: 'actions',
+    width: '60px',
+    render: (row) => (
+      <ActionMenu
+        items={[
+          { label: 'View Profile', icon: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>, onClick: () => router.push(`/subscribers/${row.id || row.uuid}`) },
+          { label: 'Send Notification', icon: <><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></>, onClick: () => router.push(`/subscribers/${row.id || row.uuid}`) },
+          { label: 'Deactivate', icon: <><circle cx="12" cy="12" r="10" /><line x1="4.93" y1="4.93" x2="19.07" y2="19.07" /></>, onClick: () => router.push(`/subscribers/${row.id || row.uuid}`), danger: true },
+        ]}
+      />
+    )
+  }
+
+  const tableColumns = columns.map(col => col.key === 'actions' ? actionsColumn : col)
+
+  if (!hasAccess) return null
 
   const kpis = meta?.statistics
     ? [
@@ -196,39 +216,56 @@ export default function SubscribersPage() {
     setPage(null)
   }
 
+  const handlePlanChange = (v) => {
+    setPlan(v || null)
+    setPage(null)
+  }
+
+  const handleDateChange = (v) => {
+    setDateJoined(v || null)
+    setPage(null)
+  }
+
   return (
     <AppLayout breadcrumbs={['Content', 'B-Ticket Subscribers']}>
       <PageHeader
         title="B-Ticket Subscribers"
         subtitle="Manage platform subscribers and their activity"
       >
-        <Button variant="ghost" icon={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></>}>
-          Export CSV
-        </Button>
-        <Button variant="outline" icon={<><path d="M22 17H2a3 3 0 0 0 3-3V9a7 7 0 0 1 14 0v5a3 3 0 0 0 3 3zm-8.27 4a2 2 0 0 1-3.46 0" /></>}>
-          Send Notification
-        </Button>
+        {canManage && (
+          <>
+            <Button variant="ghost" icon={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></>}>
+              Export CSV
+            </Button>
+            <Button variant="outline" icon={<><path d="M22 17H2a3 3 0 0 0 3-3V9a7 7 0 0 1 14 0v5a3 3 0 0 0 3 3zm-8.27 4a2 2 0 0 1-3.46 0" /></>}>
+              Send Notification
+            </Button>
+          </>
+        )}
       </PageHeader>
 
       <KPIStrip items={kpis} />
 
       <FilterBar
         searchPlaceholder="Search by name or email..."
+        value={search}
         onSearch={(v) => { setSearch(v || null); setPage(null) }}
         actions={
-          <Button variant="ghost" icon={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></>}>
-            Export
-          </Button>
+          canManage
+            ? <Button variant="ghost" icon={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></>}>
+                Export
+              </Button>
+            : null
         }
       >
         <StatusTabs tabs={statusTabs} active={activeTab} onChange={handleTabChange} />
         <div className="w-px h-6 bg-neutral-200" />
-        <FilterSelect options={planOptions} defaultValue="" />
-        <FilterSelect options={dateOptions} defaultValue="" />
+        <FilterSelect options={planOptions} value={plan} onChange={handlePlanChange} />
+        <FilterSelect options={dateOptions} value={dateJoined} onChange={handleDateChange} />
       </FilterBar>
 
       <DataTable
-        columns={columns}
+        columns={tableColumns}
         rows={apiData}
         loading={isLoading}
         onRowClick={(row) => router.push(`/subscribers/${row.id || row.uuid}`)}
