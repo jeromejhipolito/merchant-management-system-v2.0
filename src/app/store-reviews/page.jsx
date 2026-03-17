@@ -151,6 +151,7 @@ export default function StoreReviewsPage () {
         <select
           value={merchantFilter}
           onChange={(e) => { setMerchantFilter(e.target.value || null); setPage(null) }}
+          aria-label='Filter by merchant'
           className='h-9 bg-neutral-50 border border-neutral-200 rounded-lg px-2.5 text-[13px] text-neutral-700 outline-none focus:border-action cursor-pointer max-w-[200px]'
         >
           <option value=''>All Merchants</option>
@@ -162,6 +163,7 @@ export default function StoreReviewsPage () {
         <select
           value={ratingFilter}
           onChange={(e) => { setRatingFilter(e.target.value || null); setPage(null) }}
+          aria-label='Filter by rating'
           className='h-9 bg-neutral-50 border border-neutral-200 rounded-lg px-2.5 text-[13px] text-neutral-700 outline-none focus:border-action cursor-pointer'
         >
           <option value=''>All Ratings</option>
