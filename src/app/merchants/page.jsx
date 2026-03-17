@@ -110,22 +110,31 @@ const defaultKpis = [
   }
 ]
 
-function StatusToggle ({ checked, loading, onClick }) {
+function StatusToggle ({ checked, loading, onClick, disabled, disabledReason }) {
   return (
-    <button
-      type='button'
-      role='switch'
-      aria-checked={!!checked}
-      onClick={(e) => { e.stopPropagation(); onClick() }}
-      disabled={loading}
-      className={`relative inline-flex h-[22px] w-[40px] items-center rounded-full transition-colors cursor-pointer border-none ${
-        checked ? 'bg-brand-600' : 'bg-neutral-300'
-      } ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
-    >
-      <span className={`inline-block h-[16px] w-[16px] rounded-full bg-white shadow-sm transition-transform ${
-        checked ? 'translate-x-[20px]' : 'translate-x-[3px]'
-      }`} />
-    </button>
+    <div className='relative group'>
+      <button
+        type='button'
+        role='switch'
+        aria-checked={!!checked}
+        onClick={(e) => { e.stopPropagation(); if (!disabled) onClick() }}
+        disabled={loading || disabled}
+        className={`relative inline-flex h-[22px] w-[40px] items-center rounded-full transition-colors border-none ${
+          disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
+        } ${checked ? 'bg-brand-600' : 'bg-neutral-300'
+        } ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
+      >
+        <span className={`inline-block h-[16px] w-[16px] rounded-full bg-white shadow-sm transition-transform ${
+          checked ? 'translate-x-[20px]' : 'translate-x-[3px]'
+        }`} />
+      </button>
+      {disabled && disabledReason && (
+        <div className='absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2.5 py-1.5 bg-neutral-800 text-white text-[11px] rounded-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50'>
+          {disabledReason}
+          <div className='absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-neutral-800' />
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -171,7 +180,7 @@ export default function MerchantsPage () {
       key: 'name',
       render: (row) => (
         <div className="flex items-center gap-2.5">
-          <Avatar name={row.name} size={32} />
+          <Avatar name={row.name} size={32} src={row.meta?.media?.logo} />
           <div>
             <div className="font-semibold text-neutral-800">{row.name}</div>
             <div className="text-[11px] text-neutral-400 font-mono">{row.code}</div>
@@ -189,13 +198,29 @@ export default function MerchantsPage () {
       header: 'Active',
       key: 'is_active',
       width: '80px',
-      render: (row) => (
-        <StatusToggle
-          checked={!!row.is_active}
-          loading={statusLoading && statusTarget?.slug === row.slug}
-          onClick={() => handleToggleClick(row)}
-        />
-      )
+      render: (row) => {
+        const missingOrg = !row.business_organization_id
+        const missingLogo = !row.meta?.media?.logo
+        const missingFeatureImage = !row.meta?.media?.feature_image
+        const canToggle = !missingOrg && !missingLogo && !missingFeatureImage
+        const reason = missingOrg
+          ? 'Business organization required'
+          : missingLogo
+            ? 'Logo required to toggle status'
+            : missingFeatureImage
+              ? 'Feature image required to toggle status'
+              : null
+
+        return (
+          <StatusToggle
+            checked={!!row.is_active}
+            loading={statusLoading && statusTarget?.slug === row.slug}
+            onClick={() => handleToggleClick(row)}
+            disabled={!canToggle}
+            disabledReason={reason}
+          />
+        )
+      }
     },
   ]
 

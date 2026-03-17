@@ -10,6 +10,7 @@ import FormCard from '@/components/ui/FormCard'
 import FormField from '@/components/ui/FormField'
 import FormRow from '@/components/ui/FormRow'
 import { TextInput, Select } from '@/components/ui/Input'
+import SearchableSelect from '@/components/ui/SearchableSelect'
 import MapPicker from '@/components/ui/MapPicker'
 import Button from '@/components/ui/Button'
 import Toast from '@/components/ui/Toast'
@@ -104,11 +105,10 @@ export default function EditMerchantPage () {
 
   const { data: merchant, isLoading: detailLoading, mutate: mutateDetail } = useDetail(ENDPOINTS.merchants.detail, slug)
   const { data: lobData } = useSWR(ENDPOINTS.lob.flatList)
-  const { data: orgData } = useSWR(ENDPOINTS.business.list)
+  const orgId = watch('organization_id')
   const { data: cityData } = useSWR(ENDPOINTS.address.cities)
 
   const lobOptions = lobData?.data || lobData || []
-  const orgOptions = orgData?.data || orgData || []
   const cityOptions = cityData?.data || cityData || []
 
   const { register, handleSubmit, setValue, watch, reset, formState: { errors, isDirty }, setError: setFieldError } = useForm()
@@ -144,7 +144,7 @@ export default function EditMerchantPage () {
       })
       setIsFormReset(true)
     }
-  }, [merchant, lobOptions, orgOptions, cityOptions, reset])
+  }, [merchant, lobOptions, cityOptions, reset])
 
   const handleBeforeUnload = useCallback((e) => {
     if (isDirty && isFormReset) {
@@ -265,14 +265,14 @@ export default function EditMerchantPage () {
             </FormRow>
             <FormRow cols={1}>
               <FormField label='Business Organization' error={errors.organization_id?.message}>
-                <Select {...register('organization_id')}>
-                  <option value=''>Select business organization...</option>
-                  {Array.isArray(orgOptions) && orgOptions.map((org) => (
-                    <option key={org.id || org.uuid} value={org.id || org.uuid}>
-                      {org.name}
-                    </option>
-                  ))}
-                </Select>
+                <SearchableSelect
+                  endpoint={ENDPOINTS.business.list}
+                  value={orgId}
+                  onChange={(val) => { setValue('organization_id', val, { shouldValidate: true, shouldDirty: true }) }}
+                  placeholder='Search business organization...'
+                  error={errors.organization_id?.message}
+                />
+                <input type='hidden' {...register('organization_id')} />
               </FormField>
             </FormRow>
             {Array.isArray(filterOptions) && filterOptions.length > 0 && (

@@ -32,6 +32,7 @@ function normalizeResource (resource, includedMap) {
     'attributes' in resource
   ) {
     const base = { id: resource.id, ...resource.attributes }
+    if (resource.meta) base.meta = resource.meta
     if (includedMap && resource.relationships) {
       Object.assign(base, resolveRelationships(resource, includedMap))
     }

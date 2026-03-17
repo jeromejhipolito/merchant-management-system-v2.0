@@ -183,6 +183,7 @@ export default function Sidebar ({ mobileOpen = false, onClose }) {
           onClick={handleLogout}
           className='bg-transparent border-0 cursor-pointer p-1 text-white/30 hover:text-white/70 transition-colors duration-150'
           title='Logout'
+          aria-label='Logout'
         >
           <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
             <path d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4' />
