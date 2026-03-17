@@ -67,7 +67,7 @@ export default function StoreReviewDetailPage () {
 
   const customerName = review?.is_write_anonymously
     ? 'Anonymous Reviewer'
-    : `${customerAttrs.first_name || ''} ${customerAttrs.last_name || ''}`.trim() || 'Customer'
+    : customerAttrs.name || `${customerAttrs.first_name || ''} ${customerAttrs.last_name || ''}`.trim() || 'Customer'
 
   return (
     <AppLayout breadcrumbs={['Management', 'Store Reviews', 'Review Detail']}>

@@ -72,13 +72,19 @@ export default function StoreReviewsPage () {
   const hasAccess = usePermissionGuard('review.viewAny')
   const [search, setSearch] = useQueryState('q', parseAsString.withDefault(''))
   const [ratingFilter, setRatingFilter] = useQueryState('rating', parseAsString.withDefault(''))
+  const [merchantFilter, setMerchantFilter] = useQueryState('merchant', parseAsString.withDefault(''))
   const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1))
+
+  const { data: merchantsList } = useList(ENDPOINTS.merchants.list, {
+    params: { per_page: 100, sort: 'name' }
+  })
 
   const { data, meta, isLoading } = useList(ENDPOINTS.storeReviews.list, {
     params: {
       page,
       'filter[q]': search || undefined,
       'filter[ratings]': ratingFilter || undefined,
+      'filter[merchant_id]': merchantFilter || undefined,
       include: 'customer,merchant'
     }
   })
@@ -143,6 +149,17 @@ export default function StoreReviewsPage () {
         </div>
 
         <select
+          value={merchantFilter}
+          onChange={(e) => { setMerchantFilter(e.target.value || null); setPage(null) }}
+          className='h-9 bg-neutral-50 border border-neutral-200 rounded-lg px-2.5 text-[13px] text-neutral-700 outline-none focus:border-action cursor-pointer max-w-[200px]'
+        >
+          <option value=''>All Merchants</option>
+          {(merchantsList || []).map(m => (
+            <option key={m.id} value={String(m.id)}>{m.name || m.business_name}</option>
+          ))}
+        </select>
+
+        <select
           value={ratingFilter}
           onChange={(e) => { setRatingFilter(e.target.value || null); setPage(null) }}
           className='h-9 bg-neutral-50 border border-neutral-200 rounded-lg px-2.5 text-[13px] text-neutral-700 outline-none focus:border-action cursor-pointer'
@@ -179,7 +196,7 @@ export default function StoreReviewsPage () {
               const customerName = review.is_write_anonymously
                 ? 'Anonymous'
                 : review.customer
-                  ? `${review.customer.first_name || ''} ${review.customer.last_name || ''}`.trim() || 'Customer'
+                  ? review.customer.name || `${review.customer.first_name || ''} ${review.customer.last_name || ''}`.trim() || 'Customer'
                   : 'Customer'
               const merchantName = review.merchant?.name || '—'
               const mediaCount = review.meta?.media?.store_reviews?.length || 0
