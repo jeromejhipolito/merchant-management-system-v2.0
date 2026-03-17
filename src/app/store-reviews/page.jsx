@@ -40,9 +40,8 @@ export default function StoreReviewsPage() {
   if (!hasAccess) return null
 
   const filtered = apiData.filter((s) => {
-    const merchantName = s.business_name || ''
-    const matchSearch = !search || merchantName.toLowerCase().includes(search.toLowerCase())
-    const matchStatus = !statusFilter || (s.statusLabel ?? s.status_label ?? s.status ?? '').toLowerCase().replace(/\s+/g, '-') === statusFilter
+    const matchSearch = !search || (s.businessName || s.business_name || '').toLowerCase().includes(search.toLowerCase())
+    const matchStatus = !statusFilter || (s.statusLabel ?? s.status_label ?? s.status ?? '').toLowerCase().replace(' ', '-') === statusFilter
     return matchSearch && matchStatus
   })
 
@@ -109,10 +108,10 @@ export default function StoreReviewsPage() {
                     const statusLabel = row.statusLabel ?? row.status_label ?? row.status ?? ''
                     return (
                       <tr key={row.id} className="border-b border-neutral-100 last:border-b-0 hover:bg-neutral-50 transition-colors cursor-pointer" onClick={() => router.push(`/store-reviews/${row.id}`)}>
-                        <td className="px-4 py-[13px] text-[12.5px] text-neutral-500">{row.created_at ? new Date(row.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}</td>
-                        <td className="px-4 py-[13px] font-semibold text-neutral-900">{row.business_name || '—'}</td>
+                        <td className="px-4 py-[13px] text-[12.5px] text-neutral-500">{row.enrollDate ?? row.enroll_date ?? '—'}</td>
+                        <td className="px-4 py-[13px] font-semibold text-neutral-900">{row.businessName ?? row.business_name ?? '—'}</td>
                         <td className="px-4 py-[13px]">
-                          <span className="font-mono text-[12.5px] font-medium text-neutral-600">{row.registration_no || '—'}</span>
+                          <span className="font-mono text-[12.5px] font-medium text-neutral-600">{row.regNo ?? row.registration_number ?? '—'}</span>
                         </td>
                         <td className="px-4 py-[13px]">
                           <span className={`inline-flex items-center px-2.5 py-[3px] rounded-full text-[11.5px] font-semibold ${badgeStyles[statusLabel] ?? 'bg-neutral-100 text-neutral-600'}`}>
