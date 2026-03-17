@@ -1,11 +1,15 @@
 'use client'
 
+import { useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import useSWR from 'swr'
 import AppLayout from '@/components/layout/AppLayout'
 import Button from '@/components/ui/Button'
 import StatusBadge from '@/components/ui/StatusBadge'
 import Skeleton from '@/components/ui/Skeleton'
+import usePermissionGuard from '@/hooks/usePermissionGuard'
+import useAuthStore from '@/stores/authStore'
+import api from '@/lib/api'
 import { ENDPOINTS } from '@/lib/endpoints'
 
 function StarRating ({ rating, size = 16 }) {
@@ -48,10 +52,31 @@ function DetailSkeleton () {
 export default function StoreReviewDetailPage () {
   const { id } = useParams()
   const router = useRouter()
+  const permissions = useAuthStore(s => s.permissions)
+  const canReply = permissions?.includes('review.create') || permissions?.includes('*')
+  const [replyText, setReplyText] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [replyError, setReplyError] = useState(null)
 
-  const { data: raw, isLoading } = useSWR(
+  const { data: raw, isLoading, mutate } = useSWR(
     id ? `${ENDPOINTS.storeReviews.detail(id)}?include=customer,merchant,comment` : null
   )
+
+  async function handleReplySubmit (e) {
+    e.preventDefault()
+    if (!replyText.trim() || isSubmitting) return
+    setIsSubmitting(true)
+    setReplyError(null)
+    try {
+      await api.post(ENDPOINTS.storeReviews.comment(id), { comment: replyText.trim() })
+      setReplyText('')
+      mutate()
+    } catch (err) {
+      setReplyError(err?.message || 'Failed to submit reply')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
 
   const review = raw?.data
     ? (raw.data.attributes ? { id: raw.data.id, ...raw.data.attributes, meta: raw.data.meta } : raw.data)
@@ -173,7 +198,7 @@ export default function StoreReviewDetailPage () {
               </div>
             </div>
 
-            {comment && commentAttrs.comment && (
+            {comment && commentAttrs.comment ? (
               <div className='bg-brand-50 rounded-xl border border-brand-200 p-5'>
                 <div className='flex items-center gap-2 mb-2'>
                   <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='text-brand-600'>
@@ -187,6 +212,41 @@ export default function StoreReviewDetailPage () {
                 <p className='text-[13px] text-brand-800 leading-relaxed'>
                   {commentAttrs.comment}
                 </p>
+              </div>
+            ) : canReply && (
+              <div className='bg-surface-base rounded-xl border border-neutral-200 p-5'>
+                <div className='flex items-center gap-2 mb-3'>
+                  <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='text-neutral-500'>
+                    <path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' />
+                  </svg>
+                  <span className='text-[13px] font-semibold text-neutral-700'>Reply to Review</span>
+                </div>
+                <form onSubmit={handleReplySubmit}>
+                  <textarea
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    placeholder='Write a reply to this review...'
+                    rows={3}
+                    maxLength={2000}
+                    className='w-full bg-neutral-50 border border-neutral-200 rounded-lg px-3 py-2.5 text-[13px] text-neutral-800 placeholder-neutral-400 outline-none focus:border-action focus:shadow-[0_0_0_3px_rgba(79,169,104,0.1)] transition-all resize-none'
+                  />
+                  <div className='flex items-center justify-between mt-2'>
+                    <span className='text-[11px] text-neutral-400'>
+                      {replyText.length}/2000
+                    </span>
+                    <Button
+                      type='submit'
+                      variant='action'
+                      disabled={!replyText.trim() || isSubmitting}
+                      className='text-[13px] px-4 py-2'
+                    >
+                      {isSubmitting ? 'Sending...' : 'Send Reply'}
+                    </Button>
+                  </div>
+                  {replyError && (
+                    <p className='text-[12px] text-red-500 mt-2'>{replyError}</p>
+                  )}
+                </form>
               </div>
             )}
           </div>
