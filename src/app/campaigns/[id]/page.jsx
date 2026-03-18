@@ -10,23 +10,35 @@ import Modal from '@/components/ui/Modal'
 import Toast from '@/components/ui/Toast'
 import LineChart from '@/components/charts/LineChart'
 import AppLayout from '@/components/layout/AppLayout'
+import CampaignPreview from '@/components/campaigns/CampaignPreview'
+import StatusTimeline from '@/components/campaigns/StatusTimeline'
 import useCampaignDetail from '@/hooks/useCampaignDetail'
 import useToast from '@/hooks/useToast'
+
+function sanitizeError (msg) {
+  return (msg || '').replace(/[A-Z]:\\[^\s]+/g, '[server]').replace(/\/[a-z]+\/[^\s]+\.(php|json)/gi, '[server]')
+}
 
 export default function CampaignDetailPage () {
   const { id } = useParams()
   const router = useRouter()
-  const { campaign: apiCampaign, timeSeries, isLoading, isProcessing, error, destroy } = useCampaignDetail(id)
+  const { campaign: apiCampaign, media, timeSeries, isLoading, isProcessing, error, destroy, publish, unpublish, sync } = useCampaignDetail(id)
   const { toast, showToast, dismissToast } = useToast()
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const [publishOpen, setPublishOpen] = useState(false)
+  const [unpublishOpen, setUnpublishOpen] = useState(false)
 
   if (isLoading) return <AppLayout breadcrumbs={['Content', 'Campaigns']}><PageSkeleton /></AppLayout>
   if (!apiCampaign) return <AppLayout breadcrumbs={['Content', 'Campaigns']}><div className='p-6 text-center text-[13px] text-neutral-400'>Campaign not found.</div></AppLayout>
 
   const attrs = apiCampaign?.attributes || apiCampaign
   const chartData = timeSeries || []
-  const isEditable = ['draft', 'active', 'scheduled'].includes(attrs.status)
-  const isDeletable = ['draft', 'active', 'scheduled', 'paused', 'cancelled'].includes(attrs.status)
+  const isEditable = attrs.status === 'ready_for_publish'
+  const isDeletable = ['ready_for_publish', 'paused', 'cancelled'].includes(attrs.status)
+  const canPublish = attrs.status === 'ready_for_publish'
+  const canUnpublish = ['scheduled', 'active'].includes(attrs.status)
+  const canSync = ['scheduled', 'active'].includes(attrs.status)
+  const showPerformance = ['active', 'completed'].includes(attrs.status) && chartData.length > 0
 
   async function handleDelete () {
     try {
@@ -35,96 +47,189 @@ export default function CampaignDetailPage () {
       setDeleteOpen(false)
       router.push('/campaigns')
     } catch (err) {
-      const msg = err?.response?.data?.message || err.message || 'Failed to delete campaign'
-      showToast({ title: 'Error', description: msg.replace(/[A-Z]:\\[^\s]+/g, '[server]').replace(/\/[a-z]+\/[^\s]+\.(php|json)/gi, '[server]'), variant: 'error' })
+      showToast({ title: 'Error', description: sanitizeError(err?.response?.data?.message || err.message), variant: 'error' })
       setDeleteOpen(false)
+    }
+  }
+
+  async function handlePublish () {
+    try {
+      await publish()
+      showToast({ title: 'Campaign published', description: `${attrs.campaign_name} is now live or scheduled` })
+      setPublishOpen(false)
+    } catch (err) {
+      showToast({ title: 'Error', description: sanitizeError(err?.response?.data?.message || err.message), variant: 'error' })
+      setPublishOpen(false)
+    }
+  }
+
+  async function handleUnpublish () {
+    try {
+      await unpublish()
+      showToast({ title: 'Campaign unpublished', description: `${attrs.campaign_name} reverted to ready` })
+      setUnpublishOpen(false)
+    } catch (err) {
+      showToast({ title: 'Error', description: sanitizeError(err?.response?.data?.message || err.message), variant: 'error' })
+      setUnpublishOpen(false)
+    }
+  }
+
+  async function handleSync () {
+    try {
+      await sync()
+      showToast({ title: 'Synced', description: `${attrs.campaign_name} queued to mobile app` })
+    } catch (err) {
+      showToast({ title: 'Error', description: sanitizeError(err?.response?.data?.message || err.message), variant: 'error' })
     }
   }
 
   return (
     <AppLayout breadcrumbs={['Content', 'Campaigns', attrs.campaign_name]}>
-      <div className='p-6'>
+      <div className='p-6 space-y-5'>
         <PageHeader
           title={attrs.campaign_name}
           subtitle={`${attrs.start_date} → ${attrs.end_date}`}
           backHref='/campaigns'
         >
-        <StatusBadge status={attrs.status} />
-        {isEditable && (
-          <Button variant='outline' onClick={() => router.push(`/campaigns/${id}/edit`)}>Edit</Button>
-        )}
-        {isDeletable && (
-          <Button variant='outline' className='text-error border-error/30 hover:bg-error-light' onClick={() => setDeleteOpen(true)} loading={isProcessing}>
-            Delete
-          </Button>
-        )}
-      </PageHeader>
+          <StatusBadge status={attrs.status} />
+          {canPublish && (
+            <Button variant='action' onClick={() => setPublishOpen(true)} loading={isProcessing} icon={
+              <><polygon points='5 3 19 12 5 21 5 3' /></>
+            }>
+              Publish
+            </Button>
+          )}
+          {canUnpublish && (
+            <Button variant='outline' onClick={() => setUnpublishOpen(true)} loading={isProcessing}>
+              Unpublish
+            </Button>
+          )}
+          {canSync && (
+            <Button variant='ghost' onClick={handleSync} loading={isProcessing} icon={
+              <><polyline points='23 4 23 10 17 10' /><path d='M20.49 15a9 9 0 1 1-2.12-9.36L23 10' /></>
+            }>
+              Sync
+            </Button>
+          )}
+          {isEditable && (
+            <Button variant='outline' onClick={() => router.push(`/campaigns/${id}/edit`)}>Edit</Button>
+          )}
+          {isDeletable && (
+            <Button variant='outline' className='text-error border-error/30 hover:bg-error-light' onClick={() => setDeleteOpen(true)} loading={isProcessing}>
+              Delete
+            </Button>
+          )}
+        </PageHeader>
 
-      <div className='grid grid-cols-3 gap-5 max-lg:grid-cols-1'>
-        <div className='col-span-2 bg-white rounded-xl border border-neutral-200 p-5'>
-          <div className='text-[14px] font-bold text-neutral-900 mb-1'>Performance</div>
-          <div className='text-[11px] text-neutral-400 mb-4'>Impressions over campaign period</div>
-          <LineChart
-            data={chartData}
-            xKey='date'
-            yKey='impressions'
-            color='#6366f1'
-            height={200}
-          />
-        </div>
+        <StatusTimeline
+          status={attrs.status}
+          createdAt={attrs.created_at ? new Date(attrs.created_at).toLocaleDateString() : null}
+          startDate={attrs.start_date}
+          endDate={attrs.end_date}
+        />
 
-        <div className='space-y-4'>
-          <div className='bg-white rounded-xl border border-neutral-200 p-5'>
-            <div className='text-[13px] font-semibold text-neutral-500 uppercase tracking-wide mb-3'>Details</div>
-            <div className='space-y-2 text-[13px]'>
-              <div className='flex justify-between'>
-                <span className='text-neutral-500'>Status</span>
-                <StatusBadge status={attrs.status} />
+        <div className='grid grid-cols-3 gap-5 max-lg:grid-cols-1'>
+          <div className='col-span-2 space-y-5'>
+            {showPerformance && (
+              <div className='bg-white rounded-xl border border-neutral-200 p-5'>
+                <div className='text-[14px] font-bold text-neutral-900 mb-1'>Performance</div>
+                <div className='text-[11px] text-neutral-400 mb-4'>Impressions over campaign period</div>
+                <LineChart
+                  data={chartData}
+                  xKey='date'
+                  yKey='impressions'
+                  color='#6366f1'
+                  height={200}
+                />
               </div>
-              <div className='flex justify-between'>
-                <span className='text-neutral-500'>Type</span>
-                <span className='font-semibold'>{attrs.campaign_type_label || attrs.campaign_type}</span>
-              </div>
-              <div className='flex justify-between'>
-                <span className='text-neutral-500'>Start</span>
-                <span className='font-semibold'>{attrs.start_date}</span>
-              </div>
-              <div className='flex justify-between'>
-                <span className='text-neutral-500'>End</span>
-                <span className='font-semibold'>{attrs.end_date}</span>
-              </div>
-              <div className='flex justify-between'>
-                <span className='text-neutral-500'>Target URL</span>
-                <a
-                  href={attrs.target_url}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  className='font-semibold text-brand-600 truncate max-w-[150px]'
-                  title={attrs.target_url}
-                >
-                  {attrs.target_url}
-                </a>
-              </div>
-            </div>
+            )}
+
+            <CampaignPreview media={media} campaignName={attrs.campaign_name} />
           </div>
 
-          {error && (
-            <div className='bg-error-light border border-error/20 rounded-xl px-4 py-3 text-[12px] text-error'>{error}</div>
-          )}
+          <div className='space-y-4'>
+            <div className='bg-white rounded-xl border border-neutral-200 p-5'>
+              <div className='text-[13px] font-semibold text-neutral-500 uppercase tracking-wide mb-3'>Details</div>
+              <div className='space-y-2.5 text-[13px]'>
+                <div className='flex justify-between'>
+                  <span className='text-neutral-500'>Status</span>
+                  <StatusBadge status={attrs.status} />
+                </div>
+                <div className='flex justify-between'>
+                  <span className='text-neutral-500'>Type</span>
+                  <span className='font-semibold'>{attrs.campaign_type_label || attrs.campaign_type}</span>
+                </div>
+                <div className='flex justify-between'>
+                  <span className='text-neutral-500'>Start</span>
+                  <span className='font-semibold'>{attrs.start_date}</span>
+                </div>
+                <div className='flex justify-between'>
+                  <span className='text-neutral-500'>End</span>
+                  <span className='font-semibold'>{attrs.end_date}</span>
+                </div>
+                {attrs.target_url && (
+                  <div className='flex justify-between'>
+                    <span className='text-neutral-500'>Target URL</span>
+                    <a
+                      href={attrs.target_url}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                      className='font-semibold text-brand-600 truncate max-w-[150px]'
+                      title={attrs.target_url}
+                    >
+                      {attrs.target_url}
+                    </a>
+                  </div>
+                )}
+                {attrs.created_at && (
+                  <div className='flex justify-between'>
+                    <span className='text-neutral-500'>Created</span>
+                    <span className='font-semibold text-[12px]'>{new Date(attrs.created_at).toLocaleDateString()}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {error && (
+              <div className='bg-error-light border border-error/20 rounded-xl px-4 py-3 text-[12px] text-error'>{error}</div>
+            )}
+          </div>
         </div>
-      </div>
 
-      <Modal
-        open={deleteOpen}
-        variant='delete'
-        title='Delete Campaign?'
-        message={<span>Are you sure you want to delete <strong>{attrs.campaign_name}</strong>? This action cannot be undone.</span>}
-        onClose={() => setDeleteOpen(false)}
-        onConfirm={handleDelete}
-        isLoading={isProcessing}
-      />
+        <Modal
+          open={deleteOpen}
+          variant='delete'
+          title='Delete Campaign?'
+          message={<span>Are you sure you want to delete <strong>{attrs.campaign_name}</strong>? This action cannot be undone.</span>}
+          onClose={() => setDeleteOpen(false)}
+          onConfirm={handleDelete}
+          isLoading={isProcessing}
+        />
 
-      {toast && <Toast {...toast} onDismiss={dismissToast} />}
+        <Modal
+          open={publishOpen}
+          variant='confirm'
+          title='Publish Campaign?'
+          message={<span>Publishing <strong>{attrs.campaign_name}</strong> will make it live or schedule it based on the start date. This will sync to the mobile app.</span>}
+          onClose={() => setPublishOpen(false)}
+          onConfirm={handlePublish}
+          isLoading={isProcessing}
+          confirmLabel='Publish'
+        />
+
+        <Modal
+          open={unpublishOpen}
+          variant='confirm'
+          title='Unpublish Campaign?'
+          confirmColor='amber'
+          message={<span>Unpublishing <strong>{attrs.campaign_name}</strong> will revert it to &quot;Ready&quot; status. It will no longer be visible in the mobile app.</span>}
+          onClose={() => setUnpublishOpen(false)}
+          onConfirm={handleUnpublish}
+          isLoading={isProcessing}
+          confirmLabel='Unpublish'
+        />
+
+        {toast && <Toast {...toast} onDismiss={dismissToast} />}
       </div>
     </AppLayout>
   )

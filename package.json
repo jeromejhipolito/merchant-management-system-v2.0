@@ -24,6 +24,7 @@
     "react": "^18",
     "react-dom": "^18",
     "react-hook-form": "^7.71.2",
+    "react-image-crop": "^11.0.10",
     "recharts": "^3.7.0",
     "swr": "^2.4.0",
     "zod": "^4.3.6",

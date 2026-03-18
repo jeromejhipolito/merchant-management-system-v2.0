@@ -16,6 +16,12 @@ const styles = {
   verified: 'bg-success-light text-success',
   under_review: 'bg-info-light text-info',
   deleted: 'bg-error-light text-error',
+  ready_for_publish: 'bg-info-light text-info',
+  cancelled: 'bg-error-light text-error',
+  unclaimed: 'bg-neutral-100 text-neutral-500',
+  claimed: 'bg-info-light text-info',
+  redeemed: 'bg-success-light text-success',
+  expired_validity: 'bg-warning-light text-warning',
 }
 
 const statusLabels = {
@@ -29,6 +35,8 @@ const statusLabels = {
   paused: 'Paused',
   rejected: 'Rejected',
   deleted: 'Deleted',
+  ready_for_publish: 'Ready',
+  cancelled: 'Cancelled',
   active: 'Active',
   inactive: 'Inactive',
   suspended: 'Suspended',
@@ -36,6 +44,10 @@ const statusLabels = {
   completed: 'Completed',
   locked: 'Locked',
   verified: 'Verified',
+  unclaimed: 'Unclaimed',
+  claimed: 'Claimed',
+  redeemed: 'Redeemed',
+  expired_validity: 'Validity Expired',
 }
 
 export default function StatusBadge({ status, label }) {

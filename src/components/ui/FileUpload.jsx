@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 
-export default function FileUpload ({ text, subtitle, onChange, accept = 'image/png,image/jpeg,image/webp', preview }) {
+export default function FileUpload ({ text, subtitle, onChange, accept = 'image/png,image/jpeg', preview }) {
   const inputRef = useRef(null)
   const [dragOver, setDragOver] = useState(false)
 

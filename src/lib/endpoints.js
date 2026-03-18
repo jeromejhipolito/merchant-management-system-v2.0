@@ -42,13 +42,18 @@ export const ENDPOINTS = {
     updateStatus: (id) => `/ads/update-status/${id}`,
     updateFields: (id) => `/ads/${id}/update-fields`,
     saveProgress: (id) => `/ads/${id}/save-progress`,
+    restore: (id) => `/ads/${id}/restore`,
     categories: '/ads-category'
   },
   campaigns: {
     list: '/campaigns',
+    store: '/campaigns',
     detail: (id) => `/campaigns/${id}`,
     update: (id) => `/campaigns/${id}`,
     destroy: (id) => `/campaigns/${id}`,
+    publish: (id) => `/campaigns/${id}/publish`,
+    unpublish: (id) => `/campaigns/${id}/unpublish`,
+    sync: (id) => `/campaigns/${id}/sync`,
     performance: (id) => `/campaigns/${id}/performance`
   },
   promotions: {

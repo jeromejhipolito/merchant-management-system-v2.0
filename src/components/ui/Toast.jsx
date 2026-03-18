@@ -8,7 +8,7 @@ export default function Toast ({ toast, onDismiss }) {
   if (!toast) return null
 
   return (
-    <div className='fixed bottom-6 right-6 z-50 animate-in slide-in-from-bottom-2'>
+    <div className='fixed bottom-6 right-6 z-[100] animate-in slide-in-from-bottom-2'>
       <div className={`flex items-start gap-3 px-4 py-3 rounded-xl border shadow-lg max-w-sm ${variantStyles[toast.variant] || variantStyles.success}`}>
         <div className='flex-1 min-w-0'>
           <div className='text-[13px] font-semibold'>{toast.title}</div>

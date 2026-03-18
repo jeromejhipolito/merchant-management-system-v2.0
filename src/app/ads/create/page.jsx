@@ -12,6 +12,7 @@ import PlacementTypeGrid from '@/components/ads/PlacementTypeGrid'
 import PlacementPreview from '@/components/ads/PlacementPreview'
 import AdSummary from '@/components/ads/AdSummary'
 import PlacementGuide from '@/components/ads/PlacementGuide'
+import BannerUpload from '@/components/ads/BannerUpload'
 import AdsTermsModal from '@/components/ads/AdsTermsModal'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import useMutation from '@/hooks/useMutation'
@@ -45,6 +46,7 @@ export default function CreateAdPage () {
 
   const [categories, setCategories] = useState([])
   const [merchants, setMerchants] = useState([])
+  const [promotions, setPromotions] = useState([])
   const [form, setForm] = useState({
     ads_campaign_name: '',
     ads_category_id: '',
@@ -52,6 +54,7 @@ export default function CreateAdPage () {
     merchant_id: '',
     link_type: '',
     outside_link: '',
+    promotion_id: '',
     start_date: '',
     end_date: '',
     daily_budget: '',
@@ -81,6 +84,17 @@ export default function CreateAdPage () {
   }, [])
 
   useEffect(() => {
+    api.get(ENDPOINTS.promotions.list).then((res) => {
+      const items = res.data?.data || res.data || []
+      const parsed = items.map((item) => {
+        const attrs = item.attributes || item
+        return { id: item.id, name: attrs.name || attrs.coupon_code || `Promotion ${item.id}` }
+      })
+      setPromotions(parsed)
+    }).catch(() => {})
+  }, [])
+
+  useEffect(() => {
     if (!isAdmin) return
     api.get(`${ENDPOINTS.merchants.list}?per_page=100`).then((res) => {
       const items = res.data?.data || res.data || []
@@ -96,6 +110,11 @@ export default function CreateAdPage () {
     { value: '', label: 'Select merchant' },
     ...merchants.map((m) => ({ value: String(m.id), label: m.name }))
   ], [merchants])
+
+  const promotionOptions = useMemo(() => [
+    { value: '', label: 'Select promotion' },
+    ...promotions.map((p) => ({ value: String(p.id), label: p.name }))
+  ], [promotions])
 
   const HIDDEN_SLUGS = ['featured_promo', 'recommendation', 'mobile_full']
 
@@ -123,6 +142,7 @@ export default function CreateAdPage () {
     setForm((prev) => {
       const next = { ...prev, [field]: value }
       if (field === 'ads_category_id') next.ads_category_location_id = ''
+      if (field === 'link_type' && value !== 'coupon_link') next.promotion_id = ''
       return next
     })
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: null }))
@@ -139,11 +159,13 @@ export default function CreateAdPage () {
     if (errors.ads_category_id) setErrors((prev) => ({ ...prev, ads_category_id: null }))
   }
 
+  const needsPlacement = allLocations.length > 0
+
   const validateForm = () => {
     const newErrors = {}
     if (!form.ads_campaign_name.trim()) newErrors.ads_campaign_name = 'Campaign name is required.'
     if (!form.ads_category_id) newErrors.ads_category_id = 'Please select a category.'
-    if (!form.ads_category_location_id) newErrors.ads_category_location_id = 'Please select a placement type.'
+    if (needsPlacement && !form.ads_category_location_id) newErrors.ads_category_location_id = 'Please select a placement type.'
     if (!form.start_date) newErrors.start_date = 'Start date is required.'
     if (!form.end_date) newErrors.end_date = 'End date is required.'
     if (form.start_date && form.end_date && new Date(form.end_date) <= new Date(form.start_date)) {
@@ -153,7 +175,11 @@ export default function CreateAdPage () {
     if (form.link_type === 'outside_link' && !form.outside_link.trim()) {
       newErrors.outside_link = 'Target URL is required for outside links.'
     }
+    if (form.link_type === 'coupon_link' && !form.promotion_id) {
+      newErrors.promotion_id = 'Please select a promotion for coupon links.'
+    }
     if (isAdmin && !form.merchant_id) newErrors.merchant_id = 'Please select a merchant.'
+    if (needsPlacement && !banner) newErrors.banner = 'Banner image is required.'
     return newErrors
   }
 
@@ -168,7 +194,7 @@ export default function CreateAdPage () {
     const formData = new FormData()
     formData.append('ads_campaign_name', form.ads_campaign_name)
     formData.append('ads_category_id', form.ads_category_id)
-    formData.append('ads_category_location_id', form.ads_category_location_id)
+    if (form.ads_category_location_id) formData.append('ads_category_location_id', form.ads_category_location_id)
     formData.append('start_date', form.start_date)
     formData.append('end_date', form.end_date)
     formData.append('i_understand', form.i_understand ? '1' : '0')
@@ -177,6 +203,7 @@ export default function CreateAdPage () {
     if (isAdmin && form.merchant_id) formData.append('merchant_id', form.merchant_id)
     if (form.link_type) formData.append('link_type', form.link_type)
     if (form.link_type === 'outside_link' && form.outside_link) formData.append('outside_link', form.outside_link)
+    if (form.link_type === 'coupon_link' && form.promotion_id) formData.append('promotion_id', form.promotion_id)
     if (form.daily_budget) formData.append('daily_budget', form.daily_budget)
     if (form.total_budget) formData.append('total_budget', form.total_budget)
     if (banner) formData.append('banner', banner)
@@ -226,7 +253,7 @@ export default function CreateAdPage () {
                     onChange={(e) => updateField('ads_campaign_name', e.target.value)}
                   />
                 </FormField>
-                <FormField label='Ad Category' error={errors.ads_category_id}>
+                <FormField label='Ad Category' required error={errors.ads_category_id}>
                   <Select
                     options={categoryOptions}
                     value={form.ads_category_id}
@@ -283,6 +310,15 @@ export default function CreateAdPage () {
                       placeholder='https://...'
                       value={form.outside_link}
                       onChange={(e) => updateField('outside_link', e.target.value)}
+                    />
+                  </FormField>
+                )}
+                {form.link_type === 'coupon_link' && (
+                  <FormField label='Promotion' required error={errors.promotion_id}>
+                    <Select
+                      options={promotionOptions}
+                      value={form.promotion_id}
+                      onChange={(e) => updateField('promotion_id', e.target.value)}
                     />
                   </FormField>
                 )}
@@ -349,12 +385,11 @@ export default function CreateAdPage () {
               title='Creative Upload'
             >
               <FormRow cols={1}>
-                <FormField label='Banner Image' error={errors.banner} helper='Accepted formats: JPG, PNG, or Lottie JSON. Max 5MB.'>
-                  <input
-                    type='file'
-                    accept='.jpg,.jpeg,.png,.json'
-                    onChange={(e) => setBanner(e.target.files?.[0] || null)}
-                    className='block w-full text-[13px] text-neutral-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-[12px] file:font-semibold file:bg-brand-50 file:text-brand-600 hover:file:bg-brand-100 cursor-pointer'
+                <FormField label='Banner Image' required={needsPlacement} error={errors.banner}>
+                  <BannerUpload
+                    onChange={setBanner}
+                    selectedLocation={selectedLocation}
+                    placementRequired={needsPlacement}
                   />
                 </FormField>
               </FormRow>

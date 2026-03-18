@@ -1,5 +1,5 @@
 'use client'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 
 function ModalBackdrop ({ onClose }) {
   return (
@@ -10,7 +10,11 @@ function ModalBackdrop ({ onClose }) {
   )
 }
 
-function DeleteModal ({ title, message, onClose, onConfirm, isLoading, consequences, children }) {
+function DeleteModal ({ title, message, onClose, onConfirm, isLoading, consequences, confirmText, children }) {
+  const [typed, setTyped] = useState('')
+  const needsConfirmText = !!confirmText
+  const canDelete = !needsConfirmText || typed === confirmText
+
   return (
     <div className='relative z-[60] w-full max-w-[420px] bg-white rounded-2xl shadow-xl overflow-hidden'>
       {/* Icon + Title */}
@@ -48,6 +52,23 @@ function DeleteModal ({ title, message, onClose, onConfirm, isLoading, consequen
         </div>
       )}
 
+      {needsConfirmText && (
+        <div className='px-6 pb-4'>
+          <label className='block text-[12px] text-neutral-600 mb-1.5'>
+            Type <strong className='font-mono text-neutral-900 bg-neutral-100 px-1.5 py-0.5 rounded text-[12px]'>{confirmText}</strong> to confirm
+          </label>
+          <input
+            type='text'
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            placeholder={confirmText}
+            autoComplete='off'
+            spellCheck={false}
+            className='w-full px-3 py-2.5 text-[13px] bg-white border border-neutral-200 rounded-lg text-neutral-900 placeholder:text-neutral-300 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-400 font-mono'
+          />
+        </div>
+      )}
+
       {children}
 
       {/* Footer */}
@@ -60,7 +81,7 @@ function DeleteModal ({ title, message, onClose, onConfirm, isLoading, consequen
         </button>
         <button
           onClick={onConfirm}
-          disabled={isLoading}
+          disabled={isLoading || !canDelete}
           className='inline-flex items-center gap-1.5 px-4 py-2.5 text-[13px] font-semibold bg-[#EF4444] text-white rounded-lg cursor-pointer hover:bg-[#DC2626] border-none disabled:opacity-50 disabled:cursor-not-allowed'
         >
           <svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
@@ -294,7 +315,7 @@ function SuspendModal ({ title, message, onClose, children }) {
   )
 }
 
-export default function Modal ({ open, onClose, onConfirm, isLoading, variant = 'delete', title, message, consequences, confirmLabel, confirmColor, children }) {
+export default function Modal ({ open, onClose, onConfirm, isLoading, variant = 'delete', title, message, consequences, confirmText, confirmLabel, confirmColor, children }) {
   useEffect(() => {
     if (open) {
       document.body.style.overflow = 'hidden'
@@ -327,7 +348,7 @@ export default function Modal ({ open, onClose, onConfirm, isLoading, variant = 
       onClick={handleBackdropClick}
     >
       {variant === 'delete' && (
-        <DeleteModal title={title} message={message} onClose={onClose} onConfirm={onConfirm} isLoading={isLoading} consequences={consequences}>
+        <DeleteModal title={title} message={message} onClose={onClose} onConfirm={onConfirm} isLoading={isLoading} consequences={consequences} confirmText={confirmText}>
           {children}
         </DeleteModal>
       )}

@@ -20,18 +20,18 @@ const PLACEMENT_THUMBNAILS = {
     <svg viewBox='0 0 280 120' className='w-full h-full'>
       <rect x='0' y='0' width='280' height='120' rx='4' fill='#f8f8f8' />
       <rect x='10' y='8' width='260' height='14' rx='2' fill='#e5e5e5' />
-      <rect x='10' y='28' width='260' height='52' rx='3' fill={active ? '#d1fae5' : '#e5e5e5'} stroke={active ? '#10b981' : 'none'} strokeWidth='1.5' strokeDasharray={active ? '4 2' : 'none'} />
-      <rect x='10' y='88' width='120' height='24' rx='2' fill='#e5e5e5' />
-      <rect x='140' y='88' width='130' height='24' rx='2' fill='#e5e5e5' />
+      <rect x='10' y='28' width='260' height='34' rx='3' fill={active ? '#d1fae5' : '#e5e5e5'} stroke={active ? '#10b981' : 'none'} strokeWidth='1.5' strokeDasharray={active ? '4 2' : 'none'} />
+      <rect x='10' y='70' width='120' height='42' rx='2' fill='#e5e5e5' />
+      <rect x='140' y='70' width='130' height='42' rx='2' fill='#e5e5e5' />
     </svg>
   ),
   web_side_banner: ({ active }) => (
     <svg viewBox='0 0 280 120' className='w-full h-full'>
       <rect x='0' y='0' width='280' height='120' rx='4' fill='#f8f8f8' />
       <rect x='10' y='8' width='260' height='14' rx='2' fill='#e5e5e5' />
-      <rect x='10' y='28' width='50' height='84' rx='3' fill={active ? '#d1fae5' : '#e5e5e5'} stroke={active ? '#10b981' : 'none'} strokeWidth='1.5' strokeDasharray={active ? '4 2' : 'none'} />
-      <rect x='70' y='28' width='200' height='38' rx='2' fill='#e5e5e5' />
-      <rect x='70' y='74' width='200' height='38' rx='2' fill='#e5e5e5' />
+      <rect x='10' y='28' width='28' height='84' rx='3' fill={active ? '#d1fae5' : '#e5e5e5'} stroke={active ? '#10b981' : 'none'} strokeWidth='1.5' strokeDasharray={active ? '4 2' : 'none'} />
+      <rect x='46' y='28' width='224' height='38' rx='2' fill='#e5e5e5' />
+      <rect x='46' y='74' width='224' height='38' rx='2' fill='#e5e5e5' />
     </svg>
   ),
   web_popup: ({ active }) => (
@@ -39,16 +39,16 @@ const PLACEMENT_THUMBNAILS = {
       <rect x='0' y='0' width='280' height='120' rx='4' fill='#f8f8f8' />
       <rect x='10' y='8' width='260' height='14' rx='2' fill='#e5e5e5' />
       <rect x='10' y='28' width='260' height='84' rx='2' fill='#e5e5e5' />
-      <rect x='60' y='20' width='160' height='80' rx='4' fill={active ? '#d1fae5' : '#d4d4d4'} stroke={active ? '#10b981' : '#a3a3a3'} strokeWidth='1.5' strokeDasharray={active ? '4 2' : 'none'} />
+      <rect x='100' y='20' width='80' height='80' rx='4' fill={active ? '#d1fae5' : '#d4d4d4'} stroke={active ? '#10b981' : '#a3a3a3'} strokeWidth='1.5' strokeDasharray={active ? '4 2' : 'none'} />
     </svg>
   ),
   mobile_main: ({ active }) => (
     <svg viewBox='0 0 280 120' className='w-full h-full'>
       <rect x='90' y='4' width='100' height='112' rx='8' fill='#f8f8f8' stroke='#d4d4d4' strokeWidth='1' />
-      <rect x='96' y='16' width='88' height='28' rx='3' fill={active ? '#d1fae5' : '#e5e5e5'} stroke={active ? '#10b981' : 'none'} strokeWidth='1.5' strokeDasharray={active ? '4 2' : 'none'} />
-      <rect x='96' y='50' width='88' height='14' rx='2' fill='#e5e5e5' />
-      <rect x='96' y='70' width='88' height='14' rx='2' fill='#e5e5e5' />
-      <rect x='96' y='90' width='88' height='14' rx='2' fill='#e5e5e5' />
+      <rect x='96' y='16' width='88' height='44' rx='3' fill={active ? '#d1fae5' : '#e5e5e5'} stroke={active ? '#10b981' : 'none'} strokeWidth='1.5' strokeDasharray={active ? '4 2' : 'none'} />
+      <rect x='96' y='66' width='88' height='12' rx='2' fill='#e5e5e5' />
+      <rect x='96' y='82' width='88' height='12' rx='2' fill='#e5e5e5' />
+      <rect x='96' y='98' width='88' height='12' rx='2' fill='#e5e5e5' />
     </svg>
   ),
   mobile_top: ({ active }) => (
@@ -80,8 +80,8 @@ const PLACEMENT_THUMBNAILS = {
       <line x1='100' y1='56' x2='176' y2='56' stroke='#e5e5e5' strokeWidth='1' />
       <rect x='100' y='60' width='50' height='5' rx='1' fill='#e5e5e5' />
       <rect x='100' y='69' width='65' height='5' rx='1' fill='#e5e5e5' />
-      {/* Ad banner inside receipt */}
-      <rect x='98' y='80' width='84' height='22' rx='2' fill={active ? '#d1fae5' : '#e5e5e5'} stroke={active ? '#10b981' : 'none'} strokeWidth='1.5' strokeDasharray={active ? '4 2' : 'none'} />
+      {/* Ad banner inside receipt — 300x250 (1.2:1) */}
+      <rect x='98' y='76' width='84' height='26' rx='2' fill={active ? '#d1fae5' : '#e5e5e5'} stroke={active ? '#10b981' : 'none'} strokeWidth='1.5' strokeDasharray={active ? '4 2' : 'none'} />
       {/* Bottom nav */}
       <rect x='96' y='106' width='88' height='6' rx='1' fill='#d4d4d4' />
     </svg>
@@ -90,7 +90,7 @@ const PLACEMENT_THUMBNAILS = {
     <svg viewBox='0 0 280 120' className='w-full h-full'>
       <rect x='90' y='4' width='100' height='112' rx='8' fill='#f8f8f8' stroke='#d4d4d4' strokeWidth='1' />
       <rect x='96' y='16' width='88' height='90' rx='2' fill='#e5e5e5' />
-      <rect x='105' y='30' width='70' height='60' rx='4' fill={active ? '#d1fae5' : '#d4d4d4'} stroke={active ? '#10b981' : '#a3a3a3'} strokeWidth='1.5' strokeDasharray={active ? '4 2' : 'none'} />
+      <rect x='112' y='24' width='56' height='67' rx='4' fill={active ? '#d1fae5' : '#d4d4d4'} stroke={active ? '#10b981' : '#a3a3a3'} strokeWidth='1.5' strokeDasharray={active ? '4 2' : 'none'} />
     </svg>
   ),
 }
