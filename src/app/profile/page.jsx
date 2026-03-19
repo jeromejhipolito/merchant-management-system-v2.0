@@ -307,19 +307,23 @@ export default function ProfilePage () {
     try {
       const formData = new FormData()
       formData.append('avatar', croppedFile)
-      await api.post(ENDPOINTS.auth.avatar, formData, {
+      const response = await api.post(ENDPOINTS.auth.avatar, formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       })
+      const body = response.data
+      const uploadedUrl = body?.data?.avatar ?? body?.avatar ?? response.data?.avatar ?? null
+      if (uploadedUrl) {
+        useAuthStore.setState({ avatarUrl: uploadedUrl })
+      }
       showToast({ title: 'Profile photo updated', variant: 'success' })
       mutate()
-      await fetchAvatar()
       fetchUser()
     } catch (err) {
       showToast({ title: err?.response?.data?.message || 'Failed to upload photo', variant: 'error' })
     } finally {
       setIsUploading(false)
     }
-  }, [mutate, showToast, fetchUser, fetchAvatar])
+  }, [mutate, showToast, fetchUser])
 
   return (
     <AppLayout breadcrumbs={['Settings', 'Profile']}>
@@ -342,7 +346,13 @@ export default function ProfilePage () {
               </div>
 
               <div className='flex items-center gap-4 pb-5 border-b border-neutral-100 mb-5'>
-                <div className='relative group'>
+                <button
+                  type='button'
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isUploading}
+                  className='relative group cursor-pointer bg-transparent border-0 p-0 disabled:cursor-not-allowed'
+                  aria-label='Change profile photo'
+                >
                   {avatarUrl ? (
                     <img src={avatarUrl} alt='Profile' className='w-20 h-20 rounded-full object-cover flex-shrink-0' />
                   ) : (
@@ -350,15 +360,22 @@ export default function ProfilePage () {
                       {initials}
                     </div>
                   )}
-                  {isUploading && (
+                  {isUploading ? (
                     <div className='absolute inset-0 rounded-full bg-black/40 flex items-center justify-center'>
                       <svg className='animate-spin w-6 h-6 text-white' viewBox='0 0 24 24' fill='none'>
                         <circle cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='3' className='opacity-25' />
                         <path d='M4 12a8 8 0 018-8' stroke='currentColor' strokeWidth='3' strokeLinecap='round' className='opacity-75' />
                       </svg>
                     </div>
+                  ) : (
+                    <div className='absolute inset-0 rounded-full bg-black/0 group-hover:bg-black/30 flex items-center justify-center transition-colors duration-150'>
+                      <svg className='w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-150' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+                        <path d='M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z' />
+                        <circle cx='12' cy='13' r='4' />
+                      </svg>
+                    </div>
                   )}
-                </div>
+                </button>
                 <div>
                   <h2 className='font-display text-[18px] font-semibold text-neutral-900 mb-1'>
                     {[profile.first_name, profile.last_name].filter(Boolean).join(' ') || '—'}
