@@ -115,6 +115,7 @@ export default function Sidebar ({ mobileOpen = false, onClose }) {
 
   useEffect(() => {
     if (mobileOpen) onClose?.()
+    setSearchQuery('')
   }, [pathname])
 
   async function handleLogout () {
@@ -146,9 +147,9 @@ export default function Sidebar ({ mobileOpen = false, onClose }) {
         />
       )}
       <aside className={`fixed top-0 left-0 w-[240px] h-screen bg-gradient-to-b from-brand-800 to-brand-900 flex flex-col z-[100] overflow-y-auto transition-transform duration-200 ${mobileOpen ? 'translate-x-0' : 'max-lg:-translate-x-full'}`}>
-      <div className='flex items-center px-5 pt-5 pb-4 border-b border-white/[0.08]'>
+      <Link href='/dashboard' className='flex items-center px-5 pt-5 pb-4 border-b border-white/[0.08] no-underline'>
         <BTicketLogo variant='dark' width={130} />
-      </div>
+      </Link>
 
       <div className='px-4 pt-3 pb-2'>
         <div className='relative'>
@@ -157,17 +158,18 @@ export default function Sidebar ({ mobileOpen = false, onClose }) {
             <line x1='21' y1='21' x2='16.65' y2='16.65' />
           </svg>
           <input
-            type='text'
+            type='search'
             placeholder='Search...'
             aria-label='Search navigation'
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Escape') setSearchQuery('') }}
             className='w-full bg-white/[0.07] border border-white/10 rounded-md py-[7px] pl-8 pr-2.5 text-white/70 text-xs font-body outline-none placeholder:text-white/[0.35] focus:bg-white/10'
           />
         </div>
       </div>
 
-      <nav className='flex-1 pb-2'>
+      <nav aria-label='Main navigation' className='flex-1 pb-2'>
         {filteredSections.length === 0 && query && (
           <div className='px-5 py-4 text-[12px] text-white/40 text-center'>No results found</div>
         )}
@@ -182,6 +184,7 @@ export default function Sidebar ({ mobileOpen = false, onClose }) {
                 <Link
                   key={item.name}
                   href={item.href}
+                  aria-current={isActive ? 'page' : undefined}
                   className={`flex items-center gap-2.5 py-2 px-5 text-[13px] font-medium transition-all duration-150 relative no-underline select-none ${
                     isActive
                       ? 'bg-action/[0.18] text-white'

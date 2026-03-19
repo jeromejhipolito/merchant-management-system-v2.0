@@ -324,7 +324,7 @@ export default function ProfilePage () {
   }, [mutate, showToast])
 
   return (
-    <AppLayout breadcrumbs={['Settings', 'Profile']}>
+    <AppLayout breadcrumbs={['Account', 'Profile']}>
       <Toast toast={toast} onDismiss={dismissToast} />
       <div className='pb-4'>
         <h1 className='font-display text-[28px] font-semibold text-neutral-900 tracking-tight mb-6'>My Profile</h1>

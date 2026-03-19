@@ -22,6 +22,8 @@ const BREADCRUMB_ROUTES = {
   Roles: '/roles',
   Ads: '/ads',
   Campaigns: '/campaigns',
+  Account: '/profile',
+  'Activity Logs': '/activity-logs',
 }
 
 function IconButton ({ children, badge, href, ...rest }) {
@@ -87,6 +89,8 @@ function NotificationsDropdown ({ unreadCount }) {
       <IconButton
         badge={unreadCount > 0 ? unreadCount : undefined}
         aria-label='Notifications'
+        aria-expanded={isOpen}
+        aria-haspopup='dialog'
         onClick={() => setIsOpen(prev => !prev)}
       >
         <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
@@ -122,7 +126,7 @@ function NotificationsDropdown ({ unreadCount }) {
               items.map((item, i) => (
                 <div
                   key={item.id || i}
-                  className={`px-4 py-3 border-b border-neutral-50 hover:bg-neutral-50 transition-colors duration-150 cursor-pointer ${!item.read_at ? 'bg-brand-50/30' : ''}`}
+                  className={`px-4 py-3 border-b border-neutral-50 hover:bg-neutral-50 transition-colors duration-150 ${!item.read_at ? 'bg-brand-50/30' : ''}`}
                 >
                   <div className='flex items-start gap-2.5'>
                     <div className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${!item.read_at ? 'bg-brand-500' : 'bg-transparent'}`} />
@@ -174,7 +178,7 @@ export default function Topbar ({ breadcrumbs = [], onMenuToggle }) {
           return (
             <span key={i} className='flex items-center gap-1.5'>
               {i > 0 && (
-                <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='opacity-40'>
+                <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='opacity-40' aria-hidden='true'>
                   <polyline points='9 18 15 12 9 6' />
                 </svg>
               )}
