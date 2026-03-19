@@ -67,17 +67,16 @@ const useAuthStore = create((set, get) => ({
   },
 
   fetchAvatar: async () => {
+    if (get().avatarUrl) return
     try {
       const response = await api.get(ENDPOINTS.auth.avatarRetrieve)
       const body = response.data
       const url = body?.data?.avatar ?? body?.avatar ?? response.avatar ?? null
       if (url && !url.includes('/unknown/avatar')) {
         set({ avatarUrl: url })
-      } else {
-        set({ avatarUrl: null })
       }
     } catch {
-      set({ avatarUrl: null })
+      // keep existing avatarUrl
     }
   },
 

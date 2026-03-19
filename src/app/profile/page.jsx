@@ -246,7 +246,6 @@ export default function ProfilePage () {
   const { data: profileData, mutate } = useSWR(ENDPOINTS.auth.profile)
   const { toast, showToast, dismissToast } = useToast()
   const fetchUser = useAuthStore((s) => s.fetchUser)
-  const fetchAvatar = useAuthStore((s) => s.fetchAvatar)
   const authUser = useAuthStore((s) => s.user)
   const storeAvatarUrl = useAuthStore((s) => s.avatarUrl)
   const userId = authUser?.id ?? authUser?.data?.id
@@ -317,13 +316,12 @@ export default function ProfilePage () {
       }
       showToast({ title: 'Profile photo updated', variant: 'success' })
       mutate()
-      fetchUser()
     } catch (err) {
       showToast({ title: err?.response?.data?.message || 'Failed to upload photo', variant: 'error' })
     } finally {
       setIsUploading(false)
     }
-  }, [mutate, showToast, fetchUser])
+  }, [mutate, showToast])
 
   return (
     <AppLayout breadcrumbs={['Settings', 'Profile']}>
