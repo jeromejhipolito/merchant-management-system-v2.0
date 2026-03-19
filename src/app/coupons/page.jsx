@@ -79,6 +79,8 @@ export default function CouponsPage () {
   const router = useRouter()
   const [activeTab, setActiveTab] = useQueryState('tab', parseAsString.withDefault(''))
   const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1))
+  const [perPage, setPerPage] = useQueryState('per_page', parseAsInteger.withDefault(15))
+  const [sort, setSort] = useQueryState('sort', parseAsString.withDefault('-created_at'))
   const [search, setSearch] = useQueryState('q', parseAsString.withDefault(''))
   const [typeFilter, setTypeFilter] = useQueryState('type', parseAsString.withDefault(''))
   const [merchantFilter, setMerchantFilter] = useQueryState('merchant', parseAsString.withDefault(''))
@@ -93,6 +95,8 @@ export default function CouponsPage () {
   const { data: apiData, meta, isLoading, mutate: refreshList } = useList(ENDPOINTS.promotions.list, {
     params: {
       page,
+      per_page: perPage,
+      sort: sort || undefined,
       'filter[q]': search || undefined,
       'filter[status]': activeTab || undefined,
       'filter[discount_type]': typeFilter || undefined,
@@ -260,6 +264,7 @@ export default function CouponsPage () {
     {
       header: 'Coupon',
       key: 'coupon_code',
+      sortKey: 'coupon_code',
       render: (row) => {
         const banner = row.meta?.media?.banner || row.banner_url || row.banner
         return (
@@ -285,6 +290,7 @@ export default function CouponsPage () {
     {
       header: 'Type',
       key: 'discount_type',
+      sortKey: 'discount_type',
       render: (row) => {
         const t = row.discount_type || row.deal_type || '—'
         return (
@@ -360,6 +366,7 @@ export default function CouponsPage () {
     {
       header: 'Valid Period',
       key: 'coupon_start',
+      sortKey: 'coupon_start',
       render: (row) => {
         const start = formatDate(row.coupon_start)
         const end = row.coupon_expiry ? formatDate(row.coupon_expiry) : null
@@ -398,6 +405,7 @@ export default function CouponsPage () {
     {
       header: 'Status',
       key: 'status',
+      sortKey: 'status',
       render: (row) => <StatusBadge status={row.status} />
     },
     {
@@ -450,6 +458,8 @@ export default function CouponsPage () {
         columns={columns}
         rows={apiData}
         loading={isLoading}
+        sort={sort}
+        onSort={(s) => { setSort(s || null); setPage(null) }}
         onRowClick={(row) => router.push(`/coupons/${row.id}`)}
         emptyState={
           <div className="px-4 py-16 text-center">
@@ -465,13 +475,29 @@ export default function CouponsPage () {
         }
       />
 
-      <Pagination
-        page={meta?.current_page || page}
-        totalPages={meta?.last_page || 1}
-        total={meta?.total || 0}
-        perPage={meta?.per_page || 8}
-        onPageChange={setPage}
-      />
+      <div className='flex items-center justify-between'>
+        <Pagination
+          page={meta?.current_page || page}
+          totalPages={meta?.last_page || 1}
+          total={meta?.total || 0}
+          perPage={meta?.per_page || perPage}
+          onPageChange={setPage}
+        />
+        <div className='flex items-center gap-2 pr-5'>
+          <span className='text-[11px] text-neutral-400'>Per page</span>
+          <select
+            value={perPage}
+            onChange={(e) => { setPerPage(Number(e.target.value)); setPage(null) }}
+            className='h-8 px-2 text-[12px] bg-surface-base border border-neutral-200 rounded-md text-neutral-600 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-500/20'
+          >
+            <option value={10}>10</option>
+            <option value={15}>15</option>
+            <option value={20}>20</option>
+            <option value={30}>30</option>
+            <option value={50}>50</option>
+          </select>
+        </div>
+      </div>
 
       <Modal
         open={!!deleteTarget}

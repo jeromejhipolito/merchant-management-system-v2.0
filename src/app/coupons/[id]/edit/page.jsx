@@ -244,11 +244,13 @@ export default function EditPromotionPage () {
     }
     let cancelled = false
     setLoadingServices(true)
-    api.get(ENDPOINTS.merchants.servicesGroups(firstMerchant.uuid))
+    api.get(ENDPOINTS.merchants.servicesGroups(firstMerchant.uuid), { params: { include: 'properties' } })
       .then((res) => {
         if (!cancelled) {
-          const groups = res.data?.data ?? []
-          const services = groups.flatMap((g) => (g.services || g.items || []).map((s) => ({ id: s.id, name: s.name || s.service_name, group: g.name })))
+          const included = res.data?.included ?? []
+          const services = included
+            .filter((item) => item.type === 'properties' && item.attributes?.status === 'active')
+            .map((item) => ({ id: item.attributes.id, name: item.attributes.name, group: (res.data?.data ?? [])[0]?.attributes?.name || '' }))
           setAvailableServices(services)
         }
       })
@@ -636,14 +638,21 @@ export default function EditPromotionPage () {
                     </FormField>
                   </FormRow>
                   {form.discount_type === 'percentage' && (
-                    <FormRow cols={2}>
-                      <FormField label='Maximum Discount Cap' helper='Cap the discount amount for percentage type.'>
-                        <InputWithAddon addon='₱' type='number' placeholder='No limit' value={form.max_cap_amount} onChange={(e) => updateField('max_cap_amount', e.target.value)} />
-                      </FormField>
-                      <FormField label='Number of Coupons' required helper='Total number of coupons to generate.' error={errors.number_of_coupons?.[0]}>
-                        <NumberInput placeholder='1' value={form.number_of_coupons} onChange={(e) => updateField('number_of_coupons', e.target.value)} />
-                      </FormField>
-                    </FormRow>
+                    <>
+                      <FormRow cols={2}>
+                        <FormField label='Maximum Discount Cap' helper='Cap the discount amount for percentage type.'>
+                          <InputWithAddon addon='₱' type='number' placeholder='No limit' value={form.max_cap_amount} onChange={(e) => updateField('max_cap_amount', e.target.value)} />
+                        </FormField>
+                        <FormField label='Max Cap Percentage' helper='Maximum discount percentage (0-100).'>
+                          <InputWithAddon addon='%' addonPosition='right' type='number' placeholder='No limit' min='0' max='100' value={form.max_cap_percentage} onChange={(e) => updateField('max_cap_percentage', e.target.value)} />
+                        </FormField>
+                      </FormRow>
+                      <FormRow cols={2}>
+                        <FormField label='Number of Coupons' required helper='Total number of coupons to generate.' error={errors.number_of_coupons?.[0]}>
+                          <NumberInput placeholder='1' value={form.number_of_coupons} onChange={(e) => updateField('number_of_coupons', e.target.value)} />
+                        </FormField>
+                      </FormRow>
+                    </>
                   )}
                   {form.discount_type === 'fixed_amount' && (
                     <FormRow cols={1}>
