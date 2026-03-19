@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
+import useSWR from 'swr'
 import { useParams, useRouter } from 'next/navigation'
 import { useQueryState, parseAsString } from 'nuqs'
 import AppLayout from '@/components/layout/AppLayout'
@@ -17,6 +18,7 @@ import useDetail from '@/hooks/useDetail'
 import useAuthStore from '@/stores/authStore'
 import api from '@/lib/api'
 import { ENDPOINTS } from '@/lib/endpoints'
+import ActivityTimeline from '@/components/ui/ActivityTimeline'
 
 const GALLERY_TYPES = [
   { key: 'gallery_photos', label: 'Photos', limit: 15 },
@@ -29,7 +31,8 @@ const TAB_DEFINITIONS = [
   { key: 'overview', label: 'Overview', icon: <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.8'><rect x='3' y='3' width='18' height='18' rx='2' /><line x1='3' y1='9' x2='21' y2='9' /><line x1='9' y1='21' x2='9' y2='9' /></svg> },
   { key: 'menu', label: 'Menu', icon: <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.8'><path d='M3 6h18M3 12h18M3 18h18' /></svg> },
   { key: 'gallery', label: 'Gallery', icon: <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.8'><rect x='3' y='3' width='18' height='18' rx='2' ry='2' /><circle cx='8.5' cy='8.5' r='1.5' /><polyline points='21 15 16 10 5 21' /></svg> },
-  { key: 'reviews', label: 'Reviews', icon: <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.8'><polygon points='12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2' /></svg> }
+  { key: 'reviews', label: 'Reviews', icon: <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.8'><polygon points='12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2' /></svg> },
+  { key: 'activity', label: 'Activity', icon: <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.8'><polyline points='22 12 18 12 15 21 9 3 6 12 2 12' /></svg> }
 ]
 
 function GallerySection ({ merchantUuid, showToast }) {
@@ -189,6 +192,7 @@ function GallerySection ({ merchantUuid, showToast }) {
                   onClick={() => { setReplacing(img.id); replaceRef.current?.click() }}
                   className='w-8 h-8 rounded-full bg-white/90 flex items-center justify-center cursor-pointer border-none hover:bg-white transition-colors'
                   title='Replace'
+                  aria-label='Replace image'
                 >
                   <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='#374151' strokeWidth='2'><path d='M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7' /><path d='M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z' /></svg>
                 </button>
@@ -197,6 +201,7 @@ function GallerySection ({ merchantUuid, showToast }) {
                   onClick={() => { setSelectedMedia(img); setShowDeleteModal(true) }}
                   className='w-8 h-8 rounded-full bg-white/90 flex items-center justify-center cursor-pointer border-none hover:bg-white transition-colors'
                   title='Delete'
+                  aria-label='Delete image'
                 >
                   <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='#EF4444' strokeWidth='2'><polyline points='3 6 5 6 21 6' /><path d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2' /></svg>
                 </button>
@@ -266,7 +271,7 @@ function CategoryImageUpload ({ value, onChange, existingUrl }) {
   )
 }
 
-function MenuSection ({ merchantUuid, showToast }) {
+function MenuSection ({ merchantUuid, lobId, showToast }) {
   const [groups, setGroups] = useState([])
   const [loading, setLoading] = useState(true)
   const [showGroupSheet, setShowGroupSheet] = useState(false)
@@ -284,6 +289,10 @@ function MenuSection ({ merchantUuid, showToast }) {
   const [savingItem, setSavingItem] = useState(false)
   const [deleteItemTarget, setDeleteItemTarget] = useState(null)
   const [deletingItem, setDeletingItem] = useState(false)
+  const [dynamicFields, setDynamicFields] = useState({})
+
+  const { data: lobFieldsData } = useSWR(lobId ? ENDPOINTS.merchants.serviceFields(lobId) : null)
+  const lobFields = lobFieldsData?.fields || lobFieldsData?.data?.fields || []
 
   const fetchGroups = useCallback(async () => {
     if (!merchantUuid) return
@@ -410,6 +419,7 @@ function MenuSection ({ merchantUuid, showToast }) {
     setItemGroupUuid(groupUuid)
     setItemForm({ name: '', price: '', description: '', is_featured: false })
     setItemImageFile(null)
+    setDynamicFields({})
     setShowItemModal(true)
   }
 
@@ -418,6 +428,13 @@ function MenuSection ({ merchantUuid, showToast }) {
     setItemGroupUuid(groupUuid)
     setItemForm({ name: item.name || '', price: item.price ?? '', description: item.description || '', is_featured: !!item.is_featured })
     setItemImageFile(null)
+    const existing = {}
+    if (item.propertyValues) {
+      item.propertyValues.forEach(pv => {
+        if (pv.slugs) existing[pv.slugs] = pv.value_id || pv.value || ''
+      })
+    }
+    setDynamicFields(existing)
     setShowItemModal(true)
   }
 
@@ -432,6 +449,13 @@ function MenuSection ({ merchantUuid, showToast }) {
       formData.append('service_group_uuid', itemGroupUuid)
       formData.append('is_featured', itemForm.is_featured ? '1' : '0')
       if (itemImageFile) formData.append('banner', itemImageFile)
+      Object.entries(dynamicFields).forEach(([key, val]) => {
+        if (Array.isArray(val)) {
+          val.forEach(v => formData.append(`${key}[]`, v))
+        } else if (val !== '' && val != null) {
+          formData.append(key, val)
+        }
+      })
       if (editingItem) {
         formData.append('_method', 'PUT')
         await api.post(ENDPOINTS.merchants.serviceItem(editingItem.id), formData, { headers: { 'Content-Type': 'multipart/form-data' } })
@@ -619,6 +643,85 @@ function MenuSection ({ merchantUuid, showToast }) {
                 )}
               </div>
             </div>
+            {Array.isArray(lobFields) && lobFields.length > 0 && (
+              <div className='border-t border-neutral-100 pt-4 space-y-3'>
+                <div className='text-[11px] font-semibold text-neutral-500 uppercase tracking-wider'>Category Fields</div>
+                {lobFields.map(field => {
+                  const key = field.slugs
+                  const values = Array.isArray(field.values) ? field.values : []
+                  const isRequired = field.setting?.is_required
+                  const fieldType = field.type
+
+                  if (fieldType === 'selectbox' || fieldType === 'radio') {
+                    return (
+                      <div key={field.id}>
+                        <label className='block text-[12px] font-medium text-neutral-600 mb-1.5'>
+                          {field.name}{isRequired && ' *'}
+                        </label>
+                        <select
+                          value={dynamicFields[key] || ''}
+                          onChange={(e) => setDynamicFields(prev => ({ ...prev, [key]: e.target.value }))}
+                          className='w-full px-3 py-2 text-[13px] border border-neutral-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-400'
+                        >
+                          <option value=''>Select {field.name}...</option>
+                          {values.map(v => (
+                            <option key={v.id} value={v.id}>{v.name}</option>
+                          ))}
+                        </select>
+                      </div>
+                    )
+                  }
+
+                  if (fieldType === 'checkbox') {
+                    return (
+                      <div key={field.id}>
+                        <label className='block text-[12px] font-medium text-neutral-600 mb-1.5'>
+                          {field.name}{isRequired && ' *'}
+                        </label>
+                        <div className='flex flex-wrap gap-2'>
+                          {values.map(v => {
+                            const selected = Array.isArray(dynamicFields[key]) && dynamicFields[key].includes(String(v.id))
+                            return (
+                              <label key={v.id} className='flex items-center gap-1.5 text-[12px] text-neutral-700 cursor-pointer'>
+                                <input
+                                  type='checkbox'
+                                  checked={selected}
+                                  onChange={(e) => {
+                                    const curr = Array.isArray(dynamicFields[key]) ? [...dynamicFields[key]] : []
+                                    if (e.target.checked) curr.push(String(v.id))
+                                    else curr.splice(curr.indexOf(String(v.id)), 1)
+                                    setDynamicFields(prev => ({ ...prev, [key]: curr }))
+                                  }}
+                                  className='w-3.5 h-3.5 rounded border-neutral-300 text-brand-600'
+                                />
+                                {v.name}
+                              </label>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    )
+                  }
+
+                  return (
+                    <div key={field.id}>
+                      <label className='block text-[12px] font-medium text-neutral-600 mb-1.5'>
+                        {field.name}{isRequired && ' *'}
+                      </label>
+                      <input
+                        type={field.setting?.is_number ? 'number' : 'text'}
+                        value={dynamicFields[key] || ''}
+                        onChange={(e) => setDynamicFields(prev => ({ ...prev, [key]: e.target.value }))}
+                        placeholder={field.setting?.placeholder || `Enter ${field.name}...`}
+                        min={field.setting?.min}
+                        max={field.setting?.max}
+                        className='w-full px-3 py-2 text-[13px] border border-neutral-200 rounded-lg bg-white text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-400'
+                      />
+                    </div>
+                  )
+                })}
+              </div>
+            )}
             <label className='flex items-center gap-2 cursor-pointer'>
               <input
                 type='checkbox'
@@ -683,6 +786,7 @@ function MenuSection ({ merchantUuid, showToast }) {
                 <button
                   type='button'
                   onClick={() => openEditGroup(group)}
+                  aria-label='Edit category'
                   className='w-7 h-7 rounded-md flex items-center justify-center text-neutral-400 hover:text-brand-600 hover:bg-brand-50 transition-colors cursor-pointer bg-transparent border-none'
                 >
                   <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><path d='M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7' /><path d='M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z' /></svg>
@@ -690,6 +794,7 @@ function MenuSection ({ merchantUuid, showToast }) {
                 <button
                   type='button'
                   onClick={() => setDeleteGroupTarget(group)}
+                  aria-label='Delete category'
                   className='w-7 h-7 rounded-md flex items-center justify-center text-neutral-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer bg-transparent border-none'
                 >
                   <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><polyline points='3 6 5 6 21 6' /><path d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2' /></svg>
@@ -729,6 +834,7 @@ function MenuSection ({ merchantUuid, showToast }) {
                         <button
                           type='button'
                           onClick={() => openEditItem(service, group.uuid)}
+                          aria-label='Edit item'
                           className='w-6 h-6 rounded flex items-center justify-center text-neutral-400 hover:text-brand-600 hover:bg-brand-50 transition-colors cursor-pointer bg-transparent border-none'
                         >
                           <svg width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><path d='M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7' /><path d='M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z' /></svg>
@@ -736,6 +842,7 @@ function MenuSection ({ merchantUuid, showToast }) {
                         <button
                           type='button'
                           onClick={() => setDeleteItemTarget(service)}
+                          aria-label='Delete item'
                           className='w-6 h-6 rounded flex items-center justify-center text-neutral-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer bg-transparent border-none'
                         >
                           <svg width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><polyline points='3 6 5 6 21 6' /><path d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2' /></svg>
@@ -1164,6 +1271,7 @@ export default function MerchantDetailPage () {
                 <button
                   type='button'
                   onClick={() => setShowDeleteModal(true)}
+                  aria-label='Delete merchant'
                   className='h-[38px] w-[38px] rounded-md border-[1.5px] border-red-200 bg-transparent flex items-center justify-center cursor-pointer hover:bg-red-50 hover:border-red-300 transition-colors'
                 >
                   <svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='#EF4444' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
@@ -1210,7 +1318,7 @@ export default function MerchantDetailPage () {
           )}
 
           {activeTab === 'menu' && merchant?.uuid && (
-            <MenuSection merchantUuid={merchant.uuid} showToast={showToast} />
+            <MenuSection merchantUuid={merchant.uuid} lobId={merchant.line_of_business} showToast={showToast} />
           )}
 
           {activeTab === 'gallery' && merchant?.uuid && (
@@ -1219,6 +1327,13 @@ export default function MerchantDetailPage () {
 
           {activeTab === 'reviews' && merchant?.id && (
             <ReviewsTab merchantId={merchant.id} showToast={showToast} />
+          )}
+
+          {activeTab === 'activity' && merchant?.id && (
+            <div className='bg-surface-base rounded-lg border border-neutral-200 p-5'>
+              <h2 className='text-[15px] font-semibold text-neutral-800 mb-4'>Activity History</h2>
+              <ActivityTimeline modelType='merchant' modelId={merchant.id} />
+            </div>
           )}
 
         </div>

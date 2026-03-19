@@ -8,6 +8,7 @@ import FormCard from '@/components/ui/FormCard'
 import FormField from '@/components/ui/FormField'
 import FormRow from '@/components/ui/FormRow'
 import { TextInput, Select } from '@/components/ui/Input'
+import SearchableSelect from '@/components/ui/SearchableSelect'
 import MapPicker from '@/components/ui/MapPicker'
 import Button from '@/components/ui/Button'
 import Toast from '@/components/ui/Toast'
@@ -51,7 +52,7 @@ export default function EnrollMerchantPage () {
   const selectedLobId = watch('line_of_business_id')
 
   const { data: lobData } = useSWR(ENDPOINTS.lob.flatList)
-  const { data: orgData } = useSWR(ENDPOINTS.business.list)
+  const orgId = watch('organization_id')
   const { data: cityData } = useSWR(`${ENDPOINTS.address.cities}?page[size]=9999`)
   const { data: filterData } = useSWR(
     selectedLobId ? ENDPOINTS.filters.flatList(selectedLobId) : null
@@ -60,7 +61,6 @@ export default function EnrollMerchantPage () {
   const filterOptions = filterData?.data || filterData || []
 
   const lobOptions = lobData?.data || lobData || []
-  const orgOptions = orgData?.data || orgData || []
   const cityOptions = cityData?.data || cityData || []
 
   const handleBeforeUnload = useCallback((e) => {
@@ -178,14 +178,14 @@ export default function EnrollMerchantPage () {
             </FormRow>
             <FormRow cols={1}>
               <FormField label='Business Organization' required error={errors.organization_id?.message}>
-                <Select {...register('organization_id', { required: 'Business organization is required' })}>
-                  <option value=''>Select business organization...</option>
-                  {Array.isArray(orgOptions) && orgOptions.map((org) => (
-                    <option key={org.id || org.uuid} value={org.id || org.uuid}>
-                      {org.name}
-                    </option>
-                  ))}
-                </Select>
+                <SearchableSelect
+                  endpoint={ENDPOINTS.business.list}
+                  value={orgId}
+                  onChange={(val) => { setValue('organization_id', val, { shouldValidate: true, shouldDirty: true }) }}
+                  placeholder='Search business organization...'
+                  error={errors.organization_id?.message}
+                />
+                <input type='hidden' {...register('organization_id', { required: 'Business organization is required' })} />
               </FormField>
             </FormRow>
             {Array.isArray(filterOptions) && filterOptions.length > 0 && (
@@ -269,10 +269,10 @@ export default function EnrollMerchantPage () {
                     {...register('password', { required: 'Password is required', minLength: { value: 8, message: 'Min 8 characters' } })}
                   />
                   <div className='absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1'>
-                    <button type='button' onClick={regeneratePassword} className='w-7 h-7 flex items-center justify-center text-neutral-400 hover:text-neutral-600 transition-colors cursor-pointer bg-transparent border-none'>
+                    <button type='button' onClick={regeneratePassword} aria-label='Generate new password' className='w-7 h-7 flex items-center justify-center text-neutral-400 hover:text-neutral-600 transition-colors cursor-pointer bg-transparent border-none'>
                       <svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><polyline points='23 4 23 10 17 10'/><path d='M20.49 15a9 9 0 11-2.12-9.36L23 10'/></svg>
                     </button>
-                    <button type='button' onClick={() => setShowPass(!showPass)} className='w-7 h-7 flex items-center justify-center text-neutral-400 hover:text-neutral-600 transition-colors cursor-pointer bg-transparent border-none'>
+                    <button type='button' onClick={() => setShowPass(!showPass)} aria-label={showPass ? 'Hide password' : 'Show password'} className='w-7 h-7 flex items-center justify-center text-neutral-400 hover:text-neutral-600 transition-colors cursor-pointer bg-transparent border-none'>
                       <svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><path d='M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z'/><circle cx='12' cy='12' r='3'/></svg>
                     </button>
                   </div>

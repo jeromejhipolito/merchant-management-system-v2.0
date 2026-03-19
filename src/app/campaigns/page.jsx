@@ -29,24 +29,20 @@ const defaultKpis = [
     icon: <><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></>
   },
   {
-    label: 'Start Soonest',
+    label: 'Scheduled',
     value: '—',
     color: 'amber',
     icon: <><rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></>
   },
   {
-    label: 'Campaigns Ending',
+    label: 'Ready to Publish',
     value: '—',
     color: 'brand',
-    icon: <><polyline points="23 6 13.5 15.5 8.5 10.5 1 18" /><polyline points="17 6 23 6 23 12" /></>
+    icon: <><polyline points="16 16 12 12 8 16" /><line x1="12" y1="12" x2="12" y2="21" /><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3" /></>
   }
 ]
 
 const typeColors = {
-  Seasonal: 'bg-action-light text-green-700',
-  'Flash Sale': 'bg-warning-light text-amber-700',
-  Event: 'bg-purple-100 text-purple-700',
-  Loyalty: 'bg-info-light text-blue-700',
   image_banner: 'bg-action-light text-green-700',
   pop_up_ad: 'bg-purple-100 text-purple-700',
 }
@@ -116,6 +112,7 @@ const columns = [
     render: (row) => {
       const attrs = row.attributes || row
       const rowId = row.id
+      const isEditable = attrs.status === 'ready_for_publish'
       return (
         <ActionMenu
           items={[
@@ -124,7 +121,7 @@ const columns = [
               icon: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>,
               onClick: () => window.location.href = `/campaigns/${rowId}`
             },
-            ...(['draft', 'active', 'scheduled'].includes(attrs.status) ? [{
+            ...(isEditable ? [{
               label: 'Edit',
               icon: <><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></>,
               onClick: () => window.location.href = `/campaigns/${rowId}/edit`
@@ -139,8 +136,7 @@ const columns = [
 export default function CampaignsPage () {
   const router = useRouter()
   const { permissions } = useAuthStore()
-  const canCreate = permissions.includes('campaigns.create')
-  const canUpdate = permissions.includes('campaigns.update')
+  const canCreate = permissions.includes('campaign.create')
   const [activeTab, setActiveTab] = useQueryState('tab', parseAsString.withDefault('all'))
   const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1))
   const [search, setSearch] = useQueryState('q', parseAsString.withDefault(''))
@@ -155,21 +151,22 @@ export default function CampaignsPage () {
     }
   })
 
-  const kpis = meta?.statistics
-    ? [
-        { ...defaultKpis[0], value: String(meta.statistics.total || meta.total || 0) },
-        { ...defaultKpis[1], value: String(meta.statistics.active || 0) },
-        { ...defaultKpis[2], value: String(meta.statistics.scheduled || 0) },
-        { ...defaultKpis[3], value: String(meta.statistics.ending_soon || 0) }
-      ]
-    : defaultKpis
+  const stats = meta?.statistics || {}
+  const kpis = [
+    { ...defaultKpis[0], value: String(stats.total || meta?.total || 0) },
+    { ...defaultKpis[1], value: String(stats.active || 0) },
+    { ...defaultKpis[2], value: String(stats.scheduled || 0) },
+    { ...defaultKpis[3], value: String(stats.ready_for_publish || 0) }
+  ]
 
   const statusTabs = [
     { label: 'All', value: 'all' },
-    { label: 'Active', value: 'active' },
+    { label: 'Ready', value: 'ready_for_publish' },
     { label: 'Scheduled', value: 'scheduled' },
+    { label: 'Active', value: 'active' },
     { label: 'Completed', value: 'completed' },
-    { label: 'Draft', value: 'draft' },
+    { label: 'Paused', value: 'paused' },
+    { label: 'Cancelled', value: 'cancelled' },
   ]
 
   const typeOptions = [

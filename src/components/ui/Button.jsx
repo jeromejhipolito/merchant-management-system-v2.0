@@ -2,6 +2,7 @@ const variants = {
   ghost: 'bg-transparent text-neutral-600 border-transparent hover:bg-neutral-100',
   outline: 'bg-transparent text-neutral-700 border-neutral-300 hover:bg-neutral-50 hover:border-neutral-400',
   action: 'bg-action text-white border-action hover:bg-action-hover hover:border-action-hover',
+  danger: 'bg-red-500 text-white border-red-500 hover:bg-red-600 hover:border-red-600',
 }
 
 function Spinner ({ className = '' }) {

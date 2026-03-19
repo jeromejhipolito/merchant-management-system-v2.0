@@ -23,6 +23,7 @@ export const ENDPOINTS = {
     serviceGroup: (id) => `/service-groups/${id}`,
     serviceItemCreate: '/services',
     serviceItem: (id) => `/services/${id}`,
+    serviceFields: (lobId) => `/line-of-business/${lobId}/service-fields`,
     gallery: (uuid, type) => `/merchant/${uuid}/gallery/${type}`,
     galleryUpload: (uuid) => `/merchant/${uuid}/gallery`,
     galleryMedia: (uuid, mediaId) => `/merchant/${uuid}/gallery/${mediaId}`,
@@ -36,16 +37,23 @@ export const ENDPOINTS = {
   ads: {
     list: '/ads',
     detail: (id) => `/ads/${id}`,
+    update: (id) => `/ads/${id}`,
+    destroy: (id) => `/ads/${id}`,
     updateStatus: (id) => `/ads/update-status/${id}`,
     updateFields: (id) => `/ads/${id}/update-fields`,
     saveProgress: (id) => `/ads/${id}/save-progress`,
+    restore: (id) => `/ads/${id}/restore`,
     categories: '/ads-category'
   },
   campaigns: {
     list: '/campaigns',
+    store: '/campaigns',
     detail: (id) => `/campaigns/${id}`,
     update: (id) => `/campaigns/${id}`,
     destroy: (id) => `/campaigns/${id}`,
+    publish: (id) => `/campaigns/${id}/publish`,
+    unpublish: (id) => `/campaigns/${id}/unpublish`,
+    sync: (id) => `/campaigns/${id}/sync`,
     performance: (id) => `/campaigns/${id}/performance`
   },
   promotions: {

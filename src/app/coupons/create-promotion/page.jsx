@@ -4,16 +4,17 @@ import AppLayout from '@/components/layout/AppLayout'
 import FormCard from '@/components/ui/FormCard'
 import FormField from '@/components/ui/FormField'
 import FormRow from '@/components/ui/FormRow'
-import { TextInput, Select, DateInput, NumberInput, Textarea, InputWithAddon } from '@/components/ui/Input'
-import { ToggleRow } from '@/components/ui/Toggle'
+import { TextInput, Select, DateInput, NumberInput, Textarea, InputWithAddon, TimeInput } from '@/components/ui/Input'
 import Button from '@/components/ui/Button'
+import CouponPreview from '@/components/ui/CouponPreview'
+import ImageCropper from '@/components/ui/ImageCropper'
 import Toast from '@/components/ui/Toast'
-import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
+import api from '@/lib/api'
 import useMutation from '@/hooks/useMutation'
 import useList from '@/hooks/useList'
 import useToast from '@/hooks/useToast'
 import { ENDPOINTS } from '@/lib/endpoints'
-import api from '@/lib/api'
 
 function generateCode () {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
@@ -25,32 +26,44 @@ function generateCode () {
 export default function CreatePromotionPage () {
   const router = useRouter()
   const { mutate: createPromotion, isLoading: isSubmitting } = useMutation('post')
-  const { data: merchants } = useList(ENDPOINTS.merchants.list)
-  const { data: businessOrgs } = useList(ENDPOINTS.business.list)
-  const { data: customerSegments } = useList(ENDPOINTS.customerSegments.list)
+  const { data: rawBusinessOrgs } = useList(ENDPOINTS.business.list, { params: { 'filter[status]': 'active' } })
+  const [isLto, setIsLto] = useState(false)
+  const [isStackable, setIsStackable] = useState(false)
+  const [stackablePromoCode, setStackablePromoCode] = useState('')
+  const { data: existingPromos } = useList(ENDPOINTS.promotions.dropdown, { enabled: isStackable })
+  const [filteredBizOrgs, setFilteredBizOrgs] = useState([])
+  const [loadingBizOrgs, setLoadingBizOrgs] = useState(false)
   const { toast, showToast, dismissToast } = useToast()
-  const [specificHours, setSpecificHours] = useState(false)
-  const [weekdaysOnly, setWeekdaysOnly] = useState(false)
-  const [weekendsOnly, setWeekendsOnly] = useState(false)
-  const [selectedSegmentIds, setSelectedSegmentIds] = useState([])
-  const [selectedMerchantIds, setSelectedMerchantIds] = useState([])
-  const [businessOrgId, setBusinessOrgId] = useState('')
+  const ALL_DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
+  const DAY_LABELS = { monday: 'Mon', tuesday: 'Tue', wednesday: 'Wed', thursday: 'Thu', friday: 'Fri', saturday: 'Sat', sunday: 'Sun' }
+  const [daySchedule, setDaySchedule] = useState(
+    ALL_DAYS.reduce((acc, day) => ({ ...acc, [day]: { enabled: true, slots: [{ start: '00:00', end: '23:59' }] } }), {})
+  )
+  const [selectedBizOrgId, setSelectedBizOrgId] = useState('')
   const [orgMerchants, setOrgMerchants] = useState([])
   const [loadingMerchants, setLoadingMerchants] = useState(false)
+  const [selectedStoreIds, setSelectedStoreIds] = useState([])
+  const [showDtiPermit, setShowDtiPermit] = useState(false)
   const [errors, setErrors] = useState({})
   const [bannerFile, setBannerFile] = useState(null)
   const [bannerPreview, setBannerPreview] = useState(null)
   const bannerInputRef = useRef(null)
+  const [cropSrc, setCropSrc] = useState(null)
+  const [cropFileName, setCropFileName] = useState('')
   const [permitFile, setPermitFile] = useState(null)
   const [permitPreview, setPermitPreview] = useState(null)
   const permitInputRef = useRef(null)
 
+  const [bogoItems, setBogoItems] = useState([
+    { service_id: '', quantity: '1', type: 'bogo_type_x' },
+    { service_id: '', quantity: '1', type: 'bogo_type_y' }
+  ])
+  const [freebieServiceIds, setFreebieServiceIds] = useState([])
   const [form, setForm] = useState({
-    merchant_id: '',
     coupon_code: '',
     name: '',
     description: '',
-    terms_and_conditions: '',
+    additional_details: [''],
     discount_type: 'percentage',
     discount_value: '',
     min_spend: '',
@@ -67,38 +80,163 @@ export default function CreatePromotionPage () {
     setErrors((prev) => ({ ...prev, [field]: undefined }))
   }, [])
 
-  const toggleSegment = useCallback((id) => {
-    setSelectedSegmentIds((prev) => prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id])
+  const [availableServices, setAvailableServices] = useState([])
+  const [loadingServices, setLoadingServices] = useState(false)
+
+  const toggleStore = useCallback((id) => {
+    setSelectedStoreIds((prev) => prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id])
   }, [])
 
-  const toggleMerchant = useCallback((id) => {
-    setSelectedMerchantIds((prev) => prev.includes(id) ? prev.filter((m) => m !== id) : [...prev, id])
+  const updateBogoItem = useCallback((idx, field, value) => {
+    setBogoItems((prev) => {
+      const items = [...prev]
+      items[idx] = { ...items[idx], [field]: value }
+      return items
+    })
   }, [])
 
-  const toggleAllMerchants = useCallback(() => {
-    setSelectedMerchantIds((prev) =>
-      prev.length === orgMerchants.length ? [] : orgMerchants.map((m) => m.id)
-    )
-  }, [orgMerchants])
+  const addBogoItem = useCallback((type) => {
+    setBogoItems((prev) => [...prev, { service_id: '', quantity: '1', type }])
+  }, [])
+
+  const removeBogoItem = useCallback((idx) => {
+    setBogoItems((prev) => prev.filter((_, i) => i !== idx))
+  }, [])
+
+  const toggleFreebieService = useCallback((id) => {
+    setFreebieServiceIds((prev) => prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id])
+  }, [])
+
+  const toggleDay = useCallback((day) => {
+    setDaySchedule((prev) => ({ ...prev, [day]: { ...prev[day], enabled: !prev[day].enabled } }))
+  }, [])
+
+  const slotsOverlap = useCallback((slots) => {
+    const toMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
+    for (let i = 0; i < slots.length; i++) {
+      for (let j = i + 1; j < slots.length; j++) {
+        const a = { s: toMin(slots[i].start), e: toMin(slots[i].end) }
+        const b = { s: toMin(slots[j].start), e: toMin(slots[j].end) }
+        if (a.s < b.e && b.s < a.e) return [i, j]
+      }
+    }
+    return null
+  }, [])
+
+  const updateSlotTime = useCallback((day, slotIdx, field, value) => {
+    setDaySchedule((prev) => {
+      const slots = [...prev[day].slots]
+      slots[slotIdx] = { ...slots[slotIdx], [field]: value }
+      return { ...prev, [day]: { ...prev[day], slots } }
+    })
+  }, [])
+
+  const addSlot = useCallback((day) => {
+    setDaySchedule((prev) => ({
+      ...prev, [day]: { ...prev[day], slots: [...prev[day].slots, { start: '09:00', end: '17:00' }] }
+    }))
+  }, [])
+
+  const removeSlot = useCallback((day, slotIdx) => {
+    setDaySchedule((prev) => ({
+      ...prev, [day]: { ...prev[day], slots: prev[day].slots.filter((_, i) => i !== slotIdx) }
+    }))
+  }, [])
+
+  const WEEKDAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']
+  const WEEKENDS = ['saturday', 'sunday']
+
+  const setDayGroup = useCallback((group) => {
+    setDaySchedule((prev) => {
+      const next = { ...prev }
+      ALL_DAYS.forEach((day) => {
+        const enable = group === 'all' || (group === 'weekdays' && WEEKDAYS.includes(day)) || (group === 'weekends' && WEEKENDS.includes(day))
+        next[day] = { ...prev[day], enabled: enable }
+      })
+      return next
+    })
+  }, [])
+
+  const applyToAllDays = useCallback((sourceDay) => {
+    setDaySchedule((prev) => {
+      const sourceSlots = prev[sourceDay].slots.map((s) => ({ ...s }))
+      const next = { ...prev }
+      ALL_DAYS.forEach((day) => {
+        if (next[day].enabled) next[day] = { ...next[day], slots: sourceSlots.map((s) => ({ ...s })) }
+      })
+      return next
+    })
+  }, [])
 
   useEffect(() => {
-    if (!businessOrgId) {
-      setOrgMerchants([])
-      setSelectedMerchantIds([])
+    if (!rawBusinessOrgs.length) {
+      setFilteredBizOrgs([])
       return
     }
-    setLoadingMerchants(true)
-    setSelectedMerchantIds([])
-    api.get(ENDPOINTS.business.merchants(businessOrgId))
-      .then((res) => setOrgMerchants(res.data?.data || []))
-      .catch(() => setOrgMerchants([]))
-      .finally(() => setLoadingMerchants(false))
-  }, [businessOrgId])
+    let cancelled = false
+    setLoadingBizOrgs(true)
+    Promise.all(
+      rawBusinessOrgs.map((org) =>
+        api.get(ENDPOINTS.business.merchants(org.uuid))
+          .then((res) => {
+            const merchants = res.data?.data ?? []
+            const active = merchants.filter((m) => m.is_active === true || m.is_active === 1)
+            return active.length > 0 ? org : null
+          })
+          .catch(() => null)
+      )
+    ).then((results) => {
+      if (!cancelled) setFilteredBizOrgs(results.filter(Boolean))
+    }).finally(() => {
+      if (!cancelled) setLoadingBizOrgs(false)
+    })
+    return () => { cancelled = true }
+  }, [rawBusinessOrgs])
 
-  const selectedBizOrgName = useMemo(() => {
-    if (!businessOrgId) return null
-    return businessOrgs.find((o) => String(o.id) === String(businessOrgId))?.name
-  }, [businessOrgId, businessOrgs])
+  useEffect(() => {
+    if (!selectedBizOrgId) {
+      setOrgMerchants([])
+      setSelectedStoreIds([])
+      return
+    }
+    let cancelled = false
+    setLoadingMerchants(true)
+    api.get(ENDPOINTS.business.merchants(selectedBizOrgId))
+      .then((res) => {
+        if (!cancelled) {
+          const all = res.data?.data ?? []
+          setOrgMerchants(all.filter((m) => m.is_active === true || m.is_active === 1))
+          setSelectedStoreIds([])
+        }
+      })
+      .catch(() => { if (!cancelled) setOrgMerchants([]) })
+      .finally(() => { if (!cancelled) setLoadingMerchants(false) })
+    return () => { cancelled = true }
+  }, [selectedBizOrgId])
+
+  useEffect(() => {
+    const needsServices = form.discount_type === 'buy_x_get_y' || form.discount_type === 'freebies'
+    if (!needsServices || selectedStoreIds.length === 0) {
+      setAvailableServices([])
+      return
+    }
+    let cancelled = false
+    setLoadingServices(true)
+    const merchantUuid = orgMerchants.find((m) => selectedStoreIds.includes(m.id))?.uuid || selectedStoreIds[0]
+    api.get(ENDPOINTS.merchants.servicesGroups(merchantUuid), { params: { include: 'properties' } })
+      .then((res) => {
+        if (!cancelled) {
+          const included = res.data?.included ?? []
+          const services = included
+            .filter((item) => item.type === 'properties' && item.attributes?.status === 'active')
+            .map((item) => ({ id: item.attributes.id, name: item.attributes.name, group: (res.data?.data ?? [])[0]?.attributes?.name || '' }))
+          setAvailableServices(services)
+        }
+      })
+      .catch(() => { if (!cancelled) setAvailableServices([]) })
+      .finally(() => { if (!cancelled) setLoadingServices(false) })
+    return () => { cancelled = true }
+  }, [form.discount_type, selectedStoreIds, orgMerchants])
 
   const validateImageFile = useCallback((file) => {
     if (!['image/jpeg', 'image/png', 'image/jpg'].includes(file.type)) {
@@ -115,19 +253,31 @@ export default function CreatePromotionPage () {
   const handleBannerChange = useCallback((e) => {
     const file = e.target.files?.[0]
     if (!file || !validateImageFile(file)) return
-    setBannerFile(file)
-    setBannerPreview(URL.createObjectURL(file))
-    setErrors((prev) => ({ ...prev, banner: undefined }))
+    setCropSrc(URL.createObjectURL(file))
+    setCropFileName(file.name)
+    if (bannerInputRef.current) bannerInputRef.current.value = ''
   }, [validateImageFile])
 
   const handleBannerDrop = useCallback((e) => {
     e.preventDefault()
     const file = e.dataTransfer.files?.[0]
     if (!file || !validateImageFile(file)) return
-    setBannerFile(file)
-    setBannerPreview(URL.createObjectURL(file))
-    setErrors((prev) => ({ ...prev, banner: undefined }))
+    setCropSrc(URL.createObjectURL(file))
+    setCropFileName(file.name)
   }, [validateImageFile])
+
+  const handleCropDone = useCallback((croppedFile, previewUrl) => {
+    setBannerFile(croppedFile)
+    setBannerPreview(previewUrl)
+    if (cropSrc) URL.revokeObjectURL(cropSrc)
+    setCropSrc(null)
+    setErrors((prev) => ({ ...prev, banner: undefined }))
+  }, [cropSrc])
+
+  const handleCropCancel = useCallback(() => {
+    if (cropSrc) URL.revokeObjectURL(cropSrc)
+    setCropSrc(null)
+  }, [cropSrc])
 
   const removeBanner = useCallback(() => {
     setBannerFile(null)
@@ -161,34 +311,48 @@ export default function CreatePromotionPage () {
   }, [permitPreview])
 
   const buildPayload = useCallback((asDraft) => {
-    const days = []
-    if (weekdaysOnly) days.push('monday', 'tuesday', 'wednesday', 'thursday', 'friday')
-    else if (weekendsOnly) days.push('saturday', 'sunday')
-    else days.push('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')
+    const applicableDays = ALL_DAYS
+      .filter((d) => daySchedule[d].enabled)
+      .flatMap((d) => daySchedule[d].slots.map((slot) => ({ day: d, start_time: slot.start, end_time: slot.end })))
+
+    const isValueType = form.discount_type === 'percentage' || form.discount_type === 'fixed_amount'
+    const isBogo = form.discount_type === 'buy_x_get_y'
+    const isFreebie = form.discount_type === 'freebies'
+
+    let promotionServicesList
+    if (isBogo) {
+      promotionServicesList = bogoItems
+        .filter((item) => item.service_id)
+        .map((item) => ({ service_id: Number(item.service_id), quantity: Number(item.quantity) || 1, type: item.type }))
+    } else if (isFreebie) {
+      promotionServicesList = freebieServiceIds.length > 0 ? freebieServiceIds : undefined
+    }
 
     const fields = {
-      merchant_id: form.merchant_id ? Number(form.merchant_id) : undefined,
       name: form.name,
       coupon_code: form.coupon_code || undefined,
       description: form.description || undefined,
       discount_type: form.discount_type,
-      discount_value: form.discount_value ? Number(form.discount_value) : undefined,
-      coupon_start: form.coupon_start || undefined,
-      coupon_expiry: form.coupon_expiry || undefined,
+      discount_value: isValueType ? (form.discount_value ? Number(form.discount_value) : (asDraft ? 0 : undefined)) : undefined,
+      coupon_start: form.coupon_start || (asDraft ? new Date().toISOString().slice(0, 10) : undefined),
+      coupon_expiry: form.coupon_expiry || (asDraft ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10) : undefined),
       number_of_coupons: form.number_of_coupons ? Number(form.number_of_coupons) : 1,
-      is_lto: false,
+      is_lto: isLto,
       is_customized: !!form.coupon_code,
-      is_set_min_spend: !!form.min_spend,
-      min_spend: form.min_spend ? Number(form.min_spend) : undefined,
-      is_set_max_cap: !!(form.max_cap_amount || form.max_cap_percentage),
-      max_cap_amount: form.max_cap_amount ? Number(form.max_cap_amount) : undefined,
-      max_cap_percentage: form.max_cap_percentage ? Number(form.max_cap_percentage) : undefined,
+      is_set_min_spend: isValueType && !!form.min_spend,
+      min_spend: isValueType && form.min_spend ? Number(form.min_spend) : undefined,
+      is_set_max_cap: form.discount_type === 'percentage' && !!(form.max_cap_amount || form.max_cap_percentage),
+      max_cap_amount: form.discount_type === 'percentage' && form.max_cap_amount ? Number(form.max_cap_amount) : undefined,
+      max_cap_percentage: form.discount_type === 'percentage' && form.max_cap_percentage ? Number(form.max_cap_percentage) : undefined,
       is_vat_inclusive: true,
-      is_stackability: false,
-      promotion_applicable_days: days.map((d) => ({ day: d, start_time: '00:00', end_time: '23:59' })),
-      business_organization_id: businessOrgId ? Number(businessOrgId) : undefined,
-      applicable_merchant_ids: selectedMerchantIds.length > 0 ? selectedMerchantIds : undefined,
-      customer_segment_ids: selectedSegmentIds.length > 0 ? selectedSegmentIds : undefined
+      is_stackability: isStackable,
+      stackable_promo_code: isStackable && stackablePromoCode ? stackablePromoCode : undefined,
+      promotion_applicable_days: applicableDays,
+      merchant_ids: selectedStoreIds.length > 0 ? selectedStoreIds : undefined,
+      promotion_services_list: promotionServicesList,
+      additional_details: form.additional_details.filter((d) => d.trim() !== '').length > 0
+        ? form.additional_details.filter((d) => d.trim() !== '')
+        : undefined
     }
 
     if (!bannerFile && !permitFile) return fields
@@ -202,7 +366,19 @@ export default function CreatePromotionPage () {
           fd.append(`promotion_applicable_days[${i}][start_time]`, item.start_time)
           fd.append(`promotion_applicable_days[${i}][end_time]`, item.end_time)
         })
-      } else if (key === 'applicable_merchant_ids' || key === 'customer_segment_ids') {
+      } else if (key === 'promotion_services_list') {
+        if (Array.isArray(val) && val.length > 0 && typeof val[0] === 'object') {
+          val.forEach((item, i) => {
+            fd.append(`promotion_services_list[${i}][service_id]`, String(item.service_id))
+            fd.append(`promotion_services_list[${i}][quantity]`, String(item.quantity))
+            fd.append(`promotion_services_list[${i}][type]`, item.type)
+          })
+        } else {
+          val.forEach((id, i) => fd.append(`promotion_services_list[${i}]`, String(id)))
+        }
+      } else if (key === 'additional_details') {
+        val.forEach((item, i) => fd.append(`additional_details[${i}]`, item))
+      } else if (key === 'merchant_ids') {
         val.forEach((id, i) => fd.append(`${key}[${i}]`, String(id)))
       } else if (typeof val === 'boolean') {
         fd.append(key, val ? '1' : '0')
@@ -213,10 +389,45 @@ export default function CreatePromotionPage () {
     if (bannerFile) fd.append('banner', bannerFile)
     if (permitFile) fd.append('dti_permit_img', permitFile)
     return fd
-  }, [form, weekdaysOnly, weekendsOnly, bannerFile, permitFile, businessOrgId, selectedMerchantIds, selectedSegmentIds])
+  }, [form, daySchedule, bannerFile, permitFile, selectedStoreIds, bogoItems, freebieServiceIds, isLto, isStackable, stackablePromoCode])
+
+  const validate = useCallback((asDraft) => {
+    const e = {}
+    if (!asDraft) {
+      if (!form.name?.trim()) e.name = ['The title field is required.']
+      if (!form.discount_type) e.discount_type = ['The discount type field is required.']
+      if ((form.discount_type === 'percentage' || form.discount_type === 'fixed_amount') && !form.discount_value) {
+        e.discount_value = ['The discount value field is required.']
+      }
+      if (form.discount_type === 'percentage' && Number(form.discount_value) > 100) {
+        e.discount_value = ['Percentage discount cannot exceed 100%.']
+      }
+      if (!form.coupon_start) e.coupon_start = ['The start date field is required.']
+      if (!form.coupon_expiry) e.coupon_expiry = ['The end date field is required.']
+      if (form.coupon_start && form.coupon_expiry && form.coupon_expiry < form.coupon_start) {
+        e.coupon_expiry = ['The end date must be after the start date.']
+      }
+      if (!form.number_of_coupons) e.number_of_coupons = ['The number of coupons field is required.']
+      if (selectedStoreIds.length === 0) e.merchant_ids = ['Please select at least one store.']
+      if (!bannerFile) e.banner = ['A banner image is required.']
+    }
+    return e
+  }, [form, selectedStoreIds, bannerFile])
 
   const handleSubmit = useCallback(async (asDraft = false) => {
     setErrors({})
+    const clientErrors = validate(asDraft)
+    if (Object.keys(clientErrors).length > 0) {
+      setErrors(clientErrors)
+      const firstError = Object.values(clientErrors).flat()[0]
+      showToast({ title: 'Validation error', description: firstError, variant: 'error' })
+      return
+    }
+    const hasOverlap = ALL_DAYS.some((day) => daySchedule[day].enabled && slotsOverlap(daySchedule[day].slots))
+    if (hasOverlap) {
+      showToast({ title: 'Schedule error', description: 'Some days have overlapping time slots. Please fix them before submitting.', variant: 'error' })
+      return
+    }
     try {
       const url = asDraft ? ENDPOINTS.promotions.draft : ENDPOINTS.promotions.store
       const payload = buildPayload(asDraft)
@@ -224,22 +435,25 @@ export default function CreatePromotionPage () {
       showToast({ title: asDraft ? 'Draft saved' : 'Coupon created', description: `${form.name || form.coupon_code || 'Coupon'} has been ${asDraft ? 'saved as draft' : 'created successfully'}` })
       setTimeout(() => router.push('/coupons'), 1000)
     } catch (err) {
-      const serverErrors = err?.response?.data?.errors
+      const serverErrors = err?.errors || err?.response?.data?.errors
       if (serverErrors) {
         setErrors(serverErrors)
         const firstError = Object.values(serverErrors).flat()[0]
         showToast({ title: 'Validation error', description: firstError, variant: 'error' })
       } else {
-        showToast({ title: 'Error', description: err?.response?.data?.message || 'Failed to create coupon', variant: 'error' })
+        showToast({ title: 'Error', description: err?.message || err?.response?.data?.message || 'Failed to create coupon', variant: 'error' })
       }
     }
-  }, [buildPayload, createPromotion, form, router, showToast])
+  }, [buildPayload, createPromotion, daySchedule, form, router, showToast, slotsOverlap, validate])
 
-  const previewDiscount = form.discount_type === 'percentage'
-    ? `${form.discount_value || '0'}%`
-    : form.discount_type === 'fixed_amount'
-      ? `₱${form.discount_value || '0'}`
-      : '—'
+  const hasDiscount = form.discount_value && Number(form.discount_value) > 0
+  const previewDiscount = form.discount_type === 'buy_x_get_y'
+    ? 'BOGO'
+    : form.discount_type === 'freebies'
+      ? 'FREE'
+      : hasDiscount
+        ? (form.discount_type === 'percentage' ? `${form.discount_value}%` : `₱${form.discount_value}`)
+        : null
 
   return (
     <AppLayout breadcrumbs={['Management', 'Coupons', 'Create Promotion']}>
@@ -254,20 +468,12 @@ export default function CreatePromotionPage () {
           <p className='text-[14px] text-neutral-500'>Set up a promotional coupon for merchants</p>
         </div>
 
-        <div className='grid grid-cols-[1fr_340px] gap-6 items-start max-[1200px]:grid-cols-1'>
+        <div className='grid grid-cols-[1fr_380px] gap-6 items-start max-[1280px]:grid-cols-1'>
           <div className='flex flex-col gap-5'>
             <FormCard
               icon={<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><path d='M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z'/><line x1='7' y1='7' x2='7.01' y2='7'/></svg>}
               title='Basic Information'
             >
-              <FormRow cols={1}>
-                <FormField label='Merchant' required error={errors.merchant_id?.[0]}>
-                  <Select value={form.merchant_id} onChange={(e) => updateField('merchant_id', e.target.value)} options={[
-                    { value: '', label: 'Select a merchant' },
-                    ...merchants.map((m) => ({ value: String(m.id), label: m.name || m.code || `Merchant #${m.id}` }))
-                  ]} />
-                </FormField>
-              </FormRow>
               <FormRow cols={1}>
                 <FormField label='Coupon Code' required helper='Customers will enter this code at checkout.' error={errors.coupon_code?.[0]}>
                   <div className='flex items-center gap-2'>
@@ -289,76 +495,129 @@ export default function CreatePromotionPage () {
                   <Textarea placeholder='Describe the promotion...' value={form.description} onChange={(e) => updateField('description', e.target.value)} />
                 </FormField>
               </FormRow>
-              <FormRow cols={1}>
-                <FormField label='Featured Image / Banner' error={errors.banner?.[0]}>
-                  {bannerPreview
-                    ? (
-                      <div className='relative rounded-lg overflow-hidden border border-neutral-200'>
-                        <img src={bannerPreview} alt='Banner preview' className='w-full h-[160px] object-cover' />
-                        <button type='button' onClick={removeBanner} className='absolute top-2 right-2 w-7 h-7 rounded-full bg-black/50 text-white flex items-center justify-center hover:bg-black/70 border-none cursor-pointer'>
-                          <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><line x1='18' y1='6' x2='6' y2='18'/><line x1='6' y1='6' x2='18' y2='18'/></svg>
-                        </button>
-                        <div className='absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/50 text-white text-[11px]'>
-                          {bannerFile?.name}
+              <div className='flex items-center justify-between py-2'>
+                <div>
+                  <div className='text-[13px] font-medium text-neutral-700'>DTI Permit</div>
+                  <div className='text-[11px] text-neutral-400'>Upload a DTI permit for this promotion</div>
+                </div>
+                <button
+                  type='button'
+                  onClick={() => { setShowDtiPermit(!showDtiPermit); if (showDtiPermit) removePermit() }}
+                  className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer border-none ${showDtiPermit ? 'bg-brand-600' : 'bg-neutral-300'}`}
+                >
+                  <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform shadow-sm ${showDtiPermit ? 'translate-x-4' : ''}`} />
+                </button>
+              </div>
+              {showDtiPermit && (
+                <FormRow cols={1}>
+                  <FormField error={errors.dti_permit_img?.[0]}>
+                    {permitPreview
+                      ? (
+                        <div className='relative rounded-lg overflow-hidden border border-neutral-200'>
+                          <img src={permitPreview} alt='DTI Permit preview' className='w-full h-[160px] object-cover' />
+                          <button type='button' onClick={removePermit} className='absolute top-2 right-2 w-7 h-7 rounded-full bg-black/50 text-white flex items-center justify-center hover:bg-black/70 border-none cursor-pointer'>
+                            <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><line x1='18' y1='6' x2='6' y2='18'/><line x1='6' y1='6' x2='18' y2='18'/></svg>
+                          </button>
+                          <div className='absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/50 text-white text-[11px]'>
+                            {permitFile?.name}
+                          </div>
                         </div>
-                      </div>
-                      )
-                    : (
-                      <div onClick={() => bannerInputRef.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={handleBannerDrop} className='border-2 border-dashed border-neutral-300 rounded-lg min-h-[120px] flex flex-col items-center justify-center gap-2 cursor-pointer transition-all duration-200 p-5 hover:border-brand-500 hover:bg-brand-50/30'>
-                        <input ref={bannerInputRef} type='file' accept='image/jpeg,image/png,image/jpg' className='hidden' onChange={handleBannerChange} />
-                        <div className='text-neutral-400'>
-                          <svg width='28' height='28' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.5'>
-                            <polyline points='16 16 12 12 8 16' />
-                            <line x1='12' y1='12' x2='12' y2='21' />
-                            <path d='M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3' />
-                          </svg>
-                        </div>
-                        <div className='text-[13px] text-neutral-500 text-center'>
-                          Drop image here or <span className='text-brand-600 font-semibold'>browse files</span>
-                        </div>
-                        <div className='text-[11px] text-neutral-400 text-center'>JPG, PNG — Max 5MB</div>
-                      </div>
-                      )}
-                </FormField>
-              </FormRow>
-              <FormRow cols={1}>
-                <FormField label='DTI Permit' error={errors.dti_permit_img?.[0]}>
-                  {permitPreview
-                    ? (
-                      <div className='relative rounded-lg overflow-hidden border border-neutral-200'>
-                        <img src={permitPreview} alt='DTI Permit preview' className='w-full h-[160px] object-cover' />
-                        <button type='button' onClick={removePermit} className='absolute top-2 right-2 w-7 h-7 rounded-full bg-black/50 text-white flex items-center justify-center hover:bg-black/70 border-none cursor-pointer'>
-                          <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><line x1='18' y1='6' x2='6' y2='18'/><line x1='6' y1='6' x2='18' y2='18'/></svg>
-                        </button>
-                        <div className='absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/50 text-white text-[11px]'>
-                          {permitFile?.name}
-                        </div>
-                      </div>
-                      )
-                    : (
-                      <div onClick={() => permitInputRef.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={handlePermitDrop} className='border-2 border-dashed border-neutral-300 rounded-lg min-h-[120px] flex flex-col items-center justify-center gap-2 cursor-pointer transition-all duration-200 p-5 hover:border-brand-500 hover:bg-brand-50/30'>
-                        <input ref={permitInputRef} type='file' accept='image/jpeg,image/png,image/jpg' className='hidden' onChange={handlePermitChange} />
-                        <div className='text-neutral-400'>
-                          <svg width='28' height='28' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.5'>
+                        )
+                      : (
+                        <div onClick={() => permitInputRef.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={handlePermitDrop} className='border-2 border-dashed border-neutral-300 rounded-lg min-h-[100px] flex flex-col items-center justify-center gap-2 cursor-pointer transition-all duration-200 p-4 hover:border-brand-500 hover:bg-brand-50/30'>
+                          <input ref={permitInputRef} type='file' accept='image/jpeg,image/png,image/jpg' className='hidden' onChange={handlePermitChange} />
+                          <svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#9ca3af' strokeWidth='1.5'>
                             <path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z' />
                             <polyline points='14 2 14 8 20 8' />
-                            <line x1='16' y1='13' x2='8' y2='13' />
-                            <line x1='16' y1='17' x2='8' y2='17' />
                           </svg>
+                          <div className='text-[12px] text-neutral-500 text-center'>
+                            Upload DTI permit or <span className='text-brand-600 font-semibold'>browse files</span>
+                          </div>
+                          <div className='text-[10px] text-neutral-400'>JPG, PNG — Max 5MB</div>
                         </div>
-                        <div className='text-[13px] text-neutral-500 text-center'>
-                          Upload DTI permit or <span className='text-brand-600 font-semibold'>browse files</span>
-                        </div>
-                        <div className='text-[11px] text-neutral-400 text-center'>JPG, PNG — Max 5MB</div>
-                      </div>
-                      )}
-                </FormField>
-              </FormRow>
+                        )}
+                  </FormField>
+                </FormRow>
+              )}
               <FormRow cols={1}>
-                <FormField label='Terms & Conditions'>
-                  <Textarea placeholder='Enter terms and conditions...' rows={3} value={form.terms_and_conditions} onChange={(e) => updateField('terms_and_conditions', e.target.value)} />
+                <FormField label='Terms & Conditions' error={errors.additional_details?.[0]}>
+                  <div className='space-y-2'>
+                    {form.additional_details.map((item, idx) => (
+                      <div key={idx} className='flex items-start gap-2'>
+                        <span className='flex-shrink-0 w-5 h-[38px] flex items-center justify-center text-[11px] font-semibold text-neutral-400'>{idx + 1}.</span>
+                        <TextInput
+                          placeholder={`e.g., ${idx === 0 ? 'Valid for dine-in only' : 'Cannot be combined with other offers'}`}
+                          value={item}
+                          onChange={(e) => {
+                            const updated = [...form.additional_details]
+                            updated[idx] = e.target.value
+                            updateField('additional_details', updated)
+                          }}
+                        />
+                        {form.additional_details.length > 1 && (
+                          <button
+                            type='button'
+                            onClick={() => updateField('additional_details', form.additional_details.filter((_, i) => i !== idx))}
+                            className='flex-shrink-0 w-[38px] h-[38px] rounded-lg border border-neutral-200 bg-white flex items-center justify-center text-neutral-400 hover:text-error hover:border-error/30 hover:bg-error-light transition-colors cursor-pointer'
+                          >
+                            <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><line x1='18' y1='6' x2='6' y2='18'/><line x1='6' y1='6' x2='18' y2='18'/></svg>
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                    <button
+                      type='button'
+                      onClick={() => updateField('additional_details', [...form.additional_details, ''])}
+                      className='inline-flex items-center gap-1.5 text-[12px] font-semibold text-brand-600 hover:text-brand-700 bg-transparent border-none cursor-pointer p-0 mt-1'
+                    >
+                      <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><line x1='12' y1='5' x2='12' y2='19'/><line x1='5' y1='12' x2='19' y2='12'/></svg>
+                      Add condition
+                    </button>
+                  </div>
                 </FormField>
               </FormRow>
+            </FormCard>
+
+            <FormCard
+              icon={<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><circle cx='12' cy='12' r='10'/><circle cx='12' cy='12' r='6'/><circle cx='12' cy='12' r='2'/></svg>}
+              title='Targeting'
+            >
+              <FormRow cols={1}>
+                <FormField label='Business Organization' helper='Only active organizations with active stores are shown.'>
+                  <Select
+                    value={selectedBizOrgId}
+                    onChange={(e) => setSelectedBizOrgId(e.target.value)}
+                    options={[
+                      { value: '', label: loadingBizOrgs ? 'Loading organizations...' : 'Select business organization...' },
+                      ...filteredBizOrgs.map((org) => ({ value: org.uuid, label: org.name }))
+                    ]}
+                  />
+                </FormField>
+              </FormRow>
+              {selectedBizOrgId && (
+                <FormRow cols={1}>
+                  <FormField label='Applicable Stores' required helper='Select at least one store where this coupon can be used.'>
+                    {loadingMerchants
+                      ? <div className='text-[12px] text-neutral-400 py-2'>Loading stores...</div>
+                      : orgMerchants.length > 0
+                        ? (
+                          <div className='flex flex-wrap gap-3 mt-1'>
+                            {orgMerchants.map((merchant) => (
+                              <div key={merchant.id} className='flex items-center gap-2 cursor-pointer' onClick={() => toggleStore(merchant.id)}>
+                                <div
+                                  className={`w-4 h-4 rounded border-[1.5px] flex items-center justify-center transition-all ${selectedStoreIds.includes(merchant.id) ? 'bg-[#4FA968] border-[#4FA968]' : 'border-neutral-300 bg-white hover:border-[#4FA968]'}`}
+                                >
+                                  {selectedStoreIds.includes(merchant.id) && <svg width='9' height='9' viewBox='0 0 24 24' fill='none' stroke='#fff' strokeWidth='3'><polyline points='20 6 9 17 4 12' /></svg>}
+                                </div>
+                                <span className='text-[13px] text-neutral-700'>{merchant.store_name || merchant.name}</span>
+                              </div>
+                            ))}
+                          </div>
+                          )
+                        : <div className='text-[12px] text-neutral-400 py-2'>No stores found for this organization.</div>}
+                  </FormField>
+                </FormRow>
+              )}
             </FormCard>
 
             <FormCard
@@ -375,22 +634,209 @@ export default function CreatePromotionPage () {
                   ]} />
                 </FormField>
               </FormRow>
-              <FormRow cols={2}>
-                <FormField label='Discount Value' required error={errors.discount_value?.[0]}>
-                  <InputWithAddon addon={form.discount_type === 'percentage' ? '%' : '₱'} type='number' placeholder='0' value={form.discount_value} onChange={(e) => updateField('discount_value', e.target.value)} />
-                </FormField>
-                <FormField label='Minimum Purchase' helper='Min. purchase required (0 = no minimum).'>
-                  <InputWithAddon addon='₱' type='number' placeholder='0.00' value={form.min_spend} onChange={(e) => updateField('min_spend', e.target.value)} />
-                </FormField>
-              </FormRow>
-              <FormRow cols={2}>
-                <FormField label='Maximum Discount Cap'>
-                  <InputWithAddon addon='₱' type='number' placeholder='No limit' value={form.max_cap_amount} onChange={(e) => updateField('max_cap_amount', e.target.value)} />
-                </FormField>
-                <FormField label='Number of Coupons' required helper='Total number of coupons to generate.' error={errors.number_of_coupons?.[0]}>
-                  <NumberInput placeholder='1' value={form.number_of_coupons} onChange={(e) => updateField('number_of_coupons', e.target.value)} />
-                </FormField>
-              </FormRow>
+
+              {(form.discount_type === 'percentage' || form.discount_type === 'fixed_amount') && (
+                <>
+                  <FormRow cols={2}>
+                    <FormField label='Discount Value' required error={errors.discount_value?.[0]}>
+                      <InputWithAddon addon={form.discount_type === 'percentage' ? '%' : '₱'} type='number' placeholder='0' value={form.discount_value} onChange={(e) => updateField('discount_value', e.target.value)} />
+                    </FormField>
+                    <FormField label='Minimum Purchase' helper='Min. purchase required (0 = no minimum).'>
+                      <InputWithAddon addon='₱' type='number' placeholder='0.00' value={form.min_spend} onChange={(e) => updateField('min_spend', e.target.value)} />
+                    </FormField>
+                  </FormRow>
+                  {form.discount_type === 'percentage' && (
+                    <>
+                      <FormRow cols={2}>
+                        <FormField label='Maximum Discount Cap' helper='Cap the discount amount for percentage type.'>
+                          <InputWithAddon addon='₱' type='number' placeholder='No limit' value={form.max_cap_amount} onChange={(e) => updateField('max_cap_amount', e.target.value)} />
+                        </FormField>
+                        <FormField label='Max Cap Percentage' helper='Maximum discount percentage (0-100).'>
+                          <InputWithAddon addon='%' addonPosition='right' type='number' placeholder='No limit' min='0' max='100' value={form.max_cap_percentage} onChange={(e) => updateField('max_cap_percentage', e.target.value)} />
+                        </FormField>
+                      </FormRow>
+                      <FormRow cols={2}>
+                        <FormField label='Number of Coupons' required helper='Total number of coupons to generate.' error={errors.number_of_coupons?.[0]}>
+                          <NumberInput placeholder='1' value={form.number_of_coupons} onChange={(e) => updateField('number_of_coupons', e.target.value)} />
+                        </FormField>
+                      </FormRow>
+                    </>
+                  )}
+                  {form.discount_type === 'fixed_amount' && (
+                    <FormRow cols={1}>
+                      <FormField label='Number of Coupons' required helper='Total number of coupons to generate.' error={errors.number_of_coupons?.[0]}>
+                        <NumberInput placeholder='1' value={form.number_of_coupons} onChange={(e) => updateField('number_of_coupons', e.target.value)} />
+                      </FormField>
+                    </FormRow>
+                  )}
+                </>
+              )}
+
+              {form.discount_type === 'buy_x_get_y' && (
+                <>
+                  <div className='space-y-3'>
+                    <div>
+                      <div className='text-[11px] font-semibold uppercase tracking-[0.5px] text-neutral-600 mb-2'>Buy Items (X)</div>
+                      <div className='space-y-2'>
+                        {bogoItems.filter((item) => item.type === 'bogo_type_x').map((item, idx) => {
+                          const realIdx = bogoItems.indexOf(item)
+                          return (
+                            <div key={realIdx} className='flex items-center gap-2'>
+                              <Select
+                                value={item.service_id}
+                                onChange={(e) => updateBogoItem(realIdx, 'service_id', e.target.value)}
+                                options={[
+                                  { value: '', label: 'Select service...' },
+                                  ...availableServices.map((s) => ({ value: s.id, label: `${s.name}${s.group ? ` (${s.group})` : ''}` }))
+                                ]}
+                              />
+                              <NumberInput placeholder='Qty' value={item.quantity} onChange={(e) => updateBogoItem(realIdx, 'quantity', e.target.value)} className='!w-[80px]' />
+                              {bogoItems.filter((i) => i.type === 'bogo_type_x').length > 1 && (
+                                <button type='button' onClick={() => removeBogoItem(realIdx)} className='flex-shrink-0 w-8 h-8 rounded-lg border border-neutral-200 bg-white flex items-center justify-center text-neutral-400 hover:text-error hover:border-error/30 cursor-pointer'>
+                                  <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><line x1='18' y1='6' x2='6' y2='18'/><line x1='6' y1='6' x2='18' y2='18'/></svg>
+                                </button>
+                              )}
+                            </div>
+                          )
+                        })}
+                        <button type='button' onClick={() => addBogoItem('bogo_type_x')} className='inline-flex items-center gap-1.5 text-[12px] font-semibold text-brand-600 hover:text-brand-700 bg-transparent border-none cursor-pointer p-0'>
+                          <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><line x1='12' y1='5' x2='12' y2='19'/><line x1='5' y1='12' x2='19' y2='12'/></svg>
+                          Add buy item
+                        </button>
+                      </div>
+                    </div>
+                    <div className='border-t border-dashed border-neutral-200 pt-3'>
+                      <div className='text-[11px] font-semibold uppercase tracking-[0.5px] text-neutral-600 mb-2'>Get Items (Y)</div>
+                      <div className='space-y-2'>
+                        {bogoItems.filter((item) => item.type === 'bogo_type_y').map((item, idx) => {
+                          const realIdx = bogoItems.indexOf(item)
+                          return (
+                            <div key={realIdx} className='flex items-center gap-2'>
+                              <Select
+                                value={item.service_id}
+                                onChange={(e) => updateBogoItem(realIdx, 'service_id', e.target.value)}
+                                options={[
+                                  { value: '', label: 'Select service...' },
+                                  ...availableServices.map((s) => ({ value: s.id, label: `${s.name}${s.group ? ` (${s.group})` : ''}` }))
+                                ]}
+                              />
+                              <NumberInput placeholder='Qty' value={item.quantity} onChange={(e) => updateBogoItem(realIdx, 'quantity', e.target.value)} className='!w-[80px]' />
+                              {bogoItems.filter((i) => i.type === 'bogo_type_y').length > 1 && (
+                                <button type='button' onClick={() => removeBogoItem(realIdx)} className='flex-shrink-0 w-8 h-8 rounded-lg border border-neutral-200 bg-white flex items-center justify-center text-neutral-400 hover:text-error hover:border-error/30 cursor-pointer'>
+                                  <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><line x1='18' y1='6' x2='6' y2='18'/><line x1='6' y1='6' x2='18' y2='18'/></svg>
+                                </button>
+                              )}
+                            </div>
+                          )
+                        })}
+                        <button type='button' onClick={() => addBogoItem('bogo_type_y')} className='inline-flex items-center gap-1.5 text-[12px] font-semibold text-brand-600 hover:text-brand-700 bg-transparent border-none cursor-pointer p-0'>
+                          <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><line x1='12' y1='5' x2='12' y2='19'/><line x1='5' y1='12' x2='19' y2='12'/></svg>
+                          Add get item
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  {availableServices.length === 0 && !loadingServices && (
+                    <div className='text-[12px] text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2'>
+                      Select a business organization and store first to load available services.
+                    </div>
+                  )}
+                  {loadingServices && <div className='text-[12px] text-neutral-400 py-2'>Loading services...</div>}
+                  <FormRow cols={1}>
+                    <FormField label='Number of Coupons' required helper='Total number of coupons to generate.' error={errors.number_of_coupons?.[0]}>
+                      <NumberInput placeholder='1' value={form.number_of_coupons} onChange={(e) => updateField('number_of_coupons', e.target.value)} />
+                    </FormField>
+                  </FormRow>
+                </>
+              )}
+
+              {form.discount_type === 'freebies' && (
+                <>
+                  <FormRow cols={1}>
+                    <FormField label='Freebie Services' helper='Select the services included as freebies.' error={errors.promotion_services_list?.[0]}>
+                      {loadingServices
+                        ? <div className='text-[12px] text-neutral-400 py-2'>Loading services...</div>
+                        : availableServices.length > 0
+                          ? (
+                            <div className='flex flex-wrap gap-2 mt-1'>
+                              {availableServices.map((svc) => {
+                                const isSelected = freebieServiceIds.includes(svc.id)
+                                return (
+                                  <button
+                                    key={svc.id}
+                                    type='button'
+                                    onClick={() => toggleFreebieService(svc.id)}
+                                    className={`px-3 py-1.5 rounded-lg text-[12px] font-medium border transition-all cursor-pointer ${isSelected ? 'bg-brand-50 text-brand-700 border-brand-300' : 'bg-white text-neutral-600 border-neutral-200 hover:border-brand-300'}`}
+                                  >
+                                    {svc.name}{svc.group ? ` (${svc.group})` : ''}
+                                  </button>
+                                )
+                              })}
+                            </div>
+                            )
+                          : (
+                            <div className='text-[12px] text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2'>
+                              Select a business organization and store first to load available services.
+                            </div>
+                            )}
+                    </FormField>
+                  </FormRow>
+                  <FormRow cols={1}>
+                    <FormField label='Number of Coupons' required helper='Total number of coupons to generate.' error={errors.number_of_coupons?.[0]}>
+                      <NumberInput placeholder='1' value={form.number_of_coupons} onChange={(e) => updateField('number_of_coupons', e.target.value)} />
+                    </FormField>
+                  </FormRow>
+                </>
+              )}
+            </FormCard>
+
+            <FormCard
+              icon={<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><path d='M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z'/><circle cx='12' cy='12' r='3'/></svg>}
+              title='Settings'
+            >
+              <div className='space-y-3'>
+                <div className='flex items-center justify-between py-2'>
+                  <div>
+                    <div className='text-[13px] font-medium text-neutral-700'>Limited Time Offer</div>
+                    <div className='text-[11px] text-neutral-400'>Mark this coupon as a limited time offer</div>
+                  </div>
+                  <button
+                    type='button'
+                    onClick={() => setIsLto(!isLto)}
+                    className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer border-none ${isLto ? 'bg-brand-600' : 'bg-neutral-300'}`}
+                  >
+                    <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform shadow-sm ${isLto ? 'translate-x-4' : ''}`} />
+                  </button>
+                </div>
+                <div className='border-t border-neutral-100' />
+                <div className='flex items-center justify-between py-2'>
+                  <div>
+                    <div className='text-[13px] font-medium text-neutral-700'>Stackable</div>
+                    <div className='text-[11px] text-neutral-400'>Allow combining with another promotion</div>
+                  </div>
+                  <button
+                    type='button'
+                    onClick={() => { setIsStackable(!isStackable); if (isStackable) setStackablePromoCode('') }}
+                    className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer border-none ${isStackable ? 'bg-brand-600' : 'bg-neutral-300'}`}
+                  >
+                    <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform shadow-sm ${isStackable ? 'translate-x-4' : ''}`} />
+                  </button>
+                </div>
+                {isStackable && (
+                  <FormRow cols={1}>
+                    <FormField label='Stack with Promotion' required helper='Select the running promotion this coupon can be combined with.' error={errors.stackable_promo_code?.[0]}>
+                      <Select
+                        value={stackablePromoCode}
+                        onChange={(e) => setStackablePromoCode(e.target.value)}
+                        options={[
+                          { value: '', label: 'Select a promotion...' },
+                          ...existingPromos.map((p) => ({ value: p.coupon_code, label: `${p.name} (${p.coupon_code})` }))
+                        ]}
+                      />
+                    </FormField>
+                  </FormRow>
+                )}
+              </div>
             </FormCard>
 
             <FormCard
@@ -405,137 +851,172 @@ export default function CreatePromotionPage () {
                   <DateInput value={form.coupon_expiry} onChange={(e) => updateField('coupon_expiry', e.target.value)} />
                 </FormField>
               </FormRow>
-              <div className='mt-3'>
-                <div className='text-[11px] font-semibold uppercase tracking-[0.5px] text-neutral-600 mb-3'>Time Restrictions</div>
-                <ToggleRow label='Specific Hours Only' subtitle='Restrict usage to certain hours of the day' enabled={specificHours} onToggle={() => setSpecificHours(!specificHours)} />
-                <ToggleRow label='Weekdays Only' subtitle='Valid Monday to Friday only' enabled={weekdaysOnly} onToggle={() => { setWeekdaysOnly(!weekdaysOnly); setWeekendsOnly(false) }} />
-                <ToggleRow label='Weekends Only' subtitle='Valid Saturday and Sunday only' enabled={weekendsOnly} onToggle={() => { setWeekendsOnly(!weekendsOnly); setWeekdaysOnly(false) }} />
-              </div>
-            </FormCard>
-
-            <FormCard
-              icon={<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><circle cx='12' cy='12' r='10'/><circle cx='12' cy='12' r='6'/><circle cx='12' cy='12' r='2'/></svg>}
-              title='Targeting'
-            >
-              <FormRow cols={1}>
-                <FormField label='Business Organization' helper='Select a business organization to filter applicable merchants.'>
-                  <Select
-                    value={businessOrgId}
-                    onChange={(e) => setBusinessOrgId(e.target.value)}
-                    options={[
-                      { value: '', label: 'All Organizations' },
-                      ...businessOrgs.map((org) => ({ value: String(org.id), label: org.name }))
-                    ]}
-                  />
-                </FormField>
-              </FormRow>
-              <FormRow cols={1}>
-                <FormField label='Applicable Merchants' helper={businessOrgId ? `${selectedMerchantIds.length} of ${orgMerchants.length} merchants selected` : 'Select a business organization first.'}>
-                  {!businessOrgId
-                    ? (
-                      <div className='h-9 flex items-center px-3 bg-neutral-50 border border-neutral-200 rounded-lg text-[13px] text-neutral-400'>
-                        Select a business organization to see merchants
-                      </div>
-                      )
-                    : loadingMerchants
-                      ? (
-                        <div className='h-9 flex items-center px-3 bg-neutral-50 border border-neutral-200 rounded-lg text-[13px] text-neutral-400'>
-                          Loading merchants...
-                        </div>
-                        )
-                      : orgMerchants.length === 0
-                        ? (
-                          <div className='h-9 flex items-center px-3 bg-neutral-50 border border-neutral-200 rounded-lg text-[13px] text-neutral-400'>
-                            No merchants found for this organization
-                          </div>
-                          )
-                        : (
-                          <div className='border border-neutral-200 rounded-lg bg-white max-h-[200px] overflow-y-auto'>
-                            <label className='flex items-center gap-2.5 px-3 py-2 cursor-pointer border-b border-neutral-100 hover:bg-neutral-50'>
-                              <div
-                                className={`w-4 h-4 rounded border-[1.5px] flex items-center justify-center transition-all ${selectedMerchantIds.length === orgMerchants.length ? 'bg-[#4FA968] border-[#4FA968]' : 'border-neutral-300 bg-white hover:border-[#4FA968]'}`}
-                                onClick={(e) => { e.preventDefault(); toggleAllMerchants() }}
-                              >
-                                {selectedMerchantIds.length === orgMerchants.length && <svg width='9' height='9' viewBox='0 0 24 24' fill='none' stroke='#fff' strokeWidth='3'><polyline points='20 6 9 17 4 12' /></svg>}
-                              </div>
-                              <span className='text-[13px] font-semibold text-neutral-700'>Select All Merchants</span>
-                              <span className='ml-auto text-[11px] text-neutral-400'>{orgMerchants.length} total</span>
-                            </label>
-                            {orgMerchants.map((m) => (
-                              <label key={m.id} className='flex items-center gap-2.5 px-3 py-2 cursor-pointer hover:bg-neutral-50'>
-                                <div
-                                  className={`w-4 h-4 rounded border-[1.5px] flex items-center justify-center transition-all ${selectedMerchantIds.includes(m.id) ? 'bg-[#4FA968] border-[#4FA968]' : 'border-neutral-300 bg-white hover:border-[#4FA968]'}`}
-                                  onClick={(e) => { e.preventDefault(); toggleMerchant(m.id) }}
-                                >
-                                  {selectedMerchantIds.includes(m.id) && <svg width='9' height='9' viewBox='0 0 24 24' fill='none' stroke='#fff' strokeWidth='3'><polyline points='20 6 9 17 4 12' /></svg>}
-                                </div>
-                                <span className='text-[13px] text-neutral-700'>{m.name}</span>
-                              </label>
-                            ))}
-                          </div>
-                          )}
-                </FormField>
-              </FormRow>
-              <FormRow cols={1}>
-                <FormField label='Customer Segments' helper='Select which customer segments can use this coupon.'>
-                  <div className='flex flex-wrap gap-3 mt-1'>
-                    {customerSegments.map((seg) => (
-                      <label key={seg.id} className='flex items-center gap-2 cursor-pointer'>
-                        <div
-                          className={`w-4 h-4 rounded border-[1.5px] flex items-center justify-center transition-all ${selectedSegmentIds.includes(seg.id) ? 'bg-[#4FA968] border-[#4FA968]' : 'border-neutral-300 bg-white hover:border-[#4FA968]'}`}
-                          onClick={(e) => { e.preventDefault(); toggleSegment(seg.id) }}
+              <div className='mt-4'>
+                <div className='flex items-center justify-between mb-3'>
+                  <div className='text-[11px] font-semibold uppercase tracking-[0.5px] text-neutral-600'>Available Days & Hours</div>
+                  <div className='flex items-center gap-1.5'>
+                    {[
+                      { label: 'All', value: 'all' },
+                      { label: 'Weekdays', value: 'weekdays' },
+                      { label: 'Weekends', value: 'weekends' }
+                    ].map((opt) => {
+                      const isActive = opt.value === 'all'
+                        ? ALL_DAYS.every((d) => daySchedule[d].enabled)
+                        : opt.value === 'weekdays'
+                          ? WEEKDAYS.every((d) => daySchedule[d].enabled) && WEEKENDS.every((d) => !daySchedule[d].enabled)
+                          : WEEKENDS.every((d) => daySchedule[d].enabled) && WEEKDAYS.every((d) => !daySchedule[d].enabled)
+                      return (
+                        <button
+                          key={opt.value}
+                          type='button'
+                          onClick={() => setDayGroup(opt.value)}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-all cursor-pointer ${isActive ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-neutral-500 border-neutral-200 hover:border-brand-300 hover:text-brand-600'}`}
                         >
-                          {selectedSegmentIds.includes(seg.id) && <svg width='9' height='9' viewBox='0 0 24 24' fill='none' stroke='#fff' strokeWidth='3'><polyline points='20 6 9 17 4 12' /></svg>}
-                        </div>
-                        <span className='text-[13px] text-neutral-700'>{seg.name}</span>
-                        {seg.user_count > 0 && <span className='text-[11px] text-neutral-400'>({seg.user_count.toLocaleString()})</span>}
-                      </label>
-                    ))}
+                          {opt.label}
+                        </button>
+                      )
+                    })}
                   </div>
-                </FormField>
-              </FormRow>
+                </div>
+                <div className='space-y-2'>
+                  {ALL_DAYS.map((day) => (
+                    <div key={day} className={`rounded-lg border transition-colors ${daySchedule[day].enabled ? 'border-brand-200 bg-brand-50/30' : 'border-neutral-200 bg-neutral-50/50'}`}>
+                      <div className='flex items-start justify-between px-3 py-2.5'>
+                        <label className='flex items-center gap-2.5 cursor-pointer select-none mt-1'>
+                          <div
+                            className={`w-4 h-4 rounded border-[1.5px] flex items-center justify-center transition-all ${daySchedule[day].enabled ? 'bg-[#4FA968] border-[#4FA968]' : 'border-neutral-300 bg-white hover:border-[#4FA968]'}`}
+                            onClick={() => toggleDay(day)}
+                          >
+                            {daySchedule[day].enabled && <svg width='9' height='9' viewBox='0 0 24 24' fill='none' stroke='#fff' strokeWidth='3'><polyline points='20 6 9 17 4 12' /></svg>}
+                          </div>
+                          <span className={`text-[13px] font-medium w-[36px] ${daySchedule[day].enabled ? 'text-neutral-800' : 'text-neutral-400'}`}>{DAY_LABELS[day]}</span>
+                        </label>
+                        {daySchedule[day].enabled && (() => {
+                          const overlap = slotsOverlap(daySchedule[day].slots)
+                          return (
+                            <div className='flex flex-col gap-1.5'>
+                              {daySchedule[day].slots.map((slot, si) => {
+                                const isOverlapping = overlap && (overlap[0] === si || overlap[1] === si)
+                                return (
+                                  <div key={si} className='flex items-center gap-2 text-[12px]'>
+                                    <TimeInput value={slot.start} onChange={(e) => updateSlotTime(day, si, 'start', e.target.value)} className={`w-[140px] !py-1.5 !text-[12px] ${isOverlapping ? '!border-red-400 !ring-red-100' : ''}`} />
+                                    <span className='text-neutral-400'>to</span>
+                                    <TimeInput value={slot.end} onChange={(e) => updateSlotTime(day, si, 'end', e.target.value)} className={`w-[140px] !py-1.5 !text-[12px] ${isOverlapping ? '!border-red-400 !ring-red-100' : ''}`} />
+                                    {daySchedule[day].slots.length > 1 && (
+                                      <button type='button' onClick={() => removeSlot(day, si)} className='w-6 h-6 rounded flex items-center justify-center text-neutral-400 hover:text-error hover:bg-error-light border-none bg-transparent cursor-pointer'>
+                                        <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><line x1='18' y1='6' x2='6' y2='18'/><line x1='6' y1='6' x2='18' y2='18'/></svg>
+                                      </button>
+                                    )}
+                                  </div>
+                                )
+                              })}
+                              {overlap && (
+                                <div className='text-[10px] text-red-500 font-medium'>Time slots overlap — please adjust</div>
+                              )}
+                              <div className='flex items-center gap-3'>
+                                <button type='button' onClick={() => addSlot(day)} className='inline-flex items-center gap-1 text-[11px] font-medium text-brand-600 hover:text-brand-700 bg-transparent border-none cursor-pointer p-0'>
+                                  <svg width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><line x1='12' y1='5' x2='12' y2='19'/><line x1='5' y1='12' x2='19' y2='12'/></svg>
+                                  Add hours
+                                </button>
+                                <button type='button' onClick={() => applyToAllDays(day)} className='inline-flex items-center gap-1 text-[11px] font-medium text-neutral-400 hover:text-brand-600 bg-transparent border-none cursor-pointer p-0'>
+                                  <svg width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><path d='M16 3h5v5'/><path d='M4 20L21 3'/><path d='M21 16v5h-5'/><path d='M15 15l6 6'/><path d='M4 4l5 5'/></svg>
+                                  Apply to all
+                                </button>
+                              </div>
+                            </div>
+                          )
+                        })()}
+                        {!daySchedule[day].enabled && (
+                          <span className='text-[11px] text-neutral-400 italic mt-1'>Closed</span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </FormCard>
           </div>
 
           <div className='flex flex-col gap-5'>
-            <div className='bg-white border border-neutral-200 rounded-xl p-5 shadow-sm sticky top-6'>
-              <div className='text-[13px] font-semibold text-neutral-700 mb-3'>Coupon Preview</div>
-
-              <div className='relative rounded-xl mb-4 overflow-hidden' style={bannerPreview ? {} : { background: 'linear-gradient(to bottom right, #195C4E, #4FA968)' }}>
-                {bannerPreview
-                  ? <img src={bannerPreview} alt='Featured Image' className='absolute inset-0 w-full h-full object-cover' />
-                  : (
-                    <>
-                      <div className='absolute top-0 right-0 w-24 h-24 rounded-full bg-white/10 -mr-8 -mt-8' />
-                      <div className='absolute bottom-0 right-4 w-12 h-12 rounded-full bg-white/10 -mb-4' />
-                    </>
-                    )}
-                {bannerPreview && <div className='absolute inset-0 bg-black/50' />}
-                <div className='relative z-10 p-5'>
-                  <div className='text-[10px] font-semibold text-white/60 uppercase tracking-widest mb-0.5'>Coupon Code</div>
-                  <div className='font-mono text-[22px] font-bold text-white tracking-[3px] mb-2'>{form.coupon_code || '—'}</div>
-                  <div className='text-[14px] font-semibold text-white'>{form.name || 'New Coupon'}</div>
-                  <div className='mt-3 flex items-center gap-2'>
-                    <span className='px-2 py-0.5 rounded-full bg-white/20 text-white text-[11px] font-semibold'>{previewDiscount} OFF</span>
+            <div className='sticky top-6 flex flex-col gap-5'>
+              <div>
+                <div className='flex items-center gap-2 mb-3'>
+                  <div className='w-5 h-5 rounded-full bg-brand-100 flex items-center justify-center'>
+                    <svg width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='#195C4E' strokeWidth='2.5'><path d='M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z'/><line x1='7' y1='7' x2='7.01' y2='7'/></svg>
                   </div>
+                  <span className='text-[13px] font-semibold text-neutral-700'>Coupon Preview</span>
                 </div>
+                <CouponPreview
+                  bannerSrc={bannerPreview}
+                  title={form.name
+                    ? (form.discount_type === 'buy_x_get_y'
+                        ? `Buy & Get FREE — ${form.name}`
+                        : form.discount_type === 'freebies'
+                          ? `FREE — ${form.name}`
+                          : previewDiscount ? `Get ${previewDiscount} OFF ${form.name}` : form.name)
+                    : null}
+                  description={form.description}
+                  discountLabel={previewDiscount ? `${previewDiscount} OFF` : null}
+                  couponsLeft={form.number_of_coupons ? Number(form.number_of_coupons) : null}
+                  validRange={form.coupon_start && form.coupon_expiry ? `${form.coupon_start} – ${form.coupon_expiry}` : null}
+                  terms={form.additional_details}
+                />
               </div>
 
-              <div className='space-y-2 text-[12px]'>
-                {[
-                  { label: 'Type', value: form.discount_type ? form.discount_type.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : '—' },
-                  { label: 'Discount', value: previewDiscount },
-                  { label: 'Valid', value: form.coupon_start && form.coupon_expiry ? `${form.coupon_start} – ${form.coupon_expiry}` : '—' },
-                  { label: 'Coupons', value: form.number_of_coupons || 'Not set' },
-                  { label: 'Organization', value: selectedBizOrgName || 'All' },
-                  { label: 'Merchants', value: selectedMerchantIds.length > 0 ? `${selectedMerchantIds.length} selected` : 'All' },
-                  { label: 'Segments', value: selectedSegmentIds.length > 0 ? `${selectedSegmentIds.length} selected` : 'All' },
-                ].map((item) => (
-                  <div key={item.label} className='flex justify-between'>
-                    <span className='text-neutral-500'>{item.label}</span>
-                    <span className='font-semibold text-neutral-700'>{item.value}</span>
-                  </div>
-                ))}
+              <div className='bg-white border border-neutral-200 rounded-xl p-5 shadow-sm'>
+                <div className='flex items-center gap-2 mb-3'>
+                  <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='#195C4E' strokeWidth='2'><rect x='3' y='3' width='18' height='18' rx='2'/><circle cx='8.5' cy='8.5' r='1.5'/><polyline points='21 15 16 10 5 21'/></svg>
+                  <span className='text-[13px] font-semibold text-neutral-700'>Coupon Banner <span className='text-red-500'>*</span></span>
+                </div>
+                {bannerPreview
+                  ? (
+                    <div className='relative rounded-lg overflow-hidden border border-neutral-200'>
+                      <img src={bannerPreview} alt='Banner' className='w-[320px] h-[200px] rounded-md object-cover' />
+                      <button type='button' onClick={removeBanner} className='absolute top-2 right-2 w-6 h-6 rounded-full bg-black/50 text-white flex items-center justify-center hover:bg-black/70 border-none cursor-pointer'>
+                        <svg width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><line x1='18' y1='6' x2='6' y2='18'/><line x1='6' y1='6' x2='18' y2='18'/></svg>
+                      </button>
+                    </div>
+                    )
+                  : (
+                    <div onClick={() => bannerInputRef.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={handleBannerDrop} className='border-2 border-dashed border-neutral-300 rounded-lg min-h-[100px] flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-all duration-200 p-4 hover:border-brand-500 hover:bg-brand-50/30'>
+                      <input ref={bannerInputRef} type='file' accept='image/jpeg,image/png,image/jpg' className='hidden' onChange={handleBannerChange} />
+                      <svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#9ca3af' strokeWidth='1.5'>
+                        <polyline points='16 16 12 12 8 16' />
+                        <line x1='12' y1='12' x2='12' y2='21' />
+                        <path d='M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3' />
+                      </svg>
+                      <div className='text-[12px] text-neutral-500 text-center'>
+                        Drop image here or <span className='text-brand-600 font-semibold'>browse files</span>
+                      </div>
+                      <div className='text-[10px] text-neutral-400 text-center'>PNG, JPG — Max 5MB</div>
+                      <div className='text-[10px] text-neutral-400 text-center'>Required: 320 × 200px</div>
+                    </div>
+                    )}
+              </div>
+
+              <div className='bg-white border border-neutral-200 rounded-xl p-5 shadow-sm'>
+                <div className='flex items-center gap-2 mb-3'>
+                  <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='#195C4E' strokeWidth='2'><path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/><polyline points='14 2 14 8 20 8'/></svg>
+                  <span className='text-[13px] font-semibold text-neutral-700'>Coupon Summary</span>
+                </div>
+                <div className='space-y-2 text-[12px]'>
+                  {[
+                    { label: 'Discount', value: previewDiscount ? (form.discount_type === 'buy_x_get_y' ? 'Buy X Get Y' : form.discount_type === 'freebies' ? 'Freebie' : `${previewDiscount} OFF`) : '—', highlight: true },
+                    { label: 'Type', value: form.discount_type ? form.discount_type.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : '—' },
+                    { label: 'Validity', value: form.coupon_start && form.coupon_expiry ? `${Math.ceil((new Date(form.coupon_expiry) - new Date(form.coupon_start)) / 86400000)} days` : '—' },
+                    { label: 'Start Date', value: form.coupon_start || '—' },
+                    { label: 'End Date', value: form.coupon_expiry || '—' },
+                    { label: 'Target Stores', value: selectedStoreIds.length > 0 ? `${selectedStoreIds.length} selected` : 'All' },
+                    { label: 'Usage Limit', value: form.number_of_coupons || 'Unlimited' },
+                    { label: 'Limited Offer', value: isLto ? 'Yes' : 'No' },
+                    { label: 'Stackable', value: isStackable ? (stackablePromoCode || 'Yes') : 'No' },
+                  ].map((item) => (
+                    <div key={item.label} className='flex justify-between'>
+                      <span className='text-neutral-500'>{item.label}</span>
+                      <span className={item.highlight ? 'font-bold text-brand-600' : 'font-semibold text-neutral-700'}>{item.value}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
@@ -553,6 +1034,17 @@ export default function CreatePromotionPage () {
       </div>
 
       <Toast toast={toast} onDismiss={dismissToast} />
+      {cropSrc && (
+        <ImageCropper
+          src={cropSrc}
+          fileName={cropFileName}
+          aspect={320 / 200}
+          outputWidth={320}
+          outputHeight={200}
+          onCropDone={handleCropDone}
+          onCancel={handleCropCancel}
+        />
+      )}
     </AppLayout>
   )
 }

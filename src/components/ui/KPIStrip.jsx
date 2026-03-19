@@ -6,7 +6,7 @@ const colorMap = {
   brand: 'bg-brand-50 text-brand-600',
 }
 
-function KPICard({ label, value, icon, color = 'blue', suffix }) {
+function KPICard({ label, value, icon, color = 'blue', suffix, trend }) {
   return (
     <div className="bg-surface-base rounded-lg border border-neutral-200 p-4 flex items-center gap-3.5">
       <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${colorMap[color] || colorMap.blue}`}>
@@ -16,9 +16,28 @@ function KPICard({ label, value, icon, color = 'blue', suffix }) {
       </div>
       <div className="min-w-0">
         <div className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wide">{label}</div>
-        <div className="text-[20px] font-bold text-neutral-900 font-display leading-tight">
-          {value}
-          {suffix && <span className="text-[11px] text-neutral-400 font-body font-medium ml-1">{suffix}</span>}
+        <div className="flex items-baseline gap-1.5">
+          <div className="text-[20px] font-bold text-neutral-900 font-display leading-tight">
+            {value}
+            {suffix && <span className="text-[11px] text-neutral-400 font-body font-medium ml-1">{suffix}</span>}
+          </div>
+          {trend && (
+            <span className={`inline-flex items-center gap-0.5 text-[11px] font-semibold ${
+              trend.direction === 'up' ? 'text-green-600' : trend.direction === 'down' ? 'text-red-500' : 'text-neutral-400'
+            }`}>
+              {trend.direction === 'up' && (
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="18 15 12 9 6 15" />
+                </svg>
+              )}
+              {trend.direction === 'down' && (
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              )}
+              {trend.label}
+            </span>
+          )}
         </div>
       </div>
     </div>

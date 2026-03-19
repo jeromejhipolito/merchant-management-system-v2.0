@@ -6,7 +6,7 @@ import { useQueryState, parseAsString, parseAsInteger } from 'nuqs'
 import AppLayout from '@/components/layout/AppLayout'
 import PageHeader from '@/components/ui/PageHeader'
 import KPIStrip from '@/components/ui/KPIStrip'
-import FilterBar, { StatusTabs, FilterSelect } from '@/components/ui/FilterBar'
+import FilterBar, { FilterSelect } from '@/components/ui/FilterBar'
 import DataTable from '@/components/ui/DataTable'
 import StatusBadge from '@/components/ui/StatusBadge'
 import Pagination from '@/components/ui/Pagination'
@@ -41,10 +41,10 @@ const defaultKpis = [
     icon: <><polyline points="20 12 20 22 4 22 4 12" /><rect x="2" y="7" width="20" height="5" /><path d="M12 22V7" /><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" /><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" /></>
   },
   {
-    label: 'Total Savings',
+    label: 'Total Redeemed',
     value: '—',
     color: 'amber',
-    icon: <><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></>
+    icon: <><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></>
   }
 ]
 
@@ -77,8 +77,10 @@ function formatDate (dateStr) {
 
 export default function CouponsPage () {
   const router = useRouter()
-  const [activeTab, setActiveTab] = useQueryState('tab', parseAsString.withDefault('all'))
+  const [activeTab, setActiveTab] = useQueryState('tab', parseAsString.withDefault(''))
   const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1))
+  const [perPage, setPerPage] = useQueryState('per_page', parseAsInteger.withDefault(15))
+  const [sort, setSort] = useQueryState('sort', parseAsString.withDefault('-created_at'))
   const [search, setSearch] = useQueryState('q', parseAsString.withDefault(''))
   const [typeFilter, setTypeFilter] = useQueryState('type', parseAsString.withDefault(''))
   const [merchantFilter, setMerchantFilter] = useQueryState('merchant', parseAsString.withDefault(''))
@@ -93,14 +95,16 @@ export default function CouponsPage () {
   const { data: apiData, meta, isLoading, mutate: refreshList } = useList(ENDPOINTS.promotions.list, {
     params: {
       page,
+      per_page: perPage,
+      sort: sort || undefined,
       'filter[q]': search || undefined,
-      'filter[status]': activeTab !== 'all' ? activeTab : undefined,
+      'filter[status]': activeTab || undefined,
       'filter[discount_type]': typeFilter || undefined,
       'filter[merchant_id]': merchantFilter || undefined
     }
   })
 
-  const { data: allCoupons } = useList(ENDPOINTS.promotions.list, {
+  const { data: allCoupons, meta: globalMeta } = useList(ENDPOINTS.promotions.list, {
     params: { per_page: 500 }
   })
 
@@ -108,19 +112,35 @@ export default function CouponsPage () {
     params: { per_page: 500 }
   })
 
-  const kpis = meta?.statistics
+  const stats = globalMeta?.statistics
+  const redeemedToday = stats?.redeemed_today || 0
+  const redeemedYesterday = stats?.redeemed_yesterday || 0
+  const diff = redeemedToday - redeemedYesterday
+  const redeemedTrend = diff !== 0
+    ? {
+        direction: diff > 0 ? 'up' : 'down',
+        label: `${diff > 0 ? '+' : ''}${diff} vs yesterday`
+      }
+    : { direction: 'neutral', label: 'same as yesterday' }
+  const kpis = stats
     ? [
-        { ...defaultKpis[0], value: String(meta.statistics.total || meta.total || 0) },
-        { ...defaultKpis[1], value: String(meta.statistics.active || 0) },
-        { ...defaultKpis[2], value: String(meta.statistics.redeemed_today || 0) },
-        { ...defaultKpis[3], value: meta.statistics.total_savings || '—' }
+        { ...defaultKpis[0], value: String(stats.total || 0) },
+        { ...defaultKpis[1], value: String(stats.active || 0) },
+        { ...defaultKpis[2], value: String(redeemedToday), trend: redeemedTrend },
+        { ...defaultKpis[3], value: String(stats.total_redeemed || 0) }
       ]
     : defaultKpis
 
-  const statusTabs = [
-    { label: 'All', value: 'all' },
+  const statusOptions = [
+    { label: 'All Statuses', value: '' },
     { label: 'Active', value: 'running' },
     { label: 'Scheduled', value: 'scheduled' },
+    { label: 'Pending', value: 'pending' },
+    { label: 'Under Review', value: 'under_review' },
+    { label: 'Approved', value: 'approved' },
+    { label: 'Generating', value: 'generating_coupons' },
+    { label: 'Paused', value: 'paused' },
+    { label: 'Rejected', value: 'rejected' },
     { label: 'Expired', value: 'expired' },
     { label: 'Draft', value: 'draft' },
   ]
@@ -146,13 +166,16 @@ export default function CouponsPage () {
   const couponMerchants = useMemo(() => {
     const map = { ...merchantNameMap }
     ;(allCoupons || []).forEach((c) => {
-      const m = c.merchant
-      const mid = c.merchant_id || c['merchant_id ']
-      if (m && m.id) {
-        map[m.id] = m.name || m.business_name || map[m.id] || `Store ${m.id}`
-      } else if (mid && !map[mid]) {
-        map[mid] = `Store ${mid}`
-      }
+      const merchants = c.applicableMerchants || []
+      merchants.forEach((m) => {
+        if (m.id) {
+          map[m.id] = m.name || m.business_name || map[m.id] || `Store ${m.id}`
+        }
+      })
+      const ids = c.merchant_ids || []
+      ids.forEach((id) => {
+        if (!map[id]) map[id] = `Store ${id}`
+      })
     })
     return map
   }, [allCoupons, merchantNameMap])
@@ -166,8 +189,8 @@ export default function CouponsPage () {
       .map(([id, name]) => ({ label: name, value: String(id) }))
   ]
 
-  const handleTabChange = (tab) => {
-    setActiveTab(tab)
+  const handleStatusChange = (val) => {
+    setActiveTab(val || null)
     setPage(null)
   }
 
@@ -189,7 +212,7 @@ export default function CouponsPage () {
       setDeleteTarget(null)
       refreshList()
     } catch (err) {
-      showToast({ title: 'Error', description: err?.response?.data?.message || 'Failed to delete coupon', variant: 'error' })
+      showToast({ title: 'Error', description: err?.message || err?.response?.data?.message || 'Failed to delete coupon', variant: 'error' })
       setDeleteTarget(null)
     }
   }, [deleteTarget, deleteMutate, showToast, refreshList])
@@ -198,7 +221,7 @@ export default function CouponsPage () {
     try {
       const response = await api.get(ENDPOINTS.promotions.list, {
         params: {
-          'filter[status]': activeTab !== 'all' ? activeTab : undefined,
+          'filter[status]': activeTab || undefined,
           'filter[discount_type]': typeFilter || undefined,
           'filter[merchant_id]': merchantFilter || undefined,
           per_page: 1000
@@ -217,7 +240,7 @@ export default function CouponsPage () {
           attr.name,
           formatLabel(attr.discount_type),
           attr.discount_value,
-          attr.merchant?.name || merchantMap[attr.merchant_id || attr['merchant_id ']] || '',
+          (attr.applicableMerchants || []).map((m) => m.name).join('; ') || (attr.merchant_ids || []).map((id) => merchantMap[id] || `Store ${id}`).join('; ') || '',
           attr.status,
           attr.coupon_start,
           attr.coupon_expiry
@@ -235,34 +258,43 @@ export default function CouponsPage () {
     } catch {
       showToast({ title: 'Export failed', description: 'Could not export coupons', variant: 'error' })
     }
-  }, [activeTab, typeFilter, merchantFilter, showToast])
+  }, [activeTab, typeFilter, merchantFilter, merchantMap, showToast])
 
   const columns = [
     {
       header: 'Coupon',
       key: 'coupon_code',
-      render: (row) => (
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-lg bg-neutral-100 flex-shrink-0 flex items-center justify-center">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-neutral-500">
-              <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-              <line x1="7" y1="7" x2="7.01" y2="7" />
-            </svg>
+      sortKey: 'coupon_code',
+      render: (row) => {
+        const banner = row.meta?.media?.banner || row.banner_url || row.banner
+        return (
+          <div className="flex items-center gap-2.5">
+            {banner ? (
+              <img src={banner} alt="" className="w-[58px] h-[36px] rounded-lg object-cover flex-shrink-0" />
+            ) : (
+              <div className="w-[58px] h-[36px] rounded-lg bg-neutral-100 flex-shrink-0 flex items-center justify-center">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-neutral-500">
+                  <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+                  <line x1="7" y1="7" x2="7.01" y2="7" />
+                </svg>
+              </div>
+            )}
+            <div>
+              <div className="font-mono text-[13px] font-bold text-neutral-900 bg-neutral-100 px-1.5 py-0.5 rounded inline-block">{row.coupon_code || '—'}</div>
+              <div className="text-[12px] text-neutral-500 mt-0.5">{row.name || '—'}</div>
+            </div>
           </div>
-          <div>
-            <div className="font-mono text-[12px] font-bold text-neutral-900 bg-neutral-100 px-1.5 py-0.5 rounded inline-block">{row.coupon_code || '—'}</div>
-            <div className="text-[12px] text-neutral-500 mt-0.5">{row.name || '—'}</div>
-          </div>
-        </div>
-      )
+        )
+      }
     },
     {
       header: 'Type',
       key: 'discount_type',
+      sortKey: 'discount_type',
       render: (row) => {
         const t = row.discount_type || row.deal_type || '—'
         return (
-          <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold ${typeColors[t] || 'bg-neutral-100 text-neutral-600'}`}>
+          <span className={`inline-flex items-center px-2 py-0.5 rounded text-[12px] font-semibold ${typeColors[t] || 'bg-neutral-100 text-neutral-600'}`}>
             {formatLabel(t)}
           </span>
         )
@@ -293,8 +325,20 @@ export default function CouponsPage () {
       header: 'Store',
       key: 'merchant',
       render: (row) => {
-        const mid = row.merchant_id || row['merchant_id ']
-        return <span className="text-[12.5px] text-neutral-700">{row.merchant?.name || merchantMap[mid] || '—'}</span>
+        const merchants = row.applicableMerchants || []
+        const ids = row.merchant_ids || []
+        const names = merchants.length > 0
+          ? merchants.map((m) => m.name || merchantMap[m.id] || `Store ${m.id}`)
+          : ids.length > 0
+            ? ids.map((id) => merchantMap[id] || `Store ${id}`)
+            : []
+        if (names.length === 0) return <span className="text-[12.5px] text-neutral-700">—</span>
+        if (names.length === 1) return <span className="text-[12.5px] text-neutral-700">{names[0]}</span>
+        return (
+          <span className="text-[12.5px] text-neutral-700" title={names.join(', ')}>
+            {names[0]} <span className="text-neutral-400">+{names.length - 1}</span>
+          </span>
+        )
       }
     },
     {
@@ -322,6 +366,7 @@ export default function CouponsPage () {
     {
       header: 'Valid Period',
       key: 'coupon_start',
+      sortKey: 'coupon_start',
       render: (row) => {
         const start = formatDate(row.coupon_start)
         const end = row.coupon_expiry ? formatDate(row.coupon_expiry) : null
@@ -329,7 +374,7 @@ export default function CouponsPage () {
         const isExpired = statusVal === 'expired'
         return (
           <div>
-            <div className="text-[11.5px] font-medium text-neutral-700">
+            <div className="text-[12px] font-medium text-neutral-700">
               {end ? `${start} – ${end}` : start}
             </div>
             {isExpired && <div className="text-[12px] text-error">Expired</div>}
@@ -360,6 +405,7 @@ export default function CouponsPage () {
     {
       header: 'Status',
       key: 'status',
+      sortKey: 'status',
       render: (row) => <StatusBadge status={row.status} />
     },
     {
@@ -395,6 +441,7 @@ export default function CouponsPage () {
 
       <FilterBar
         searchPlaceholder="Search by code or title..."
+        value={search}
         onSearch={(v) => { setSearch(v || null); setPage(null) }}
         actions={
           <Button variant="ghost" icon={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></>} onClick={handleExport}>
@@ -402,26 +449,55 @@ export default function CouponsPage () {
           </Button>
         }
       >
-        <StatusTabs tabs={statusTabs} active={activeTab} onChange={handleTabChange} />
-        <div className="w-px h-6 bg-neutral-200" />
-        <FilterSelect options={typeOptions} defaultValue="" onChange={handleTypeChange} label="Filter by type" />
-        <FilterSelect options={merchantOptions} defaultValue="" onChange={handleMerchantChange} label="Filter by store" />
+        <FilterSelect options={statusOptions} value={activeTab || ''} onChange={handleStatusChange} label="Filter by status" />
+        <FilterSelect options={typeOptions} value={typeFilter || ''} onChange={handleTypeChange} label="Filter by type" />
+        <FilterSelect options={merchantOptions} value={merchantFilter || ''} onChange={handleMerchantChange} label="Filter by store" />
       </FilterBar>
 
       <DataTable
         columns={columns}
         rows={apiData}
         loading={isLoading}
+        sort={sort}
+        onSort={(s) => { setSort(s || null); setPage(null) }}
         onRowClick={(row) => router.push(`/coupons/${row.id}`)}
+        emptyState={
+          <div className="px-4 py-16 text-center">
+            <div className="w-12 h-12 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-3">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-neutral-400">
+                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+                <line x1="7" y1="7" x2="7.01" y2="7" />
+              </svg>
+            </div>
+            <div className="text-[14px] font-semibold text-neutral-700 mb-1">No coupons found</div>
+            <div className="text-[13px] text-neutral-400">{search || activeTab || typeFilter || merchantFilter ? 'Try adjusting your filters or search terms.' : 'Get started by creating your first coupon.'}</div>
+          </div>
+        }
       />
 
-      <Pagination
-        page={meta?.current_page || page}
-        totalPages={meta?.last_page || 1}
-        total={meta?.total || 0}
-        perPage={meta?.per_page || 8}
-        onPageChange={setPage}
-      />
+      <div className='flex items-center justify-between'>
+        <Pagination
+          page={meta?.current_page || page}
+          totalPages={meta?.last_page || 1}
+          total={meta?.total || 0}
+          perPage={meta?.per_page || perPage}
+          onPageChange={setPage}
+        />
+        <div className='flex items-center gap-2 pr-5'>
+          <span className='text-[11px] text-neutral-400'>Per page</span>
+          <select
+            value={perPage}
+            onChange={(e) => { setPerPage(Number(e.target.value)); setPage(null) }}
+            className='h-8 px-2 text-[12px] bg-surface-base border border-neutral-200 rounded-md text-neutral-600 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-500/20'
+          >
+            <option value={10}>10</option>
+            <option value={15}>15</option>
+            <option value={20}>20</option>
+            <option value={30}>30</option>
+            <option value={50}>50</option>
+          </select>
+        </div>
+      </div>
 
       <Modal
         open={!!deleteTarget}

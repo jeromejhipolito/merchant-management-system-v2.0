@@ -497,7 +497,6 @@ export default function CreateCouponPage () {
               icon={<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><circle cx='12' cy='12' r='10'/><path d='M12 6v6l4 2'/></svg>}
               title='Settings'
             >
-              <ToggleRow label='VAT Inclusive' subtitle='Include VAT in the discount calculation' enabled={form.isVatInclusive} onToggle={() => updateField('isVatInclusive', !form.isVatInclusive)} />
               <ToggleRow label='Stackable' subtitle='Allow stacking with other promotions' enabled={form.isStackability} onToggle={() => updateField('isStackability', !form.isStackability)} />
               <ToggleRow label='Limited Time Offer' subtitle='Mark as a limited time promotion' enabled={form.isLto} onToggle={() => updateField('isLto', !form.isLto)} />
             </FormCard>
