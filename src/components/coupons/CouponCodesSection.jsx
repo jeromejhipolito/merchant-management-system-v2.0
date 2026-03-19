@@ -39,6 +39,7 @@ export default function CouponCodesSection ({ promotionId, showToast }) {
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [page, setPage] = useState(1)
+  const [codeSort, setCodeSort] = useState('-updated_at')
   const [localSearch, setLocalSearch] = useState('')
   const timerRef = useRef(null)
 
@@ -59,9 +60,10 @@ export default function CouponCodesSection ({ promotionId, showToast }) {
   const { data: codes, meta, isLoading } = useList(ENDPOINTS.promotions.coupons(promotionId), {
     params: {
       page,
+      per_page: 10,
       'filter[reference_number]': search || undefined,
       'filter[status]': statusFilter || undefined,
-      sort: '-updated_at'
+      sort: codeSort || '-updated_at'
     }
   })
 
@@ -125,6 +127,7 @@ export default function CouponCodesSection ({ promotionId, showToast }) {
     {
       header: 'Reference Number',
       key: 'reference_number',
+      sortKey: 'reference_number',
       render: (row) => (
         <span className='font-mono text-[13px] font-semibold text-neutral-900 bg-neutral-100 px-2 py-0.5 rounded'>
           {row.reference_number || '—'}
@@ -134,6 +137,7 @@ export default function CouponCodesSection ({ promotionId, showToast }) {
     {
       header: 'Status',
       key: 'status',
+      sortKey: 'status',
       render: (row) => <StatusBadge status={row.status} />
     },
     {
@@ -148,6 +152,7 @@ export default function CouponCodesSection ({ promotionId, showToast }) {
     {
       header: 'Claimed Date',
       key: 'claimed_date',
+      sortKey: 'claimed_date',
       render: (row) => (
         <span className='text-[13px] text-neutral-600'>{formatDateTime(row.claimed_date)}</span>
       )
@@ -232,6 +237,8 @@ export default function CouponCodesSection ({ promotionId, showToast }) {
               columns={columns}
               rows={codes}
               loading={isLoading}
+              sort={codeSort}
+              onSort={(s) => { setCodeSort(s || '-updated_at'); setPage(1) }}
               onRowClick={(row) => router.push(`/coupons/${promotionId}/codes/${row.reference_number}`)}
               emptyState={
                 <div className='px-4 py-12 text-center'>
