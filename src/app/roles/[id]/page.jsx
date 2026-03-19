@@ -30,7 +30,7 @@ function DenyIcon () {
 export default function RoleDetailPage () {
   const { id } = useParams()
   const router = useRouter()
-  const { data: role, isLoading } = useDetail(ENDPOINTS.roles.detail, id)
+  const { data: role, isLoading, error } = useDetail(ENDPOINTS.roles.detail, id)
   const { mutate: deleteRole } = useMutation('delete')
 
   const [permissionGroups, setPermissionGroups] = useState([])
@@ -114,6 +114,26 @@ export default function RoleDetailPage () {
     }
   }
 
+  if (!isLoading && (error || !role)) {
+    return (
+      <AppLayout breadcrumbs={['Admin', 'Users & Roles', 'Role Detail']}>
+        <div className='pb-4'>
+          <button
+            onClick={() => router.push('/roles')}
+            className='inline-flex items-center gap-1.5 text-brand-600 text-[13px] font-semibold bg-transparent border-none cursor-pointer mb-5 transition-opacity hover:opacity-75 p-0'
+          >
+            <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><polyline points='15 18 9 12 15 6' /></svg>
+            Back to Roles
+          </button>
+          <div className='bg-surface-base border border-neutral-200 rounded-xl p-8 text-center'>
+            <div className='text-[14px] font-semibold text-red-600 mb-1'>{error?.status === 403 ? 'Access Denied' : 'Role not found'}</div>
+            <div className='text-[13px] text-neutral-500'>{error?.message || 'The role you are looking for does not exist or has been removed.'}</div>
+          </div>
+        </div>
+      </AppLayout>
+    )
+  }
+
   return (
     <AppLayout breadcrumbs={['Admin', 'Users & Roles', 'Role Detail']}>
       <div className='pb-4'>
@@ -193,7 +213,7 @@ export default function RoleDetailPage () {
               <span className='font-display text-[14px] font-semibold text-neutral-900'>Assigned Users ({role?.users_count ?? 0})</span>
               {(role?.users_count ?? 0) > 0 && (
                 <button
-                  onClick={() => router.push('/users')}
+                  onClick={() => router.push(`/users?role=${encodeURIComponent(role?.name || '')}`)}
                   className='text-[12px] font-semibold text-brand-600 hover:text-brand-700 bg-transparent border-none cursor-pointer p-0'
                 >
                   Manage
@@ -228,7 +248,7 @@ export default function RoleDetailPage () {
                     })}
                     {(assignedUsers.length > 5 || (role?.users_count ?? 0) > 5) && (
                       <button
-                        onClick={() => router.push('/users')}
+                        onClick={() => router.push(`/users?role=${encodeURIComponent(role?.name || '')}`)}
                         className='w-full text-center py-3 text-[12px] font-semibold text-brand-600 hover:text-brand-700 bg-transparent border-none cursor-pointer'
                       >
                         View all {role?.users_count ?? assignedUsers.length} users &rarr;

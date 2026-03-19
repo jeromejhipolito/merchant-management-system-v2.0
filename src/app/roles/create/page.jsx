@@ -54,6 +54,17 @@ function CreateRolePage () {
   const [permissionGroups, setPermissionGroups] = useState([])
   const [permissionsLoading, setPermissionsLoading] = useState(true)
   const [errors, setErrors] = useState({})
+  const [isDirty, setIsDirty] = useState(false)
+
+  useEffect(() => {
+    if (!isDirty) return
+    const handler = (e) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', handler)
+    return () => window.removeEventListener('beforeunload', handler)
+  }, [isDirty])
 
   useEffect(() => {
     let cancelled = false
@@ -110,6 +121,7 @@ function CreateRolePage () {
       }
       return next
     })
+    setIsDirty(true)
   }, [])
 
   const toggleGroupAll = useCallback((group) => {
@@ -213,12 +225,13 @@ function CreateRolePage () {
           title='Role Information'
         >
           <FormRow cols={3}>
-            <FormField label='Role Name' required helper='Short, descriptive name for this role.'>
+            <FormField label='Role Name' required helper='Letters, numbers, and spaces only. Special characters will be removed.'>
               <TextInput
                 name='name'
                 placeholder='e.g., Moderator'
                 value={roleName}
-                onChange={(e) => setRoleName(e.target.value)}
+                onChange={(e) => { setRoleName(e.target.value); setIsDirty(true) }}
+                autoFocus
               />
               {errors.name && <p className='text-red-500 text-[12px] mt-1'>{Array.isArray(errors.name) ? errors.name[0] : errors.name}</p>}
             </FormField>
@@ -228,7 +241,7 @@ function CreateRolePage () {
                   name='description'
                   placeholder='Describe what this role can do...'
                   value={roleDescription}
-                  onChange={(e) => setRoleDescription(e.target.value)}
+                  onChange={(e) => { setRoleDescription(e.target.value); setIsDirty(true) }}
                 />
               </FormField>
             </div>

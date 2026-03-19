@@ -23,3 +23,29 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+@media print {
+  nav, [role="complementary"], [role="banner"], [role="alert"],
+  button, .cursor-pointer {
+    display: none !important;
+  }
+
+  main {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+
+  table {
+    border-collapse: collapse !important;
+  }
+
+  table th, table td {
+    border: 1px solid #ccc !important;
+    padding: 4px 8px !important;
+  }
+
+  * {
+    box-shadow: none !important;
+  }
+}

@@ -49,12 +49,25 @@ function CreateUserPage () {
   const [phoneNumber, setPhoneNumber] = useState('')
   const [selectedRoleIds, setSelectedRoleIds] = useState(new Set())
   const [errors, setErrors] = useState({})
+  const [isDirty, setIsDirty] = useState(false)
+  const [lastUpdatedAt, setLastUpdatedAt] = useState(null)
+
+  useEffect(() => {
+    if (!isDirty) return
+    const handler = (e) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', handler)
+    return () => window.removeEventListener('beforeunload', handler)
+  }, [isDirty])
 
   useEffect(() => {
     if (isEditMode && editUserData) {
       setName(editUserData.name || '')
       setEmail(editUserData.email || '')
       setPhoneNumber(editUserData.phone_number || editUserData.phone || '')
+      setLastUpdatedAt(editUserData.updated_at || null)
 
       const userRoles = editUserData.roles || []
       const roleIds = new Set(userRoles.map((r) => String(r.id)))
@@ -73,6 +86,7 @@ function CreateUserPage () {
       }
       return next
     })
+    setIsDirty(true)
   }, [])
 
   const handleSubmit = useCallback(async () => {
@@ -95,7 +109,8 @@ function CreateUserPage () {
         const payload = {
           name: name.trim(),
           role_ids: roleIds,
-          ...(phoneNumber.trim() ? { phone_number: phoneNumber.trim() } : {})
+          ...(phoneNumber.trim() ? { phone_number: phoneNumber.trim() } : {}),
+          ...(lastUpdatedAt ? { updated_at: lastUpdatedAt } : {})
         }
         await updateUser(ENDPOINTS.users.detail(editId), payload)
         showToast({ title: 'User updated', description: `${name.trim()} has been updated successfully.` })
@@ -162,7 +177,8 @@ function CreateUserPage () {
                 name='name'
                 placeholder='e.g., John Doe'
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => { setName(e.target.value); setIsDirty(true) }}
+                autoFocus
               />
               {errors.name && <p className='text-red-500 text-[12px] mt-1'>{Array.isArray(errors.name) ? errors.name[0] : errors.name}</p>}
             </FormField>
@@ -172,7 +188,7 @@ function CreateUserPage () {
                 type='email'
                 placeholder='e.g., user@company.com'
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => { setEmail(e.target.value); setIsDirty(true) }}
                 disabled={isEditMode}
                 className={isEditMode ? 'opacity-60 cursor-not-allowed' : ''}
               />
@@ -186,7 +202,7 @@ function CreateUserPage () {
                 name='phone_number'
                 placeholder='e.g., +63 912 345 6789'
                 value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
+                onChange={(e) => { setPhoneNumber(e.target.value); setIsDirty(true) }}
               />
             </FormField>
           </FormRow>
