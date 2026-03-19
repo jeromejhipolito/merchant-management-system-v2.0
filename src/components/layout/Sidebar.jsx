@@ -173,7 +173,7 @@ export default function Sidebar ({ mobileOpen = false, onClose }) {
         )}
         {filteredSections.map((section) => (
           <div key={section.label} className='py-2'>
-            <div className='px-5 pb-1.5 text-[11px] font-semibold tracking-[0.08em] uppercase text-white/60'>
+            <div className='px-5 pb-1.5 text-[12px] font-semibold tracking-[0.08em] uppercase text-white/60'>
               {section.label}
             </div>
             {section.items.map((item) => {
