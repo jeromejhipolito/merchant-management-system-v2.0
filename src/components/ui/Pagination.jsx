@@ -1,7 +1,7 @@
 'use client'
 
 export default function Pagination({ page = 1, totalPages = 1, total = 0, perPage = 10, onPageChange }) {
-  const start = (page - 1) * perPage + 1
+  const start = total === 0 ? 0 : (page - 1) * perPage + 1
   const end = Math.min(page * perPage, total)
 
   const pages = []

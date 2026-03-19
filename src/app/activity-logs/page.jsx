@@ -53,7 +53,7 @@ export default function ActivityLogsPage () {
   const [modelType, setModelType] = useQueryState('model', parseAsString.withDefault(''))
   const [event, setEvent] = useQueryState('event', parseAsString.withDefault(''))
 
-  const { data: apiData, meta, isLoading } = useList(ENDPOINTS.activityLogs.list, {
+  const { data: apiData, meta, isLoading, error } = useList(ENDPOINTS.activityLogs.list, {
     params: {
       page,
       'filter[subject_type]': modelType || undefined,
@@ -170,6 +170,7 @@ export default function ActivityLogsPage () {
           <select
             value={modelType}
             onChange={(e) => { setModelType(e.target.value || null); setPage(null) }}
+            aria-label='Filter by model type'
             className='h-[34px] bg-neutral-50 border border-neutral-200 rounded-md px-3 text-[12px] font-medium text-neutral-600 outline-none cursor-pointer font-body focus:border-action'
           >
             {MODEL_TYPE_OPTIONS.map((opt) => (
@@ -179,6 +180,7 @@ export default function ActivityLogsPage () {
           <select
             value={event}
             onChange={(e) => { setEvent(e.target.value || null); setPage(null) }}
+            aria-label='Filter by event type'
             className='h-[34px] bg-neutral-50 border border-neutral-200 rounded-md px-3 text-[12px] font-medium text-neutral-600 outline-none cursor-pointer font-body focus:border-action'
           >
             {EVENT_OPTIONS.map((opt) => (
@@ -194,6 +196,11 @@ export default function ActivityLogsPage () {
               {meta?.total != null ? `Showing ${filteredRows.length} of ${meta.total} logs` : `${filteredRows.length} logs`}
             </span>
           </div>
+          {error && !isLoading && (
+            <div className='px-5 py-3 bg-error/5 border-b border-error/10'>
+              <p className='text-[13px] text-error font-medium'>Unable to load activity logs. Please try again later.</p>
+            </div>
+          )}
           <DataTable
             columns={columns}
             rows={filteredRows}
@@ -204,7 +211,7 @@ export default function ActivityLogsPage () {
             totalPages={meta?.last_page || 1}
             total={meta?.total || 0}
             perPage={meta?.per_page || 15}
-            onChange={setPage}
+            onPageChange={setPage}
           />
         </div>
       </div>

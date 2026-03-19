@@ -1,12 +1,12 @@
 import { useRef } from 'react'
 
-export default function DataTable({ columns, rows: rawRows, onRowClick, emptyState, loading }) {
+export default function DataTable({ columns, rows: rawRows, onRowClick, emptyState, loading, sort, onSort }) {
   const rows = Array.isArray(rawRows) ? rawRows : []
   const hasLoaded = useRef(false)
   if (!loading) hasLoaded.current = true
 
-  const showSkeleton = loading && rows.length === 0 && !hasLoaded.current
-  const showEmpty = !loading && rows.length === 0 && hasLoaded.current
+  const showSkeleton = loading && rows.length === 0
+  const showEmpty = !loading && rows.length === 0
 
   return (
     <div className="bg-surface-base rounded-lg border border-neutral-200 overflow-hidden">
@@ -14,26 +14,51 @@ export default function DataTable({ columns, rows: rawRows, onRowClick, emptySta
         <table className="w-full border-collapse">
           <thead>
             <tr className="border-b border-neutral-200">
-              {columns.map((col, i) => (
-                <th
-                  key={i}
-                  className="text-left text-[11px] font-semibold text-neutral-400 uppercase tracking-wider px-4 py-3 bg-neutral-50/60 whitespace-nowrap"
-                  style={col.width ? { width: col.width } : undefined}
-                >
-                  {col.header}
-                </th>
-              ))}
+              {columns.map((col, i) => {
+                const isSortable = col.sortKey && onSort
+                const isActive = sort === col.sortKey || sort === `-${col.sortKey}`
+                const isDesc = sort === `-${col.sortKey}`
+                return (
+                  <th
+                    key={i}
+                    className={`text-left text-[11px] font-semibold text-neutral-400 uppercase tracking-wider px-4 py-3 bg-neutral-50/60 whitespace-nowrap ${isSortable ? 'cursor-pointer select-none hover:text-neutral-600 transition-colors' : ''}`}
+                    style={col.width ? { width: col.width } : undefined}
+                    onClick={isSortable ? () => {
+                      if (!isActive) onSort(col.sortKey)
+                      else if (!isDesc) onSort(`-${col.sortKey}`)
+                      else onSort('')
+                    } : undefined}
+                  >
+                    <span className='inline-flex items-center gap-1'>
+                      {col.header}
+                      {isSortable && (
+                        <span className={`inline-flex flex-col ${isActive ? 'text-action' : 'text-neutral-300'}`}>
+                          <svg width='8' height='8' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='3' className={isActive && !isDesc ? 'text-action' : ''}>
+                            <polyline points='6 15 12 9 18 15' />
+                          </svg>
+                          <svg width='8' height='8' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='3' className={isActive && isDesc ? 'text-action' : ''} style={{ marginTop: -2 }}>
+                            <polyline points='6 9 12 15 18 9' />
+                          </svg>
+                        </span>
+                      )}
+                    </span>
+                  </th>
+                )
+              })}
             </tr>
           </thead>
           <tbody>
             {showSkeleton && (
               Array.from({ length: 5 }).map((_, ri) => (
                 <tr key={`skeleton-${ri}`} className="border-b border-neutral-100 last:border-b-0">
-                  {columns.map((col, ci) => (
-                    <td key={ci} className="px-4 py-3">
-                      <div className="h-4 bg-neutral-200 rounded animate-pulse" style={{ width: `${60 + Math.random() * 40}%` }} />
-                    </td>
-                  ))}
+                  {columns.map((col, ci) => {
+                    const widths = [75, 60, 85, 70, 90]
+                    return (
+                      <td key={ci} className="px-4 py-3">
+                        <div className="h-4 bg-neutral-200 rounded animate-pulse" style={{ width: `${widths[(ri + ci) % widths.length]}%` }} />
+                      </td>
+                    )
+                  })}
                 </tr>
               ))
             )}
