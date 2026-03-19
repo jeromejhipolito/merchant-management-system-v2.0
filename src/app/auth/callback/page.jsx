@@ -22,9 +22,18 @@ function CallbackHandler () {
       return
     }
 
+    const ALLOWED_ROLES = ['super admin', 'customer support']
+
     async function exchange () {
       const success = await exchangeCode(code, state)
       if (success) {
+        const { getUserRole, logout } = useAuthStore.getState()
+        const role = getUserRole()
+        if (role && !ALLOWED_ROLES.includes(role)) {
+          await logout()
+          router.replace('/login?error=unauthorized_role')
+          return
+        }
         const redirectTo = sessionStorage.getItem('mms_redirect_after_login') || '/merchants'
         sessionStorage.removeItem('mms_redirect_after_login')
         router.replace(redirectTo)

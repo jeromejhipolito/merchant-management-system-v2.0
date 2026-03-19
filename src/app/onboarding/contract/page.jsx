@@ -74,7 +74,7 @@ export default function OnboardingContractPage () {
   async function handleSubmit () {
     if (!agreed) return
     await submitStep({ agreed: true, agreedAt: new Date().toISOString() })
-    if (!submitError) router.push('/merchant-dashboard')
+    if (!submitError) router.push('/dashboard')
   }
 
   return (

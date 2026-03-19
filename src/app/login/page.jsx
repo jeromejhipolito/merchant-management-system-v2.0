@@ -37,7 +37,7 @@ function LoginContent () {
 
           {(error || authError) && (
             <div className='mb-4 p-3 rounded-md bg-red-50 border border-red-200 text-sm text-red-700 flex items-center justify-between'>
-              <span>{error || (authError === 'auth_failed' ? 'Authentication failed. Please try again.' : authError)}</span>
+              <span>{error || (authError === 'auth_failed' ? 'Authentication failed. Please try again.' : authError === 'unauthorized_role' ? 'Access denied. This portal is for administrators only.' : authError)}</span>
               {error && (
                 <button onClick={clearError} aria-label='Dismiss error' className='text-red-400 hover:text-red-600 bg-transparent border-0 cursor-pointer text-lg leading-none'>&times;</button>
               )}

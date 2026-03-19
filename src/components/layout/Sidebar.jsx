@@ -6,6 +6,8 @@ import Link from 'next/link'
 import useAuthStore from '@/stores/authStore'
 import BTicketLogo from '@/components/ui/BTicketLogo'
 
+const ADMIN_ROLES = ['super admin', 'customer support']
+
 const NAV_SECTIONS = [
   {
     label: 'Overview',
@@ -16,9 +18,9 @@ const NAV_SECTIONS = [
   {
     label: 'Operations',
     items: [
-      { name: 'Merchants', icon: 'home', href: '/merchants', permission: 'merchant.viewAny' },
+      { name: 'Merchants', icon: 'home', href: '/merchants', permission: 'merchant.viewAny', roles: ADMIN_ROLES },
       { name: 'Ads', icon: 'star', href: '/ads', permission: 'ads.viewAny' },
-      { name: 'Campaigns', icon: 'send', href: '/campaigns', permission: 'campaign.viewAny' },
+      { name: 'Campaigns', icon: 'send', href: '/campaigns', permission: 'campaign.viewAny', roles: ADMIN_ROLES },
     ],
   },
   {
@@ -31,16 +33,22 @@ const NAV_SECTIONS = [
   {
     label: 'Configuration',
     items: [
-      { name: 'Business Orgs', icon: 'briefcase', href: '/business', permission: 'businessOrganization.viewAny' },
-      { name: 'Line of Business', icon: 'layers', href: '/lob', permission: 'lineOfBusiness.viewAny' },
+      { name: 'Business Orgs', icon: 'briefcase', href: '/business', permission: 'businessOrganization.viewAny', roles: ADMIN_ROLES },
+      { name: 'Line of Business', icon: 'layers', href: '/lob', permission: 'lineOfBusiness.viewAny', roles: ADMIN_ROLES },
     ],
   },
   {
     label: 'Admin',
     items: [
-      { name: 'Users', icon: 'users', href: '/users', permission: 'user.viewAny' },
-      { name: 'Roles', icon: 'settings', href: '/roles', permission: 'role.viewAny' },
-      { name: 'Activity Logs', icon: 'activity', href: '/activity-logs', permission: 'user.viewAny' },
+      { name: 'Users', icon: 'users', href: '/users', permission: 'user.viewAny', roles: ADMIN_ROLES },
+      { name: 'Roles', icon: 'settings', href: '/roles', permission: 'role.viewAny', roles: ['super admin'] },
+      { name: 'Activity Logs', icon: 'activity', href: '/activity-logs', permission: 'user.viewAny', roles: ADMIN_ROLES },
+    ],
+  },
+  {
+    label: 'Account',
+    items: [
+      { name: 'Profile', icon: 'user', href: '/profile' },
     ],
   },
 ]
@@ -59,6 +67,7 @@ const ICONS = {
   layers: <><polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" /></>,
   filter: <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />,
   settings: <><circle cx="12" cy="12" r="3" /><path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M12 2v2M12 20v2M20 12h2M2 12h2M19.07 19.07l-1.41-1.41M4.93 19.07l1.41-1.41" /></>,
+  user: <><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></>,
 }
 
 function NavIcon ({ name }) {
@@ -97,7 +106,7 @@ function getRoleName (user) {
 export default function Sidebar ({ mobileOpen = false, onClose }) {
   const pathname = usePathname()
   const router = useRouter()
-  const { user, permissions, isLoading, hydrate, logout } = useAuthStore()
+  const { user, permissions, isLoading, hydrate, logout, getUserRole } = useAuthStore()
   const [searchQuery, setSearchQuery] = useState('')
 
   useEffect(() => {
@@ -114,11 +123,14 @@ export default function Sidebar ({ mobileOpen = false, onClose }) {
   }
 
   const query = searchQuery.toLowerCase().trim()
+  const userRole = getUserRole()
 
   const filteredSections = NAV_SECTIONS.map((section) => {
-    const permittedItems = section.items.filter(
-      (item) => !item.permission || permissions.includes(item.permission)
-    )
+    const permittedItems = section.items.filter((item) => {
+      const hasPermission = !item.permission || permissions.includes(item.permission)
+      const hasRole = !item.roles || item.roles.includes(userRole)
+      return hasPermission && hasRole
+    })
     const matchingItems = query
       ? permittedItems.filter((item) => item.name.toLowerCase().includes(query))
       : permittedItems

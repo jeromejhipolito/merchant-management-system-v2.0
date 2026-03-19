@@ -79,6 +79,22 @@ const useAuthStore = create((set, get) => ({
     return get().permissions.includes(permission)
   },
 
+  getUserRole: () => {
+    const user = get().user
+    const data = user?.data || user
+    return data?.roles?.[0]?.name || ''
+  },
+
+  isMerchant: () => {
+    const role = get().getUserRole()
+    return role === 'merchant' || role === 'merchant admin'
+  },
+
+  isAdmin: () => {
+    const role = get().getUserRole()
+    return role === 'super admin' || role === 'customer support'
+  },
+
   hydrate: () => {
     if (get().isHydrated || get().isLoading) return
     set({ isLoading: true })
