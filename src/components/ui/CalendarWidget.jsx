@@ -29,23 +29,25 @@ function MonthView ({ currentDate, events, onDateSelect }) {
   for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7))
 
   return (
-    <div>
-      <div className='grid grid-cols-7 mb-1'>
+    <div role='grid'>
+      <div className='grid grid-cols-7 mb-1' role='row'>
         {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
-          <div key={d} className='text-center text-[10px] font-semibold text-neutral-400 py-1'>{d}</div>
+          <div key={d} role='columnheader' className='text-center text-[10px] font-semibold text-neutral-400 py-1'>{d}</div>
         ))}
       </div>
       {weeks.map((week, wi) => (
-        <div key={wi} className='grid grid-cols-7'>
+        <div key={wi} className='grid grid-cols-7' role='row'>
           {week.map((day, di) => {
             const dayEvents = events.filter(e => isSameDay(new Date(e.date), day))
             const inMonth = isSameMonth(day, currentDate)
             const today = isToday(day)
             return (
+              <div key={di} role='gridcell'>
               <button
-                key={di}
                 onClick={() => onDateSelect?.(day)}
-                className={`h-9 flex flex-col items-center justify-start pt-1 gap-0.5 rounded-lg transition-colors text-[12px] font-semibold ${
+                aria-current={today ? 'date' : undefined}
+                aria-label={format(day, 'MMMM d, yyyy')}
+                className={`w-full min-h-[44px] h-11 flex flex-col items-center justify-start pt-1 gap-0.5 rounded-lg transition-colors text-[12px] font-semibold ${
                   today
                     ? 'bg-brand-600 text-white'
                     : inMonth
@@ -66,6 +68,7 @@ function MonthView ({ currentDate, events, onDateSelect }) {
                   </div>
                 )}
               </button>
+              </div>
             )
           })}
         </div>
@@ -88,7 +91,7 @@ function WeekView ({ currentDate, events, onDateSelect }) {
             <div className='text-[10px] font-semibold text-neutral-400'>{format(day, 'EEE')}</div>
             <button
               onClick={() => onDateSelect?.(day)}
-              className={`w-9 h-9 rounded-full text-[13px] font-bold transition-colors ${
+              className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-full text-[13px] font-bold transition-colors ${
                 today ? 'bg-brand-600 text-white' : 'text-neutral-700 hover:bg-neutral-100'
               }`}
             >
@@ -187,21 +190,21 @@ export default function CalendarWidget ({
   }
 
   return (
-    <div className='bg-surface-base rounded-xl border border-neutral-200 p-4'>
-      <div className='flex items-center justify-between mb-4'>
+    <div className='bg-surface-base rounded-xl border border-neutral-200 p-4 max-w-full overflow-hidden'>
+      <div className='flex flex-wrap items-center justify-between gap-2 mb-4'>
         <div className='flex items-center gap-2'>
           <button
             onClick={goBack}
-            className='w-7 h-7 rounded-lg bg-neutral-100 hover:bg-neutral-200 flex items-center justify-center transition-colors'
+            className='min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg bg-neutral-100 hover:bg-neutral-200 flex items-center justify-center transition-colors'
           >
             <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'>
               <polyline points='15 18 9 12 15 6' />
             </svg>
           </button>
-          <span className='text-[13px] font-bold text-neutral-900 min-w-[130px] text-center'>{getTitle()}</span>
+          <span className='text-[13px] font-bold text-neutral-900 min-w-[100px] text-center'>{getTitle()}</span>
           <button
             onClick={goForward}
-            className='w-7 h-7 rounded-lg bg-neutral-100 hover:bg-neutral-200 flex items-center justify-center transition-colors'
+            className='min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg bg-neutral-100 hover:bg-neutral-200 flex items-center justify-center transition-colors'
           >
             <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'>
               <polyline points='9 18 15 12 9 6' />
@@ -213,7 +216,7 @@ export default function CalendarWidget ({
             <button
               key={v}
               onClick={() => handleViewChange(v)}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold capitalize transition-colors ${
+              className={`min-h-[44px] px-3 py-2 rounded-md text-[11px] font-semibold capitalize transition-colors ${
                 view === v ? 'bg-brand-600 text-white' : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200'
               }`}
             >

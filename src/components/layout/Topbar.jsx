@@ -1,8 +1,10 @@
 'use client'
 
+import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
 import { ENDPOINTS } from '@/lib/endpoints'
+import api from '@/lib/api'
 
 const BREADCRUMB_ROUTES = {
   Overview: '/dashboard',
@@ -11,7 +13,6 @@ const BREADCRUMB_ROUTES = {
   Merchants: '/merchants',
   Management: '/coupons',
   Coupons: '/coupons',
-  Subscribers: '/subscribers',
   'Store Reviews': '/store-reviews',
   Configuration: '/business',
   'Business Orgs': '/business',
@@ -36,6 +37,111 @@ function Badge ({ count }) {
     <span className='absolute -top-1 -right-1 w-4 h-4 bg-error rounded-full text-[8px] font-bold text-white flex items-center justify-center border-2 border-white'>
       {count}
     </span>
+  )
+}
+
+function formatTimeAgo (dateString) {
+  if (!dateString) return ''
+  const now = new Date()
+  const date = new Date(dateString)
+  const seconds = Math.floor((now - date) / 1000)
+  if (seconds < 60) return 'Just now'
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `${minutes}m ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ago`
+  const days = Math.floor(hours / 24)
+  return `${days}d ago`
+}
+
+function NotificationsDropdown ({ unreadCount }) {
+  const [isOpen, setIsOpen] = useState(false)
+  const dropdownRef = useRef(null)
+  const panelRef = useRef(null)
+  const { data: notifications } = useSWR(
+    isOpen ? ENDPOINTS.notifications.list : null,
+    (url) => api.get(url).then(r => r.data?.notifications ?? r.data?.data ?? []).catch(() => []),
+    { onErrorRetry: () => {} }
+  )
+
+  useEffect(() => {
+    function handleClickOutside (e) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setIsOpen(false)
+      }
+    }
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside)
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [isOpen])
+
+  useEffect(() => {
+    if (isOpen && panelRef.current) panelRef.current.focus()
+  }, [isOpen])
+
+  const items = Array.isArray(notifications) ? notifications : []
+
+  return (
+    <div ref={dropdownRef} className='relative'>
+      <IconButton
+        badge={unreadCount > 0 ? unreadCount : undefined}
+        aria-label='Notifications'
+        onClick={() => setIsOpen(prev => !prev)}
+      >
+        <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+          <path d='M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9' />
+          <path d='M13.73 21a2 2 0 0 1-3.46 0' />
+        </svg>
+      </IconButton>
+      {isOpen && (
+        <div
+          ref={panelRef}
+          tabIndex={-1}
+          role='dialog'
+          aria-label='Notifications'
+          onKeyDown={(e) => { if (e.key === 'Escape') setIsOpen(false) }}
+          className='absolute right-0 top-full mt-2 w-[340px] bg-white rounded-xl border border-neutral-200 shadow-lg z-50 overflow-hidden outline-none'
+        >
+          <div className='px-4 py-3 border-b border-neutral-100'>
+            <div className='text-[14px] font-semibold text-neutral-900'>Notifications</div>
+            {unreadCount > 0 && (
+              <div className='text-[11px] text-neutral-500 mt-0.5'>{unreadCount} unread</div>
+            )}
+          </div>
+          <div className='max-h-[320px] overflow-y-auto'>
+            {items.length === 0 ? (
+              <div className='py-10 text-center'>
+                <svg width='28' height='28' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.5' className='mx-auto mb-2 text-neutral-300'>
+                  <path d='M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9' />
+                  <path d='M13.73 21a2 2 0 0 1-3.46 0' />
+                </svg>
+                <div className='text-[13px] text-neutral-400'>No new notifications</div>
+              </div>
+            ) : (
+              items.map((item, i) => (
+                <div
+                  key={item.id || i}
+                  className={`px-4 py-3 border-b border-neutral-50 hover:bg-neutral-50 transition-colors duration-150 cursor-pointer ${!item.read_at ? 'bg-brand-50/30' : ''}`}
+                >
+                  <div className='flex items-start gap-2.5'>
+                    <div className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${!item.read_at ? 'bg-brand-500' : 'bg-transparent'}`} />
+                    <div className='flex-1 min-w-0'>
+                      <div className='text-[13px] text-neutral-800 leading-snug'>
+                        {item.data?.message || item.message || item.title || 'Notification'}
+                      </div>
+                      <div className='text-[11px] text-neutral-400 mt-1'>
+                        {formatTimeAgo(item.created_at)}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -86,12 +192,7 @@ export default function Topbar ({ breadcrumbs = [], onMenuToggle }) {
         })}
       </nav>
       <div className='ml-auto flex items-center gap-3'>
-        <IconButton badge={unreadCount > 0 ? unreadCount : undefined} aria-label='Notifications'>
-          <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
-            <path d='M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9' />
-            <path d='M13.73 21a2 2 0 0 1-3.46 0' />
-          </svg>
-        </IconButton>
+        <NotificationsDropdown unreadCount={unreadCount} />
         <IconButton href='/profile' aria-label='View profile'>
           <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
             <circle cx='12' cy='8' r='4' />

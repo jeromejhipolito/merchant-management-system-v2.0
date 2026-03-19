@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import useAuthStore from '@/stores/authStore'
@@ -25,7 +25,6 @@ const NAV_SECTIONS = [
     label: 'Management',
     items: [
       { name: 'Coupons', icon: 'tag', href: '/coupons', permission: 'coupon.viewAny' },
-      { name: 'Subscribers', icon: 'users', href: '/subscribers', permission: 'customers.viewAny' },
       { name: 'Store Reviews', icon: 'check-circle', href: '/store-reviews', permission: 'review.viewAny' },
     ],
   },
@@ -72,27 +71,34 @@ function NavIcon ({ name }) {
 
 function getInitials (user) {
   if (!user) return '?'
-  const first = user.first_name || user.name?.split(' ')[0] || ''
-  const last = user.last_name || user.name?.split(' ')[1] || ''
+  const data = user.data || user
+  const profile = data.profile || {}
+  const first = profile.first_name || data.first_name || data.name?.split(' ')[0] || ''
+  const last = profile.last_name || data.last_name || data.name?.split(' ')[1] || ''
   return `${first[0] || ''}${last[0] || ''}`.toUpperCase() || '?'
 }
 
 function getDisplayName (user) {
-  if (!user) return 'Loading...'
-  if (user.first_name) return `${user.first_name} ${user.last_name?.[0] || ''}.`
-  return user.name || user.email || 'User'
+  if (!user) return ''
+  const data = user.data || user
+  const profile = data.profile || {}
+  if (profile.first_name) return `${profile.first_name} ${profile.last_name?.[0] || ''}.`
+  if (data.first_name) return `${data.first_name} ${data.last_name?.[0] || ''}.`
+  return data.name || data.email || 'User'
 }
 
 function getRoleName (user) {
   if (!user) return ''
-  if (user.roles?.length) return user.roles[0].name || user.roles[0]
-  return 'User'
+  const data = user.data || user
+  if (data.roles?.length) return data.roles[0].label || data.roles[0].name || data.roles[0]
+  return data.email || ''
 }
 
 export default function Sidebar ({ mobileOpen = false, onClose }) {
   const pathname = usePathname()
   const router = useRouter()
-  const { user, permissions, hydrate, logout } = useAuthStore()
+  const { user, permissions, isLoading, hydrate, logout } = useAuthStore()
+  const [searchQuery, setSearchQuery] = useState('')
 
   useEffect(() => {
     hydrate()
@@ -106,6 +112,18 @@ export default function Sidebar ({ mobileOpen = false, onClose }) {
     await logout()
     router.push('/login')
   }
+
+  const query = searchQuery.toLowerCase().trim()
+
+  const filteredSections = NAV_SECTIONS.map((section) => {
+    const permittedItems = section.items.filter(
+      (item) => !item.permission || permissions.includes(item.permission)
+    )
+    const matchingItems = query
+      ? permittedItems.filter((item) => item.name.toLowerCase().includes(query))
+      : permittedItems
+    return { ...section, items: matchingItems }
+  }).filter((section) => section.items.length > 0)
 
   return (
     <>
@@ -130,23 +148,23 @@ export default function Sidebar ({ mobileOpen = false, onClose }) {
             type='text'
             placeholder='Search...'
             aria-label='Search navigation'
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
             className='w-full bg-white/[0.07] border border-white/10 rounded-md py-[7px] pl-8 pr-2.5 text-white/70 text-xs font-body outline-none placeholder:text-white/[0.35] focus:bg-white/10'
           />
         </div>
       </div>
 
       <nav className='flex-1 pb-2'>
-        {NAV_SECTIONS.map((section) => {
-          const visibleItems = section.items.filter(
-            (item) => !item.permission || permissions.includes(item.permission)
-          )
-          if (visibleItems.length === 0) return null
-          return (
+        {filteredSections.length === 0 && query && (
+          <div className='px-5 py-4 text-[12px] text-white/40 text-center'>No results found</div>
+        )}
+        {filteredSections.map((section) => (
           <div key={section.label} className='py-2'>
             <div className='px-5 pb-1.5 text-[11px] font-semibold tracking-[0.08em] uppercase text-white/60'>
               {section.label}
             </div>
-            {visibleItems.map((item) => {
+            {section.items.map((item) => {
               const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href))
               return (
                 <Link
@@ -167,18 +185,29 @@ export default function Sidebar ({ mobileOpen = false, onClose }) {
               )
             })}
           </div>
-          )
-        })}
+        ))}
       </nav>
 
       <div className='mt-auto px-4 py-4 border-t border-white/[0.08] flex items-center gap-2.5'>
-        <div className='w-8 h-8 bg-action rounded-full flex items-center justify-center text-[12px] font-bold text-white flex-shrink-0'>
-          {getInitials(user)}
-        </div>
-        <div className='flex-1 min-w-0'>
-          <div className='text-[13px] font-semibold text-white truncate'>{getDisplayName(user)}</div>
-          <div className='text-[11px] text-white/60'>{getRoleName(user)}</div>
-        </div>
+        {isLoading && !user ? (
+          <>
+            <div className='w-8 h-8 rounded-full bg-white/10 animate-pulse flex-shrink-0' />
+            <div className='flex-1 min-w-0'>
+              <div className='h-3.5 w-20 bg-white/10 rounded animate-pulse mb-1.5' />
+              <div className='h-2.5 w-14 bg-white/10 rounded animate-pulse' />
+            </div>
+          </>
+        ) : (
+          <>
+            <div className='w-8 h-8 bg-action rounded-full flex items-center justify-center text-[12px] font-bold text-white flex-shrink-0'>
+              {getInitials(user)}
+            </div>
+            <div className='flex-1 min-w-0'>
+              <div className='text-[13px] font-semibold text-white truncate'>{getDisplayName(user)}</div>
+              <div className='text-[11px] text-white/60'>{getRoleName(user)}</div>
+            </div>
+          </>
+        )}
         <button
           onClick={handleLogout}
           className='bg-transparent border-0 cursor-pointer p-1 text-white/30 hover:text-white/70 transition-colors duration-150'

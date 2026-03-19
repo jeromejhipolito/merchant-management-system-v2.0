@@ -53,7 +53,7 @@ export default function MerchantDashboardPage () {
   ]
 
   return (
-    <div className='p-6'>
+    <div className='p-6 max-w-full overflow-hidden'>
       <PageHeader
         title={`Welcome back, ${displayName}`}
         subtitle={new Date().toLocaleDateString('en-PH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}

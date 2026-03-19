@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import useAuthStore from '@/stores/authStore'
@@ -75,7 +75,8 @@ function getRoleName (user) {
 export default function MerchantSidebar () {
   const pathname = usePathname()
   const router = useRouter()
-  const { user, hydrate, logout } = useAuthStore()
+  const { user, isLoading, hydrate, logout } = useAuthStore()
+  const [searchQuery, setSearchQuery] = useState('')
 
   useEffect(() => {
     hydrate()
@@ -85,6 +86,15 @@ export default function MerchantSidebar () {
     await logout()
     router.push('/login')
   }
+
+  const query = searchQuery.toLowerCase().trim()
+
+  const filteredSections = NAV_SECTIONS.map((section) => {
+    const matchingItems = query
+      ? section.items.filter((item) => item.name.toLowerCase().includes(query))
+      : section.items
+    return { ...section, items: matchingItems }
+  }).filter((section) => section.items.length > 0)
 
   return (
     <aside className='fixed top-0 left-0 w-[240px] h-screen bg-gradient-to-b from-brand-800 to-brand-900 flex flex-col z-[100] overflow-y-auto'>
@@ -112,13 +122,19 @@ export default function MerchantSidebar () {
           <input
             type='text'
             placeholder='Search...'
+            aria-label='Search navigation'
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
             className='w-full bg-white/[0.07] border border-white/10 rounded-md py-[7px] pl-8 pr-2.5 text-white/70 text-xs font-body outline-none placeholder:text-white/[0.35] focus:bg-white/10'
           />
         </div>
       </div>
 
       <nav className='flex-1 pb-2'>
-        {NAV_SECTIONS.map((section) => (
+        {filteredSections.length === 0 && query && (
+          <div className='px-5 py-4 text-[12px] text-white/40 text-center'>No results found</div>
+        )}
+        {filteredSections.map((section) => (
           <div key={section.label} className='py-2'>
             <div className='px-5 pb-1.5 text-[10px] font-semibold tracking-[0.08em] uppercase text-white/30'>
               {section.label}
@@ -148,13 +164,25 @@ export default function MerchantSidebar () {
       </nav>
 
       <div className='mt-auto px-4 py-4 border-t border-white/[0.08] flex items-center gap-2.5'>
-        <div className='w-8 h-8 bg-action rounded-full flex items-center justify-center text-[12px] font-bold text-white flex-shrink-0'>
-          {getInitials(user)}
-        </div>
-        <div className='flex-1 min-w-0'>
-          <div className='text-[13px] font-semibold text-white truncate'>{getDisplayName(user)}</div>
-          <div className='text-[11px] text-white/40'>{getRoleName(user)}</div>
-        </div>
+        {isLoading && !user ? (
+          <>
+            <div className='w-8 h-8 rounded-full bg-white/10 animate-pulse flex-shrink-0' />
+            <div className='flex-1 min-w-0'>
+              <div className='h-3.5 w-20 bg-white/10 rounded animate-pulse mb-1.5' />
+              <div className='h-2.5 w-14 bg-white/10 rounded animate-pulse' />
+            </div>
+          </>
+        ) : (
+          <>
+            <div className='w-8 h-8 bg-action rounded-full flex items-center justify-center text-[12px] font-bold text-white flex-shrink-0'>
+              {getInitials(user)}
+            </div>
+            <div className='flex-1 min-w-0'>
+              <div className='text-[13px] font-semibold text-white truncate'>{getDisplayName(user)}</div>
+              <div className='text-[11px] text-white/40'>{getRoleName(user)}</div>
+            </div>
+          </>
+        )}
         <button
           onClick={handleLogout}
           className='bg-transparent border-0 cursor-pointer p-1 text-white/30 hover:text-white/70 transition-colors duration-150'

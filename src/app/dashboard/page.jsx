@@ -14,6 +14,13 @@ const PRIORITY_COLORS = {
   low: 'bg-info-light text-info',
 }
 
+function getGreeting () {
+  const hour = new Date().getHours()
+  if (hour < 12) return 'Good morning'
+  if (hour < 18) return 'Good afternoon'
+  return 'Good evening'
+}
+
 export default function DashboardPage () {
   const { stats, timeSeries, actionQueue, distribution, activityFeed, revenueTab, setRevenueTab, isLoading } = useDashboard()
 
@@ -64,10 +71,10 @@ export default function DashboardPage () {
     <AppLayout breadcrumbs={['Dashboard']}>
       <PageHeader
         title='Dashboard'
-        subtitle={`Good morning — ${new Date().toLocaleDateString('en-PH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}`}
+        subtitle={`${getGreeting()} — ${new Date().toLocaleDateString('en-PH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}`}
       />
 
-      <div className='grid grid-cols-4 gap-4 mb-6 max-lg:grid-cols-2 max-sm:grid-cols-1'>
+      <div className='grid grid-cols-4 gap-4 mb-6 max-lg:grid-cols-2 max-sm:grid-cols-1' aria-live='polite'>
         {kpis.map((kpi, i) => (
           <KPICardEnhanced key={i} {...kpi} />
         ))}
@@ -108,6 +115,7 @@ export default function DashboardPage () {
       <div className='grid grid-cols-3 gap-5 max-lg:grid-cols-1'>
         <div className='col-span-2 bg-white rounded-xl border border-neutral-200 p-5'>
           <div className='text-[14px] font-bold text-neutral-900 mb-4'>Action Queue</div>
+          <div aria-live='polite'>
           {queue.length === 0 ? (
             <div className='text-center py-6 text-[13px] text-neutral-400'>All caught up!</div>
           ) : (
@@ -128,11 +136,14 @@ export default function DashboardPage () {
               ))}
             </div>
           )}
+          </div>
         </div>
 
         <div className='bg-white rounded-xl border border-neutral-200 p-5'>
           <div className='text-[14px] font-bold text-neutral-900 mb-4'>Recent Activity</div>
+          <div aria-live='polite'>
           <TimelineComponent items={activityFeed} maxItems={5} />
+          </div>
         </div>
       </div>
     </AppLayout>
