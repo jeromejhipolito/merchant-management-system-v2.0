@@ -8,6 +8,7 @@ import { ENDPOINTS } from '@/lib/endpoints'
 const useAuthStore = create((set, get) => ({
   user: null,
   permissions: [],
+  avatarUrl: null,
   isLoading: false,
   isHydrated: false,
   error: null,
@@ -50,7 +51,7 @@ const useAuthStore = create((set, get) => ({
 
   fetchUser: async () => {
     if (!isAuthenticated()) {
-      set({ user: null, permissions: [], isLoading: false, isHydrated: true })
+      set({ user: null, permissions: [], avatarUrl: null, isLoading: false, isHydrated: true })
       return
     }
     set({ isLoading: true })
@@ -58,9 +59,25 @@ const useAuthStore = create((set, get) => ({
       const response = await api.get(ENDPOINTS.auth.user)
       set({ user: response.data, isLoading: false, error: null })
       await get().fetchPermissions()
+      await get().fetchAvatar()
       set({ isHydrated: true })
     } catch {
-      set({ user: null, permissions: [], isLoading: false, isHydrated: true })
+      set({ user: null, permissions: [], avatarUrl: null, isLoading: false, isHydrated: true })
+    }
+  },
+
+  fetchAvatar: async () => {
+    try {
+      const response = await api.get(ENDPOINTS.auth.avatarRetrieve)
+      const body = response.data
+      const url = body?.data?.avatar ?? body?.avatar ?? response.avatar ?? null
+      if (url && !url.includes('/unknown/avatar')) {
+        set({ avatarUrl: url })
+      } else {
+        set({ avatarUrl: null })
+      }
+    } catch {
+      set({ avatarUrl: null })
     }
   },
 

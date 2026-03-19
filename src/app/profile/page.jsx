@@ -246,7 +246,9 @@ export default function ProfilePage () {
   const { data: profileData, mutate } = useSWR(ENDPOINTS.auth.profile)
   const { toast, showToast, dismissToast } = useToast()
   const fetchUser = useAuthStore((s) => s.fetchUser)
+  const fetchAvatar = useAuthStore((s) => s.fetchAvatar)
   const authUser = useAuthStore((s) => s.user)
+  const storeAvatarUrl = useAuthStore((s) => s.avatarUrl)
   const userId = authUser?.id ?? authUser?.data?.id
   const { data: statsData } = useSWR(
     userId ? `${ENDPOINTS.activityLogs.list}?filter[causer_id]=${userId}&per_page=1` : null
@@ -278,7 +280,7 @@ export default function ProfilePage () {
   }
   const activity = profile.recent_activity ?? []
   const security = profile.security ?? {}
-  const avatarUrl = profile.avatar_url ?? profile.avatar ?? null
+  const avatarUrl = storeAvatarUrl ?? profile.avatar_url ?? profile.avatar ?? null
   const initials = [profile.first_name, profile.last_name].filter(Boolean).map(n => n[0]).join('').toUpperCase() || '?'
 
   function handlePhotoSelect (e) {
@@ -310,13 +312,14 @@ export default function ProfilePage () {
       })
       showToast({ title: 'Profile photo updated', variant: 'success' })
       mutate()
+      await fetchAvatar()
       fetchUser()
     } catch (err) {
       showToast({ title: err?.response?.data?.message || 'Failed to upload photo', variant: 'error' })
     } finally {
       setIsUploading(false)
     }
-  }, [mutate, showToast, fetchUser])
+  }, [mutate, showToast, fetchUser, fetchAvatar])
 
   return (
     <AppLayout breadcrumbs={['Settings', 'Profile']}>

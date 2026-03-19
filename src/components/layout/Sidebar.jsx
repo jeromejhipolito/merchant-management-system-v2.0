@@ -106,7 +106,7 @@ function getRoleName (user) {
 export default function Sidebar ({ mobileOpen = false, onClose }) {
   const pathname = usePathname()
   const router = useRouter()
-  const { user, permissions, isLoading, hydrate, logout, getUserRole } = useAuthStore()
+  const { user, permissions, avatarUrl, isLoading, hydrate, logout, getUserRole } = useAuthStore()
   const [searchQuery, setSearchQuery] = useState('')
 
   useEffect(() => {
@@ -211,9 +211,13 @@ export default function Sidebar ({ mobileOpen = false, onClose }) {
           </>
         ) : (
           <>
-            <div className='w-8 h-8 bg-action rounded-full flex items-center justify-center text-[12px] font-bold text-white flex-shrink-0'>
-              {getInitials(user)}
-            </div>
+            {avatarUrl ? (
+              <img src={avatarUrl} alt='Profile' className='w-8 h-8 rounded-full object-cover flex-shrink-0' />
+            ) : (
+              <div className='w-8 h-8 bg-action rounded-full flex items-center justify-center text-[12px] font-bold text-white flex-shrink-0'>
+                {getInitials(user)}
+              </div>
+            )}
             <div className='flex-1 min-w-0'>
               <div className='text-[13px] font-semibold text-white truncate'>{getDisplayName(user)}</div>
               <div className='text-[11px] text-white/60'>{getRoleName(user)}</div>
