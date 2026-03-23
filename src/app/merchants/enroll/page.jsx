@@ -10,6 +10,7 @@ import FormRow from '@/components/ui/FormRow'
 import { TextInput, Select } from '@/components/ui/Input'
 import SearchableSelect from '@/components/ui/SearchableSelect'
 import MapPicker from '@/components/ui/MapPicker'
+import PaginatedCheckList from '@/components/ui/PaginatedCheckList'
 import Button from '@/components/ui/Button'
 import Toast from '@/components/ui/Toast'
 import useToast from '@/hooks/useToast'
@@ -26,6 +27,8 @@ export default function EnrollMerchantPage () {
   const { toast, showToast, dismissToast } = useToast()
   const [showPass, setShowPass] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [logoFile, setLogoFile] = useState(null)
+  const [logoPreview, setLogoPreview] = useState(null)
 
   const { register, handleSubmit, setValue, watch, formState: { errors, isDirty }, setError: setFieldError } = useForm({
     defaultValues: {
@@ -51,17 +54,13 @@ export default function EnrollMerchantPage () {
   const password = watch('password')
   const selectedLobId = watch('line_of_business_id')
 
-  const { data: lobData } = useSWR(ENDPOINTS.lob.flatList)
   const orgId = watch('organization_id')
-  const { data: cityData } = useSWR(`${ENDPOINTS.address.cities}?page[size]=9999`)
+  const cityId = watch('city_id')
   const { data: filterData } = useSWR(
     selectedLobId ? ENDPOINTS.filters.flatList(selectedLobId) : null
   )
 
   const filterOptions = filterData?.data || filterData || []
-
-  const lobOptions = lobData?.data || lobData || []
-  const cityOptions = cityData?.data || cityData || []
 
   const handleBeforeUnload = useCallback((e) => {
     if (isDirty) {
@@ -85,10 +84,17 @@ export default function EnrollMerchantPage () {
     setValue('password', generatePassword())
   }
 
+  function handleLogoSelect (e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setLogoFile(file)
+    setLogoPreview(URL.createObjectURL(file))
+  }
+
   async function onSubmit (data) {
     setIsSubmitting(true)
     try {
-      await api.post(ENDPOINTS.merchants.manualCreate, {
+      const payload = {
         business_name: data.business_name,
         branch_name: data.branch_name,
         line_of_business_id: data.line_of_business_id,
@@ -107,7 +113,27 @@ export default function EnrollMerchantPage () {
         store_email: data.store_email || undefined,
         store_phone: data.store_phone || undefined,
         phone: data.phone || undefined
-      })
+      }
+
+      if (logoFile) {
+        const formData = new FormData()
+        Object.entries(payload).forEach(([key, value]) => {
+          if (value === undefined) return
+          if (Array.isArray(value)) {
+            value.forEach((v, i) => formData.append(`${key}[${i}]`, v))
+          } else if (typeof value === 'object' && value !== null) {
+            Object.entries(value).forEach(([k, v]) => formData.append(`${key}[${k}]`, v))
+          } else {
+            formData.append(key, value)
+          }
+        })
+        formData.append('logo', logoFile)
+        await api.post(ENDPOINTS.merchants.manualCreate, formData, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        })
+      } else {
+        await api.post(ENDPOINTS.merchants.manualCreate, payload)
+      }
       showToast({ title: 'Merchant enrolled', description: 'New merchant account created successfully' })
       setTimeout(() => router.push('/merchants'), 1000)
     } catch (err) {
@@ -145,14 +171,40 @@ export default function EnrollMerchantPage () {
             icon={<svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5' strokeLinecap='round' strokeLinejoin='round'><circle cx='12' cy='12' r='10'/><line x1='12' y1='8' x2='12' y2='12'/><line x1='12' y1='16' x2='12.01' y2='16'/></svg>}
             title='General Information'
           >
-            <FormRow cols={1}>
-              <FormField label='Business Name' required error={errors.business_name?.message}>
-                <TextInput
-                  placeholder='Enter business name'
-                  {...register('business_name', { required: 'Business name is required', maxLength: { value: 100, message: 'Max 100 characters' } })}
-                />
-              </FormField>
-            </FormRow>
+            <div className='flex items-start gap-5 mb-4'>
+              <div className='flex-1'>
+                <FormField label='Business Name' required error={errors.business_name?.message}>
+                  <TextInput
+                    placeholder='Enter business name'
+                    {...register('business_name', { required: 'Business name is required', maxLength: { value: 100, message: 'Max 100 characters' } })}
+                  />
+                </FormField>
+              </div>
+              <div className='flex flex-col items-center gap-1.5 pt-[22px] flex-shrink-0'>
+                {logoPreview ? (
+                  <div className='relative w-[56px] h-[56px] rounded-xl overflow-hidden border border-neutral-200'>
+                    <img src={logoPreview} alt='Merchant logo' className='w-full h-full object-cover' />
+                    <button
+                      type='button'
+                      onClick={() => { setLogoFile(null); setLogoPreview(null) }}
+                      className='absolute -top-0.5 -right-0.5 w-4 h-4 bg-error text-white rounded-full flex items-center justify-center text-[9px] leading-none shadow cursor-pointer hover:bg-error/80 border-none'
+                    >
+                      ×
+                    </button>
+                  </div>
+                ) : (
+                  <div className='w-[56px] h-[56px] rounded-xl border-2 border-dashed border-neutral-200 flex items-center justify-center'>
+                    <svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.5' className='text-neutral-300'>
+                      <rect x='3' y='3' width='18' height='18' rx='2' /><circle cx='8.5' cy='8.5' r='1.5' /><polyline points='21 15 16 10 5 21' />
+                    </svg>
+                  </div>
+                )}
+                <label className='text-[10px] font-medium text-action hover:text-action/80 cursor-pointer transition-colors'>
+                  {logoPreview ? 'Change' : 'Add Logo'}
+                  <input type='file' accept='image/jpeg,image/png,image/svg+xml' onChange={handleLogoSelect} className='hidden' />
+                </label>
+              </div>
+            </div>
             <FormRow cols={2}>
               <FormField label='Branch Name' required error={errors.branch_name?.message}>
                 <TextInput
@@ -166,14 +218,14 @@ export default function EnrollMerchantPage () {
             </FormRow>
             <FormRow cols={1}>
               <FormField label='Category / Line of Business' required error={errors.line_of_business_id?.message}>
-                <Select {...register('line_of_business_id', { required: 'Line of business is required' })}>
-                  <option value=''>Search or select category...</option>
-                  {Array.isArray(lobOptions) && lobOptions.map((lob) => (
-                    <option key={lob.id || lob.uuid} value={lob.id || lob.uuid}>
-                      {lob.name || lob.title}
-                    </option>
-                  ))}
-                </Select>
+                <SearchableSelect
+                  endpoint={ENDPOINTS.lob.flatList}
+                  value={selectedLobId}
+                  onChange={(val) => { setValue('line_of_business_id', val, { shouldValidate: true, shouldDirty: true }) }}
+                  placeholder='Search or select category...'
+                  error={errors.line_of_business_id?.message}
+                />
+                <input type='hidden' {...register('line_of_business_id', { required: 'Line of business is required' })} />
               </FormField>
             </FormRow>
             <FormRow cols={1}>
@@ -191,22 +243,31 @@ export default function EnrollMerchantPage () {
             {Array.isArray(filterOptions) && filterOptions.length > 0 && (
               <FormRow cols={1}>
                 <FormField label='General Filters'>
-                  <div className='flex flex-wrap gap-3'>
-                    {filterOptions.map((filter) => (
-                      <label key={filter.id} className='inline-flex items-center gap-2 cursor-pointer text-[13px] text-neutral-700'>
-                        <input
-                          type='checkbox'
-                          value={filter.id}
-                          className='w-4 h-4 rounded border-neutral-300 text-brand-600 focus:ring-brand-500'
-                          {...register('general_filter_ids')}
-                        />
-                        {filter.name}
-                      </label>
-                    ))}
-                  </div>
+                  <PaginatedCheckList
+                    items={filterOptions}
+                    selectedIds={watch('general_filter_ids') || []}
+                    onToggle={(id) => {
+                      const current = watch('general_filter_ids') || []
+                      const updated = current.includes(id) ? current.filter((i) => i !== id) : [...current, id]
+                      setValue('general_filter_ids', updated, { shouldDirty: true })
+                    }}
+                  />
                 </FormField>
               </FormRow>
             )}
+            <FormRow cols={2}>
+              <FormField label='TIN Number'>
+                <TextInput placeholder='e.g. 123-456-789-000' {...register('tin_number')} />
+              </FormField>
+              <FormField label='Store Link'>
+                <TextInput placeholder='e.g. https://store.example.com' {...register('store_link')} />
+              </FormField>
+            </FormRow>
+            <FormRow cols={1}>
+              <FormField label='Description'>
+                <TextInput placeholder='Business description' {...register('description')} />
+              </FormField>
+            </FormRow>
           </FormCard>
 
           <div className='mt-5' />
@@ -294,14 +355,14 @@ export default function EnrollMerchantPage () {
                 </Select>
               </FormField>
               <FormField label='City' required error={errors.city_id?.message}>
-                <Select {...register('city_id', { required: 'City is required' })}>
-                  <option value=''>Select city...</option>
-                  {Array.isArray(cityOptions) && cityOptions.map((city) => (
-                    <option key={city.id || city.uuid} value={city.id || city.uuid}>
-                      {city.name || city.city_name}
-                    </option>
-                  ))}
-                </Select>
+                <SearchableSelect
+                  endpoint={ENDPOINTS.address.cities}
+                  value={cityId}
+                  onChange={(val) => { setValue('city_id', val, { shouldValidate: true, shouldDirty: true }) }}
+                  placeholder='Search city...'
+                  error={errors.city_id?.message}
+                />
+                <input type='hidden' {...register('city_id', { required: 'City is required' })} />
               </FormField>
             </FormRow>
             <FormRow cols={2}>

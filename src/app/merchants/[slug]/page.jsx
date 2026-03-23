@@ -1055,7 +1055,7 @@ export default function MerchantDetailPage () {
   const { slug } = useParams()
   const router = useRouter()
   const { toast, showToast, dismissToast } = useToast()
-  const { data: merchant, isLoading, mutate } = useDetail(ENDPOINTS.merchants.detail, slug, { include: 'generalFilters,businessOrganization,address,lineOfBusiness' })
+  const { data: merchant, meta: merchantMeta, isLoading, mutate } = useDetail(ENDPOINTS.merchants.detail, slug, { include: 'generalFilters,businessOrganization,address,lineOfBusiness' })
   const { permissions, isHydrated } = useAuthStore()
   const canEdit = !isHydrated || permissions.includes('merchant.update')
   const canDelete = !isHydrated || permissions.includes('merchant.delete')
@@ -1216,10 +1216,10 @@ export default function MerchantDetailPage () {
 
           <div className='flex items-start justify-between mb-7 gap-4'>
             <div className='flex items-start gap-4'>
-              {(merchant?.businessOrganization?.logo_url || merchant?.logo_url) ? (
+              {(merchantMeta?.media?.logo || merchant?.business_organization_logo) ? (
                 <img
-                  src={merchant?.businessOrganization?.logo_url || merchant?.logo_url}
-                  alt={merchant?.businessOrganization?.name || merchant?.name}
+                  src={merchantMeta?.media?.logo || merchant?.business_organization_logo}
+                  alt={merchant?.name}
                   className='w-14 h-14 rounded-xl object-cover border border-neutral-200 flex-shrink-0'
                 />
               ) : (
@@ -1322,13 +1322,17 @@ export default function MerchantDetailPage () {
                 <div>
                   <div className='text-[12px] font-medium text-neutral-500 mb-1.5'>Business Organization</div>
                   <div className='flex items-center gap-2.5'>
-                    {merchant?.businessOrganization?.logo_url && (
+                    {merchant?.businessOrganization?.logo_url ? (
                       <img
                         src={merchant.businessOrganization.logo_url}
                         alt={merchant?.business_organization_name || 'Organization'}
                         className='w-8 h-8 rounded-md object-cover border border-neutral-200 flex-shrink-0'
                       />
-                    )}
+                    ) : merchant?.business_organization_name && merchant.business_organization_name !== '—' ? (
+                      <div className='w-8 h-8 rounded-md bg-gradient-to-br from-brand-200 to-brand-400 flex items-center justify-center font-display font-bold text-[11px] text-brand-700 flex-shrink-0'>
+                        {(merchant.business_organization_name ?? '').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
+                      </div>
+                    ) : null}
                     <span className='text-[13px] text-neutral-800'>{merchant?.business_organization_name || '—'}</span>
                   </div>
                 </div>

@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import useSWR from 'swr'
 import AppLayout from '@/components/layout/AppLayout'
 import Button from '@/components/ui/Button'
 import Modal from '@/components/ui/Modal'
@@ -10,6 +9,7 @@ import Toast from '@/components/ui/Toast'
 import StatusBadge from '@/components/ui/StatusBadge'
 import CouponCodesSection from '@/components/coupons/CouponCodesSection'
 import useToast from '@/hooks/useToast'
+import useDetail from '@/hooks/useDetail'
 import useMutation from '@/hooks/useMutation'
 import api from '@/lib/api'
 import ActivityTimeline from '@/components/ui/ActivityTimeline'
@@ -64,9 +64,7 @@ function PillList ({ items, displayKey = 'name', limit = 10 }) {
 export default function CouponDetailPage () {
   const { id } = useParams()
   const router = useRouter()
-  const { data: rawData, isLoading, mutate } = useSWR(id ? `${ENDPOINTS.promotions.detail(id)}?include=applicableMerchants` : null)
-  const coupon = rawData?.data || null
-  const couponMeta = rawData?.meta || null
+  const { data: coupon, meta: couponMeta, isLoading, mutate } = useDetail((id) => `${ENDPOINTS.promotions.detail(id)}?include=applicableMerchants`, id)
   const [actionLoading, setActionLoading] = useState(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deactivateOpen, setDeactivateOpen] = useState(false)
@@ -266,7 +264,7 @@ export default function CouponDetailPage () {
           </div>
         </div>
 
-        <div className='grid grid-cols-[3fr_2fr] gap-6 items-start max-[1200px]:grid-cols-1'>
+        <div className='grid grid-cols-[7fr_3fr] gap-6 items-start max-[1200px]:grid-cols-1'>
           <div className='flex flex-col gap-5'>
             <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm'>
               <div className='flex items-center justify-between mb-5'>
@@ -316,6 +314,42 @@ export default function CouponDetailPage () {
               </div>
             </div>
 
+            {stores.length > 0 && (() => {
+              const orgs = {}
+              stores.forEach((m) => {
+                const orgName = m.business_organization_name || 'Unknown'
+                const orgId = m.business_organization_id || 'none'
+                const orgUuid = m.business_organization_uuid || orgId
+                const orgLogoUrl = m.business_organization_logo_url || m.businessOrganization?.logo_url || null
+                if (!orgs[orgId]) orgs[orgId] = { name: orgName, uuid: orgUuid, logo_url: orgLogoUrl, merchants: [] }
+                if (!orgs[orgId].logo_url && orgLogoUrl) orgs[orgId].logo_url = orgLogoUrl
+                orgs[orgId].merchants.push(m)
+              })
+              return Object.entries(orgs).map(([orgId, org]) => (
+                <div key={orgId} className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm'>
+                  <div className='flex items-center justify-between mb-4'>
+                    <h2 className='font-display text-[14px] font-semibold text-neutral-900 m-0'>Business Organization</h2>
+                  </div>
+                  <div
+                    onClick={() => router.push(`/business/${org.uuid}`)}
+                    className='flex items-center gap-3 p-3.5 bg-[#FAFCFB] border border-neutral-100 rounded-lg mb-3 cursor-pointer hover:bg-brand-50/40 hover:border-brand-200 transition-colors'
+                  >
+                    {org.logo_url ? (
+                      <img src={org.logo_url} alt={org.name} className='w-10 h-10 rounded-lg object-cover border border-neutral-200 flex-shrink-0' />
+                    ) : (
+                      <div className='w-10 h-10 rounded-lg bg-gradient-to-br from-brand-200 to-brand-400 flex items-center justify-center font-display font-bold text-[14px] text-brand-700 flex-shrink-0'>
+                        {(org.name ?? '').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
+                      </div>
+                    )}
+                    <div className='font-semibold text-[13px] text-neutral-900 flex-1'>{org.name}</div>
+                    <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='text-neutral-400 flex-shrink-0'><polyline points='9 18 15 12 9 6' /></svg>
+                  </div>
+                  <div className='text-[12px] font-medium text-neutral-500 mb-2'>Applicable Stores ({org.merchants.length})</div>
+                  <PillList items={org.merchants} />
+                </div>
+              ))
+            })()}
+
           </div>
 
           <div className='flex flex-col gap-5'>
@@ -323,7 +357,7 @@ export default function CouponDetailPage () {
               <div className='text-[13px] font-semibold text-neutral-700 mb-3'>Coupon Preview</div>
               <div className='transform scale-[0.85] origin-top'>
               <CouponPreview
-                bannerSrc={coupon?.banner_url || couponMeta?.media?.banner || coupon?.banner}
+                bannerSrc={coupon?.banner_url || coupon?.meta?.media?.banner || coupon?.banner}
                 title={coupon?.discount_type === 'buy_x_get_y'
                   ? `Buy ${coupon?.buy_quantity ?? ''} Get ${coupon?.get_quantity ?? ''} — ${coupon?.title ?? coupon?.name ?? ''}`
                   : coupon?.discount_value
@@ -361,36 +395,6 @@ export default function CouponDetailPage () {
                 </div>
               ))}
             </div>
-
-            {stores.length > 0 && (() => {
-              const orgs = {}
-              stores.forEach((m) => {
-                const orgName = m.business_organization_name || 'Unknown'
-                const orgId = m.business_organization_id || 'none'
-                const orgUuid = m.business_organization_uuid || orgId
-                if (!orgs[orgId]) orgs[orgId] = { name: orgName, uuid: orgUuid, merchants: [] }
-                orgs[orgId].merchants.push(m)
-              })
-              return Object.entries(orgs).map(([orgId, org]) => (
-                <div key={orgId} className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm'>
-                  <div className='flex items-center justify-between mb-4'>
-                    <h2 className='font-display text-[14px] font-semibold text-neutral-900 m-0'>Business Organization</h2>
-                  </div>
-                  <div
-                    onClick={() => router.push(`/business/${org.uuid}`)}
-                    className='flex items-center gap-3 p-3.5 bg-[#FAFCFB] border border-neutral-100 rounded-lg mb-3 cursor-pointer hover:bg-brand-50/40 hover:border-brand-200 transition-colors'
-                  >
-                    <div className='w-10 h-10 rounded-lg bg-gradient-to-br from-brand-200 to-brand-400 flex items-center justify-center font-display font-bold text-[14px] text-brand-700 flex-shrink-0'>
-                      {(org.name ?? '').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
-                    </div>
-                    <div className='font-semibold text-[13px] text-neutral-900 flex-1'>{org.name}</div>
-                    <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='text-neutral-400 flex-shrink-0'><polyline points='9 18 15 12 9 6' /></svg>
-                  </div>
-                  <div className='text-[12px] font-medium text-neutral-500 mb-2'>Applicable Stores ({org.merchants.length})</div>
-                  <PillList items={org.merchants} />
-                </div>
-              ))
-            })()}
 
           </div>
         </div>
