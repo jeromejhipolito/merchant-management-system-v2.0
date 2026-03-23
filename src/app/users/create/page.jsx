@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useState, useEffect, useCallback } from 'react'
+import { Suspense, useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import usePermissionGuard from '@/hooks/usePermissionGuard'
 import AppLayout from '@/components/layout/AppLayout'
@@ -47,10 +47,30 @@ function CreateUserPage () {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phoneNumber, setPhoneNumber] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [copied, setCopied] = useState(false)
   const [selectedRoleIds, setSelectedRoleIds] = useState(new Set())
   const [errors, setErrors] = useState({})
   const [isDirty, setIsDirty] = useState(false)
   const [lastUpdatedAt, setLastUpdatedAt] = useState(null)
+  const copyTimeoutRef = useRef(null)
+
+  const generatePassword = useCallback((length = 14) => {
+    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%&*'
+    const generated = Array.from({ length }, () => chars[Math.floor(Math.random() * chars.length)]).join('')
+    setPassword(generated)
+    setShowPassword(true)
+    setIsDirty(true)
+  }, [])
+
+  const copyPassword = useCallback(() => {
+    if (!password) return
+    navigator.clipboard.writeText(password)
+    setCopied(true)
+    if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current)
+    copyTimeoutRef.current = setTimeout(() => setCopied(false), 2000)
+  }, [password])
 
   useEffect(() => {
     if (!isDirty) return
@@ -95,6 +115,8 @@ function CreateUserPage () {
     const newErrors = {}
     if (!name.trim()) newErrors.name = 'Name is required'
     if (!isEditMode && !email.trim()) newErrors.email = 'Email is required'
+    if (!isEditMode && !password.trim()) newErrors.password = 'Password is required'
+    if (password.trim() && password.trim().length < 8) newErrors.password = 'Password must be at least 8 characters'
     if (selectedRoleIds.size === 0) newErrors.roles = 'At least one role must be selected'
 
     if (Object.keys(newErrors).length > 0) {
@@ -110,6 +132,7 @@ function CreateUserPage () {
           name: name.trim(),
           role_ids: roleIds,
           ...(phoneNumber.trim() ? { phone_number: phoneNumber.trim() } : {}),
+          ...(password.trim() ? { password: password.trim() } : {}),
           ...(lastUpdatedAt ? { updated_at: lastUpdatedAt } : {})
         }
         await updateUser(ENDPOINTS.users.detail(editId), payload)
@@ -118,11 +141,12 @@ function CreateUserPage () {
         const payload = {
           name: name.trim(),
           email: email.trim(),
+          password: password.trim(),
           role_ids: roleIds,
           ...(phoneNumber.trim() ? { phone_number: phoneNumber.trim() } : {})
         }
         await createUser(ENDPOINTS.users.list, payload)
-        showToast({ title: 'User invited', description: `An invitation has been sent to ${email.trim()}.` })
+        showToast({ title: 'User created', description: `${name.trim()} has been created successfully.` })
       }
       setTimeout(() => router.push('/users'), 500)
     } catch (err) {
@@ -133,7 +157,7 @@ function CreateUserPage () {
         setErrors({ general: err?.message || err?.text || 'Failed to save user' })
       }
     }
-  }, [name, email, phoneNumber, selectedRoleIds, isEditMode, editId, createUser, updateUser, router, showToast])
+  }, [name, email, password, phoneNumber, selectedRoleIds, isEditMode, editId, createUser, updateUser, router, showToast])
 
   const breadcrumbs = ['Admin', 'Users & Roles', isEditMode ? 'Edit User' : 'Invite User']
 
@@ -157,7 +181,7 @@ function CreateUserPage () {
           <p className='text-[14px] text-neutral-500'>
             {isEditMode
               ? 'Update user information and role assignments'
-              : 'Send an invitation to a new platform user. A password will be auto-generated and emailed.'}
+              : 'Create a new platform user with a generated password.'}
           </p>
         </div>
 
@@ -260,19 +284,67 @@ function CreateUserPage () {
           </FormCard>
         </div>
 
-        {!isEditMode && (
-          <div className='mt-5 bg-blue-50 border border-blue-200 rounded-lg p-4'>
-            <div className='flex items-start gap-2.5'>
-              <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='#3B82F6' strokeWidth='2' className='flex-shrink-0 mt-0.5'>
-                <circle cx='12' cy='12' r='10' /><line x1='12' y1='8' x2='12' y2='12' /><line x1='12' y1='16' x2='12.01' y2='16' />
-              </svg>
-              <div>
-                <div className='text-[13px] font-semibold text-blue-700 mb-0.5'>Password auto-generated</div>
-                <div className='text-[12px] text-blue-600'>A secure password will be automatically generated and sent to the user&apos;s email address. They can change it after their first login.</div>
-              </div>
+        <div className='mt-5'>
+          <FormCard
+            icon={<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><rect x='3' y='11' width='18' height='11' rx='2' ry='2' /><path d='M7 11V7a5 5 0 0 1 10 0v4' /></svg>}
+            title={isEditMode ? 'Change Password' : 'Password'}
+          >
+            <div className='space-y-3'>
+              <FormField label={isEditMode ? 'New Password' : 'Password'} required={!isEditMode}>
+                <div className='flex items-center gap-2'>
+                  <div className='relative flex-1'>
+                    <TextInput
+                      name='password'
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder={isEditMode ? 'Leave blank to keep current password' : 'Enter or generate a password'}
+                      value={password}
+                      onChange={(e) => { setPassword(e.target.value); setIsDirty(true) }}
+                    />
+                    <button
+                      type='button'
+                      onClick={() => setShowPassword((v) => !v)}
+                      className='absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 transition-colors bg-transparent border-none cursor-pointer p-1'
+                      tabIndex={-1}
+                    >
+                      {showPassword
+                        ? <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><path d='M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24' /><line x1='1' y1='1' x2='23' y2='23' /></svg>
+                        : <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><path d='M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z' /><circle cx='12' cy='12' r='3' /></svg>}
+                    </button>
+                  </div>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    onClick={() => generatePassword()}
+                    className='flex-shrink-0 whitespace-nowrap'
+                  >
+                    Generate
+                  </Button>
+                  <button
+                    type='button'
+                    onClick={copyPassword}
+                    disabled={!password}
+                    className={`flex-shrink-0 p-2 rounded-lg border transition-all cursor-pointer ${
+                      copied
+                        ? 'bg-green-50 border-green-300 text-green-600'
+                        : 'bg-white border-neutral-200 text-neutral-500 hover:border-neutral-300 hover:text-neutral-700'
+                    } ${!password ? 'opacity-40 cursor-not-allowed' : ''}`}
+                    title={copied ? 'Copied!' : 'Copy password'}
+                  >
+                    {copied
+                      ? <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><polyline points='20 6 9 17 4 12' /></svg>
+                      : <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><rect x='9' y='9' width='13' height='13' rx='2' ry='2' /><path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' /></svg>}
+                  </button>
+                </div>
+                {errors.password && <p className='text-red-500 text-[12px] mt-1'>{Array.isArray(errors.password) ? errors.password[0] : errors.password}</p>}
+              </FormField>
+              <p className='text-[12px] text-neutral-400'>
+                {isEditMode
+                  ? 'Enter a new password to change it. Leave blank to keep the current password. Minimum 8 characters.'
+                  : 'Generate a secure password and share it directly with the user. Minimum 8 characters.'}
+              </p>
             </div>
-          </div>
-        )}
+          </FormCard>
+        </div>
 
         <div className='flex items-center justify-between mt-8 pt-6 border-t border-neutral-200'>
           <Button variant='outline' onClick={() => router.push('/users')}>Cancel</Button>
