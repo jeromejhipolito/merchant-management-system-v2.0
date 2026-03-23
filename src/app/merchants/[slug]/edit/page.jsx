@@ -276,41 +276,42 @@ export default function EditMerchantPage () {
             icon={<svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5' strokeLinecap='round' strokeLinejoin='round'><circle cx='12' cy='12' r='10'/><line x1='12' y1='8' x2='12' y2='12'/><line x1='12' y1='16' x2='12.01' y2='16'/></svg>}
             title='General Information'
           >
-            <div className='flex items-start gap-5 mb-4'>
-              <div className='flex-1'>
-                <FormField label='Business Name' required error={errors.business_name?.message}>
-                  <TextInput
-                    placeholder='Enter business name'
-                    {...register('business_name', { required: 'Business name is required', maxLength: { value: 100, message: 'Max 100 characters' } })}
-                  />
-                </FormField>
-              </div>
-              <div className='flex flex-col items-center gap-1.5 pt-[22px] flex-shrink-0'>
-                {logoPreview ? (
-                  <div className='relative w-[56px] h-[56px] rounded-xl overflow-hidden border border-neutral-200'>
-                    <img src={logoPreview} alt='Merchant logo' className='w-full h-full object-cover' />
-                    <button
-                      type='button'
-                      onClick={handleLogoRemove}
-                      disabled={logoUploading}
-                      className='absolute -top-0.5 -right-0.5 w-4 h-4 bg-error text-white rounded-full flex items-center justify-center text-[9px] leading-none shadow cursor-pointer hover:bg-error/80 border-none disabled:opacity-50'
-                    >
-                      ×
-                    </button>
-                  </div>
-                ) : (
-                  <div className='w-[56px] h-[56px] rounded-xl border-2 border-dashed border-neutral-200 flex items-center justify-center'>
-                    <svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.5' className='text-neutral-300'>
-                      <rect x='3' y='3' width='18' height='18' rx='2' /><circle cx='8.5' cy='8.5' r='1.5' /><polyline points='21 15 16 10 5 21' />
-                    </svg>
-                  </div>
-                )}
-                <label className='text-[10px] font-medium text-action hover:text-action/80 cursor-pointer transition-colors'>
-                  {logoUploading ? 'Uploading...' : logoPreview ? 'Change' : 'Add Logo'}
-                  <input type='file' accept='image/jpeg,image/png,image/svg+xml' onChange={handleLogoUpload} className='hidden' disabled={logoUploading} />
-                </label>
-              </div>
-            </div>
+            <FormRow cols={2}>
+              <FormField label='Business Name' required error={errors.business_name?.message}>
+                <TextInput
+                  placeholder='Enter business name'
+                  {...register('business_name', { required: 'Business name is required', maxLength: { value: 100, message: 'Max 100 characters' } })}
+                />
+              </FormField>
+              <FormField label='Merchant Logo'>
+                <div className='flex items-center gap-3'>
+                  {logoPreview ? (
+                    <div className='relative w-[40px] h-[40px] rounded-lg overflow-hidden border border-neutral-200 flex-shrink-0'>
+                      <img src={logoPreview} alt='Merchant logo' className='w-full h-full object-cover' />
+                      <button
+                        type='button'
+                        onClick={handleLogoRemove}
+                        disabled={logoUploading}
+                        className='absolute -top-0.5 -right-0.5 w-4 h-4 bg-error text-white rounded-full flex items-center justify-center text-[9px] leading-none shadow cursor-pointer hover:bg-error/80 border-none disabled:opacity-50'
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ) : (
+                    <div className='w-[40px] h-[40px] rounded-lg border-2 border-dashed border-neutral-200 flex items-center justify-center flex-shrink-0'>
+                      <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.5' className='text-neutral-300'>
+                        <rect x='3' y='3' width='18' height='18' rx='2' /><circle cx='8.5' cy='8.5' r='1.5' /><polyline points='21 15 16 10 5 21' />
+                      </svg>
+                    </div>
+                  )}
+                  <label className='inline-flex items-center gap-1.5 px-3 py-2 text-[12px] font-medium text-action border border-action/30 rounded-lg bg-action-light hover:bg-action/15 transition-colors cursor-pointer'>
+                    {logoUploading ? 'Uploading...' : logoPreview ? 'Change Logo' : 'Upload Logo'}
+                    <input type='file' accept='image/jpeg,image/png,image/svg+xml' onChange={handleLogoUpload} className='hidden' disabled={logoUploading} />
+                  </label>
+                  <span className='text-[11px] text-neutral-400'>Optional</span>
+                </div>
+              </FormField>
+            </FormRow>
             <FormRow cols={2}>
               <FormField label='Branch Name' required error={errors.branch_name?.message}>
                 <TextInput
