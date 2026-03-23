@@ -219,7 +219,7 @@ export default function CreateAdPage () {
         headers: { 'Content-Type': 'multipart/form-data' }
       })
       showToast({ title: 'Ad created successfully', description: 'Your ad is now pending review.', variant: 'success' })
-      router.push('/ads?tab=for_review')
+      router.push('/ads')
     } catch (err) {
       if (err?.errors) {
         setErrors(err.errors)
