@@ -119,7 +119,22 @@ export default function AdDetailPage () {
   const { permissions } = useAuthStore()
   const canEdit = permissions.includes('ads.update')
   const canDelete = permissions.includes('ads.delete')
+  const canUpdateStatus = permissions.includes('ads.updateStatus') || permissions.includes('ads.update')
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [statusLoading, setStatusLoading] = useState(null)
+
+  const handleStatusUpdate = async (status) => {
+    setStatusLoading(status)
+    try {
+      await api.post(ENDPOINTS.ads.updateStatus(id), { status })
+      showToast({ title: 'Status updated', description: `Ad status changed to ${status.replace(/_/g, ' ')}` })
+      router.push('/ads')
+    } catch (err) {
+      showToast({ title: 'Failed to update status', description: err?.message || 'Please try again.', variant: 'error' })
+    } finally {
+      setStatusLoading(null)
+    }
+  }
 
   const handleDelete = async () => {
     try {
@@ -212,6 +227,30 @@ export default function AdDetailPage () {
               <Button variant='action' onClick={handleRestore} disabled={isRestoring}>
                 <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='mr-1.5'><polyline points='1 4 1 10 7 10' /><path d='M3.51 15a9 9 0 1 0 2.13-9.36L1 10' /></svg>
                 {isRestoring ? 'Restoring...' : 'Restore'}
+              </Button>
+            )}
+            {!isInactive && canUpdateStatus && attrs.status === 'for_review' && (
+              <>
+                <Button variant='action' onClick={() => handleStatusUpdate('running')} disabled={statusLoading === 'running'}>
+                  <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='mr-1.5'><polyline points='20 6 9 17 4 12' /></svg>
+                  {statusLoading === 'running' ? 'Approving...' : 'Approve'}
+                </Button>
+                <Button variant='outline' className='border-red-200 text-red-600 hover:bg-red-50' onClick={() => handleStatusUpdate('rejected')} disabled={statusLoading === 'rejected'}>
+                  <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='mr-1.5'><line x1='18' y1='6' x2='6' y2='18' /><line x1='6' y1='6' x2='18' y2='18' /></svg>
+                  {statusLoading === 'rejected' ? 'Rejecting...' : 'Reject'}
+                </Button>
+              </>
+            )}
+            {!isInactive && canUpdateStatus && attrs.status === 'running' && (
+              <Button variant='outline' onClick={() => handleStatusUpdate('paused')} disabled={statusLoading === 'paused'}>
+                <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='mr-1.5'><rect x='6' y='4' width='4' height='16' /><rect x='14' y='4' width='4' height='16' /></svg>
+                {statusLoading === 'paused' ? 'Pausing...' : 'Pause'}
+              </Button>
+            )}
+            {!isInactive && canUpdateStatus && attrs.status === 'paused' && (
+              <Button variant='action' onClick={() => handleStatusUpdate('continue')} disabled={statusLoading === 'continue'}>
+                <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='mr-1.5'><polygon points='5 3 19 12 5 21 5 3' /></svg>
+                {statusLoading === 'continue' ? 'Resuming...' : 'Resume'}
               </Button>
             )}
             {!isInactive && canEdit && (
@@ -321,25 +360,6 @@ export default function AdDetailPage () {
                 </div>
               </div>
             )}
-
-            <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm'>
-              <span className='font-display text-[14px] font-semibold text-neutral-900 block mb-4'>Admin Notes &amp; Remarks</span>
-              {attrs.notes ? (
-                <div className='bg-[#FEF3C7] border border-[#FDE68A] rounded-lg p-3 mb-3'>
-                  <div className='text-[11px] font-semibold text-neutral-500 uppercase tracking-wide mb-1'>Notes</div>
-                  <div className='text-[13px] text-neutral-800'>{attrs.notes}</div>
-                </div>
-              ) : null}
-              {attrs.remarks ? (
-                <div className='bg-neutral-50 border border-neutral-200 rounded-lg p-3'>
-                  <div className='text-[11px] font-semibold text-neutral-500 uppercase tracking-wide mb-1'>Remarks</div>
-                  <div className='text-[13px] text-neutral-800'>{attrs.remarks}</div>
-                </div>
-              ) : null}
-              {!attrs.notes && !attrs.remarks && (
-                <div className='text-center py-4 text-[13px] text-neutral-400'>No notes or remarks</div>
-              )}
-            </div>
 
             <ActivityLogCard adId={id} />
           </div>

@@ -84,7 +84,7 @@ export default function EditAdPage () {
   const [errors, setErrors] = useState({})
   const [termsOpen, setTermsOpen] = useState(false)
   const [initialized, setInitialized] = useState(false)
-  const existingBannerUrl = rawAd?.media?.ads_banners || null
+  const existingBannerUrl = rawAd?.meta?.media?.ads_banners || rawAd?.media?.ads_banners || null
   const closeTerms = useCallback(() => setTermsOpen(false), [])
 
   useEffect(() => {
