@@ -35,6 +35,31 @@ function formatCurrency (value) {
   return `₱${num.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
+function PillList ({ items, displayKey = 'name', limit = 10 }) {
+  const [showAll, setShowAll] = useState(false)
+  const visible = showAll ? items : items.slice(0, limit)
+  return (
+    <div>
+      <div className='flex flex-wrap gap-2'>
+        {visible.map((item) => (
+          <span key={item.id} className='inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-medium bg-brand-50 text-brand-700 border border-brand-200'>
+            {item[displayKey]}
+          </span>
+        ))}
+      </div>
+      {items.length > limit && (
+        <button
+          type='button'
+          onClick={() => setShowAll(!showAll)}
+          className='mt-2 text-[12px] font-semibold text-brand-600 hover:text-brand-700 bg-transparent border-0 cursor-pointer p-0 transition-colors'
+        >
+          {showAll ? 'Show less' : `See more (${items.length - limit} more)`}
+        </button>
+      )}
+    </div>
+  )
+}
+
 export default function CouponDetailPage () {
   const { id } = useParams()
   const router = useRouter()
@@ -288,23 +313,6 @@ export default function CouponDetailPage () {
               </div>
             </div>
 
-            <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm'>
-              <div className='flex items-center justify-between mb-5'>
-                <h2 className='font-display text-[14px] font-semibold text-neutral-900 m-0'>Applicable Stores ({stores.length})</h2>
-              </div>
-              {stores.length === 0 ? (
-                <div className='text-[13px] text-neutral-400 text-center py-4'>No applicable merchants assigned</div>
-              ) : (
-                <div className='flex flex-wrap gap-2'>
-                  {stores.map((merchant) => (
-                    <div key={merchant.id} className='flex items-center gap-1.5 px-3 py-1.5 bg-[#FAFCFB] border border-neutral-200 rounded-lg text-[12px] font-medium text-neutral-700'>
-                      <span className='w-1.5 h-1.5 rounded-full bg-[#16A34A]' />
-                      {merchant.name || `Store ${merchant.id}`}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
           </div>
 
           <div className='flex flex-col gap-5'>
@@ -323,33 +331,82 @@ export default function CouponDetailPage () {
               ))}
             </div>
 
-            {stores.length > 0 && (
-              <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm'>
-                <div className='flex items-center justify-between mb-4'>
-                  <h2 className='font-display text-[14px] font-semibold text-neutral-900 m-0'>Applicable Merchants ({stores.length})</h2>
+            {stores.length > 0 && (() => {
+              const orgs = {}
+              stores.forEach((m) => {
+                const orgName = m.business_organization_name || 'Unknown'
+                const orgId = m.business_organization_id || 'none'
+                const orgUuid = m.business_organization_uuid || orgId
+                if (!orgs[orgId]) orgs[orgId] = { name: orgName, uuid: orgUuid, merchants: [] }
+                orgs[orgId].merchants.push(m)
+              })
+              return Object.entries(orgs).map(([orgId, org]) => (
+                <div key={orgId} className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm'>
+                  <div className='flex items-center justify-between mb-4'>
+                    <h2 className='font-display text-[14px] font-semibold text-neutral-900 m-0'>Business Organization</h2>
+                  </div>
+                  <div
+                    onClick={() => router.push(`/business/${org.uuid}`)}
+                    className='flex items-center gap-3 p-3.5 bg-[#FAFCFB] border border-neutral-100 rounded-lg mb-3 cursor-pointer hover:bg-brand-50/40 hover:border-brand-200 transition-colors'
+                  >
+                    <div className='w-10 h-10 rounded-lg bg-gradient-to-br from-brand-200 to-brand-400 flex items-center justify-center font-display font-bold text-[14px] text-brand-700 flex-shrink-0'>
+                      {(org.name ?? '').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
+                    </div>
+                    <div className='font-semibold text-[13px] text-neutral-900 flex-1'>{org.name}</div>
+                    <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='text-neutral-400 flex-shrink-0'><polyline points='9 18 15 12 9 6' /></svg>
+                  </div>
+                  <div className='text-[12px] font-medium text-neutral-500 mb-2'>Applicable Stores ({org.merchants.length})</div>
+                  <PillList items={org.merchants} />
                 </div>
-                <div className='flex flex-col gap-2'>
-                  {stores.map((m) => (
-                    <div key={m.id} className='flex items-center gap-3 p-3.5 bg-[#FAFCFB] border border-neutral-100 rounded-lg'>
-                      <div className='w-10 h-10 rounded-lg bg-gradient-to-br from-brand-200 to-brand-400 flex items-center justify-center font-display font-bold text-[14px] text-brand-700 flex-shrink-0'>
-                        {(m.name ?? '').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
+              ))
+            })()}
+
+            <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm'>
+              <h2 className='font-display text-[14px] font-semibold text-neutral-900 mb-4'>Coupon Preview</h2>
+              <div className='bg-gradient-to-br from-brand-50 to-[#E8F5EC] border border-brand-200 rounded-xl overflow-hidden'>
+                {(coupon?.banner_url || coupon?.banner) && (
+                  <img src={coupon.banner_url || coupon.banner} alt='Coupon banner' className='w-full h-[140px] object-cover' />
+                )}
+                <div className='p-4'>
+                  <div className='flex items-start justify-between gap-3 mb-3'>
+                    <div className='flex-1 min-w-0'>
+                      <div className='text-[15px] font-bold text-neutral-900 truncate'>{coupon?.title ?? coupon?.name ?? '—'}</div>
+                      <div className='text-[12px] text-neutral-500 mt-0.5 line-clamp-2'>{coupon?.description ?? ''}</div>
+                    </div>
+                    <div className='flex-shrink-0 text-right'>
+                      <div className='text-[24px] font-bold text-[#16A34A] leading-tight'>
+                        {coupon?.discount_type === 'percentage'
+                          ? `${coupon?.discount_value ?? 0}%`
+                          : formatCurrency(coupon?.discount_value)}
                       </div>
-                      <div>
-                        <div className='font-semibold text-[13px] text-neutral-900'>{m.name}</div>
-                        <div className='text-[11px] text-neutral-400 mt-0.5'>{m.category ?? ''}{m.plan ? ` · ${m.plan}` : ''}</div>
+                      <div className='text-[10px] uppercase tracking-wider text-neutral-400 font-semibold'>
+                        {coupon?.discount_type === 'percentage' ? 'off' : 'discount'}
                       </div>
                     </div>
-                  ))}
+                  </div>
+                  <div className='flex items-center gap-2 mb-3'>
+                    <div className='font-mono text-[13px] font-bold text-brand-700 bg-white border border-dashed border-brand-300 rounded-md px-3 py-1.5 tracking-[1.5px]'>
+                      {coupon?.coupon_code ?? coupon?.code ?? '—'}
+                    </div>
+                    <StatusBadge status={coupon?.status} />
+                  </div>
+                  <div className='flex items-center gap-4 text-[11px] text-neutral-400'>
+                    {coupon?.min_spend && (
+                      <span>Min. spend {formatCurrency(coupon.min_spend)}</span>
+                    )}
+                    {coupon?.coupon_start && coupon?.coupon_expiry && (
+                      <span>{formatDate(coupon.coupon_start)} — {formatDate(coupon.coupon_expiry)}</span>
+                    )}
+                  </div>
+                  {stores.length > 0 && (
+                    <div className='flex items-center gap-1.5 mt-2.5 text-[11px] text-neutral-400'>
+                      <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.8'><path d='M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z' /><polyline points='9 22 9 12 15 12 15 22' /></svg>
+                      {stores.length === 1 ? stores[0].name : `${stores.length} stores`}
+                    </div>
+                  )}
                 </div>
               </div>
-            )}
-
-            {(coupon?.banner_url || coupon?.banner) && (
-              <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm'>
-                <h2 className='font-display text-[14px] font-semibold text-neutral-900 mb-4'>Coupon Banner</h2>
-                <img src={coupon.banner_url || coupon.banner} alt='Coupon banner' className='w-[320px] h-[200px] rounded-lg object-cover' />
-              </div>
-            )}
+            </div>
           </div>
         </div>
 
