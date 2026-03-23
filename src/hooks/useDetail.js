@@ -13,7 +13,7 @@ export default function useDetail (endpointFn, id, { enabled = true, include } =
 
   const raw = data?.data || null
   const normalized = Array.isArray(raw) ? raw[0] : raw
-  const meta = data?.meta || null
+  const meta = normalized?.meta || data?.meta || null
 
   return {
     data: normalized || null,
