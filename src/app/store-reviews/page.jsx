@@ -9,7 +9,9 @@ import KPIStrip from '@/components/ui/KPIStrip'
 import Skeleton from '@/components/ui/Skeleton'
 import Pagination from '@/components/ui/Pagination'
 import useList from '@/hooks/useList'
+import useDebouncedValue from '@/hooks/useDebouncedValue'
 import { ENDPOINTS } from '@/lib/endpoints'
+import AsyncFilterSelect from '@/components/ui/AsyncFilterSelect'
 
 function StarRating ({ rating, size = 13 }) {
   return (
@@ -54,7 +56,7 @@ const defaultKpis = [
     icon: <svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'><polygon points='12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2' /></svg>
   },
   {
-    label: 'With Photos',
+    label: 'With Media',
     value: '—',
     color: 'green',
     icon: <svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'><rect x='3' y='3' width='18' height='18' rx='2' ry='2' /><circle cx='8.5' cy='8.5' r='1.5' /><polyline points='21 15 16 10 5 21' /></svg>
@@ -73,24 +75,29 @@ export default function StoreReviewsPage () {
   const [search, setSearch] = useQueryState('q', parseAsString.withDefault(''))
   const [ratingFilter, setRatingFilter] = useQueryState('rating', parseAsString.withDefault(''))
   const [merchantFilter, setMerchantFilter] = useQueryState('merchant', parseAsString.withDefault(''))
+  const [statusFilter, setStatusFilter] = useQueryState('status', parseAsString.withDefault(''))
+  const [dateFrom, setDateFrom] = useQueryState('from', parseAsString.withDefault(''))
+  const [dateTo, setDateTo] = useQueryState('to', parseAsString.withDefault(''))
+  const [sortBy, setSortBy] = useQueryState('sort', parseAsString.withDefault(''))
   const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1))
-
-  const { data: merchantsList } = useList(ENDPOINTS.merchants.list, {
-    params: { per_page: 100, sort: 'name' }
-  })
+  const debouncedSearch = useDebouncedValue(search, 300)
 
   const { data, meta, isLoading } = useList(ENDPOINTS.storeReviews.list, {
     params: {
       page,
-      'filter[q]': search || undefined,
+      sort: sortBy || '-created_at',
+      'filter[q]': debouncedSearch || undefined,
       'filter[ratings]': ratingFilter || undefined,
       'filter[merchant_id]': merchantFilter || undefined,
+      'filter[status]': statusFilter || undefined,
+      'filter[created_at_range]': (dateFrom && dateTo) ? `${dateFrom},${dateTo}` : undefined,
       include: 'customer,merchant'
     }
   })
 
   if (!hasAccess) return null
 
+  const activeFilterCount = [search, ratingFilter, merchantFilter, statusFilter, dateFrom && dateTo ? 'date' : '', sortBy].filter(Boolean).length
   const total = meta?.total || 0
   const reviews = data || []
   const avgRating = reviews.length > 0
@@ -148,17 +155,14 @@ export default function StoreReviewsPage () {
           />
         </div>
 
-        <select
+        <AsyncFilterSelect
+          endpoint={ENDPOINTS.merchants.list}
           value={merchantFilter}
-          onChange={(e) => { setMerchantFilter(e.target.value || null); setPage(null) }}
+          onChange={(val) => { setMerchantFilter(val || null); setPage(null) }}
+          placeholder='All Merchants'
+          formatLabel={(m) => `${m.name || m.business_name}${m.code ? ` (${m.code})` : ''}`}
           aria-label='Filter by merchant'
-          className='h-9 bg-neutral-50 border border-neutral-200 rounded-lg px-2.5 text-[13px] text-neutral-700 outline-none focus:border-action cursor-pointer max-w-[200px]'
-        >
-          <option value=''>All Merchants</option>
-          {(merchantsList || []).map(m => (
-            <option key={m.id} value={String(m.id)}>{m.name || m.business_name}</option>
-          ))}
-        </select>
+        />
 
         <select
           value={ratingFilter}
@@ -174,7 +178,57 @@ export default function StoreReviewsPage () {
           <option value='1'>⭐ 1 Star</option>
         </select>
 
-        <div className='ml-auto'>
+        <select
+          value={statusFilter}
+          onChange={(e) => { setStatusFilter(e.target.value || null); setPage(null) }}
+          aria-label='Filter by status'
+          className='h-9 bg-neutral-50 border border-neutral-200 rounded-lg px-2.5 text-[13px] text-neutral-700 outline-none focus:border-action cursor-pointer'
+        >
+          <option value=''>All Statuses</option>
+          <option value='active'>Active</option>
+          <option value='inactive'>Inactive</option>
+        </select>
+
+        <select
+          value={sortBy}
+          onChange={(e) => { setSortBy(e.target.value || null); setPage(null) }}
+          aria-label='Sort reviews'
+          className='h-9 bg-neutral-50 border border-neutral-200 rounded-lg px-2.5 text-[13px] text-neutral-700 outline-none focus:border-action cursor-pointer'
+        >
+          <option value=''>Newest First</option>
+          <option value='created_at'>Oldest First</option>
+          <option value='-ratings'>Highest Rating</option>
+          <option value='ratings'>Lowest Rating</option>
+        </select>
+
+        <div className='flex items-center gap-1.5'>
+          <input
+            type='date'
+            value={dateFrom}
+            onChange={(e) => { setDateFrom(e.target.value || null); setPage(null) }}
+            aria-label='Date from'
+            className='h-9 bg-neutral-50 border border-neutral-200 rounded-lg px-2 text-[13px] text-neutral-700 outline-none focus:border-action cursor-pointer'
+          />
+          <span className='text-[12px] text-neutral-400'>to</span>
+          <input
+            type='date'
+            value={dateTo}
+            onChange={(e) => { setDateTo(e.target.value || null); setPage(null) }}
+            aria-label='Date to'
+            className='h-9 bg-neutral-50 border border-neutral-200 rounded-lg px-2 text-[13px] text-neutral-700 outline-none focus:border-action cursor-pointer'
+          />
+        </div>
+
+        <div className='ml-auto flex items-center gap-2'>
+          {activeFilterCount > 0 && (
+            <button
+              onClick={() => { setSearch(null); setRatingFilter(null); setMerchantFilter(null); setStatusFilter(null); setDateFrom(null); setDateTo(null); setSortBy(null); setPage(null) }}
+              className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-medium bg-red-50 text-red-600 hover:bg-red-100 transition-colors cursor-pointer border-none'
+            >
+              <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><path d='M18 6L6 18M6 6l12 12' /></svg>
+              Clear {activeFilterCount} filter{activeFilterCount > 1 ? 's' : ''}
+            </button>
+          )}
           <span className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold bg-action-light text-action'>
             {meta?.total ?? 0} reviews
           </span>
@@ -238,7 +292,7 @@ export default function StoreReviewsPage () {
                       )}
                       {mediaCount > 0 && (
                         <span className='text-[11px] text-neutral-400'>
-                          📷 {mediaCount} photo{mediaCount > 1 ? 's' : ''}
+                          🎬 {mediaCount} media
                         </span>
                       )}
                       {hasReply && (
