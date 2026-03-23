@@ -1216,17 +1216,20 @@ export default function MerchantDetailPage () {
 
           <div className='flex items-start justify-between mb-7 gap-4'>
             <div className='flex items-start gap-4'>
-              {(merchantMeta?.media?.logo || merchant?.business_organization_logo) ? (
-                <img
-                  src={merchantMeta?.media?.logo || merchant?.business_organization_logo}
-                  alt={merchant?.name}
-                  className='w-14 h-14 rounded-xl object-cover border border-neutral-200 flex-shrink-0'
-                />
-              ) : (
-                <div className='w-14 h-14 rounded-xl bg-brand-50 border border-neutral-200 flex items-center justify-center flex-shrink-0'>
-                  <span className='text-[18px] font-bold text-brand-600'>{(merchant?.name || '?').charAt(0).toUpperCase()}</span>
-                </div>
-              )}
+              {(() => {
+                const logoSrc = (merchantMeta?.media?.logo || merchant?.business_organization_logo || '').trim()
+                return logoSrc ? (
+                  <img
+                    src={logoSrc}
+                    alt={merchant?.name}
+                    className='w-14 h-14 rounded-xl object-cover border border-neutral-200 flex-shrink-0'
+                  />
+                ) : (
+                  <div className='w-14 h-14 rounded-xl bg-brand-50 border border-neutral-200 flex items-center justify-center flex-shrink-0'>
+                    <span className='text-[18px] font-bold text-brand-600'>{(merchant?.name || '?').charAt(0).toUpperCase()}</span>
+                  </div>
+                )
+              })()}
               <div className='flex flex-col gap-2'>
                 <h1 className='font-display text-[26px] font-bold text-neutral-900 leading-tight'>{merchant?.name ?? '—'}</h1>
                 <div className='flex items-center gap-2.5 flex-wrap'>

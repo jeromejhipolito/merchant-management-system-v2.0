@@ -14,6 +14,7 @@ import PaginatedCheckList from '@/components/ui/PaginatedCheckList'
 import Button from '@/components/ui/Button'
 import Toast from '@/components/ui/Toast'
 import useToast from '@/hooks/useToast'
+import ImageCropper from '@/components/ui/ImageCropper'
 import api from '@/lib/api'
 import { ENDPOINTS } from '@/lib/endpoints'
 
@@ -29,6 +30,7 @@ export default function EnrollMerchantPage () {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [logoFile, setLogoFile] = useState(null)
   const [logoPreview, setLogoPreview] = useState(null)
+  const [cropSrc, setCropSrc] = useState(null)
 
   const { register, handleSubmit, setValue, watch, formState: { errors, isDirty }, setError: setFieldError } = useForm({
     defaultValues: {
@@ -84,11 +86,17 @@ export default function EnrollMerchantPage () {
     setValue('password', generatePassword())
   }
 
-  function handleLogoSelect (e) {
+  function handleLogoFileSelect (e) {
     const file = e.target.files?.[0]
     if (!file) return
-    setLogoFile(file)
-    setLogoPreview(URL.createObjectURL(file))
+    setCropSrc(URL.createObjectURL(file))
+    e.target.value = ''
+  }
+
+  function handleLogoCropDone (croppedFile, previewUrl) {
+    setCropSrc(null)
+    setLogoFile(croppedFile)
+    setLogoPreview(previewUrl)
   }
 
   async function onSubmit (data) {
@@ -181,7 +189,7 @@ export default function EnrollMerchantPage () {
               <FormField label='Merchant Logo'>
                 <div className='flex items-center gap-3'>
                   {logoPreview ? (
-                    <div className='relative w-[40px] h-[40px] rounded-lg overflow-hidden border border-neutral-200 flex-shrink-0'>
+                    <div className='relative w-[64px] h-[64px] rounded-lg overflow-hidden border border-neutral-200 flex-shrink-0'>
                       <img src={logoPreview} alt='Merchant logo' className='w-full h-full object-cover' />
                       <button
                         type='button'
@@ -192,7 +200,7 @@ export default function EnrollMerchantPage () {
                       </button>
                     </div>
                   ) : (
-                    <div className='w-[40px] h-[40px] rounded-lg border-2 border-dashed border-neutral-200 flex items-center justify-center flex-shrink-0'>
+                    <div className='w-[64px] h-[64px] rounded-lg border-2 border-dashed border-neutral-200 flex items-center justify-center flex-shrink-0'>
                       <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.5' className='text-neutral-300'>
                         <rect x='3' y='3' width='18' height='18' rx='2' /><circle cx='8.5' cy='8.5' r='1.5' /><polyline points='21 15 16 10 5 21' />
                       </svg>
@@ -200,7 +208,7 @@ export default function EnrollMerchantPage () {
                   )}
                   <label className='inline-flex items-center gap-1.5 px-3 py-2 text-[12px] font-medium text-action border border-action/30 rounded-lg bg-action-light hover:bg-action/15 transition-colors cursor-pointer'>
                     {logoPreview ? 'Change Logo' : 'Upload Logo'}
-                    <input type='file' accept='image/jpeg,image/png,image/svg+xml' onChange={handleLogoSelect} className='hidden' />
+                    <input type='file' accept='image/jpeg,image/png,image/svg+xml' onChange={handleLogoFileSelect} className='hidden' />
                   </label>
                   <span className='text-[11px] text-neutral-400'>Optional</span>
                 </div>
@@ -435,6 +443,18 @@ export default function EnrollMerchantPage () {
           </div>
         </form>
       </div>
+
+      {cropSrc && (
+        <ImageCropper
+          src={cropSrc}
+          fileName='merchant-logo.jpg'
+          aspect={1}
+          outputWidth={300}
+          outputHeight={300}
+          onCropDone={handleLogoCropDone}
+          onCancel={() => setCropSrc(null)}
+        />
+      )}
     </AppLayout>
   )
 }
