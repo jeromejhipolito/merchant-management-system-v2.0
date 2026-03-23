@@ -16,7 +16,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 vi.mock('@/hooks/usePermissionGuard', () => ({
-  default: () => true
+  default: vi.fn(() => true)
 }))
 
 vi.mock('@/components/layout/AppLayout', () => ({
@@ -118,8 +118,474 @@ beforeEach(() => {
   })
 })
 
-describe('Create User Page — Password Feature', () => {
-  describe('Create Mode', () => {
+describe('Create User Page', () => {
+  describe('Page Rendering', () => {
+    it('renders page title and subtitle for create mode', () => {
+      render(<CreateUserPageWrapper />)
+
+      expect(screen.getByText('Invite New User')).toBeInTheDocument()
+      expect(screen.getByText('Create a new platform user with a generated password.')).toBeInTheDocument()
+    })
+
+    it('renders page title and subtitle for edit mode', () => {
+      mockSearchParams = new URLSearchParams('edit=1')
+      mockEditUserData = {
+        id: 1, name: 'Test', email: 'test@test.com',
+        roles: [{ id: 1, name: 'super admin' }], updated_at: '2026-03-19T00:00:00Z'
+      }
+      render(<CreateUserPageWrapper />)
+
+      expect(screen.getByText('Edit User')).toBeInTheDocument()
+      expect(screen.getByText('Update user information and role assignments')).toBeInTheDocument()
+    })
+
+    it('renders Back to Users button', () => {
+      render(<CreateUserPageWrapper />)
+
+      expect(screen.getByText('Back to Users')).toBeInTheDocument()
+    })
+
+    it('renders User Information card', () => {
+      render(<CreateUserPageWrapper />)
+
+      expect(screen.getByTestId('form-card-User Information')).toBeInTheDocument()
+    })
+
+    it('renders Role Assignment card', () => {
+      render(<CreateUserPageWrapper />)
+
+      expect(screen.getByTestId('form-card-Role Assignment')).toBeInTheDocument()
+    })
+
+    it('renders Cancel and Invite User buttons in create mode', () => {
+      render(<CreateUserPageWrapper />)
+
+      expect(screen.getByRole('button', { name: /cancel/i })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /invite user/i })).toBeInTheDocument()
+    })
+
+    it('renders Cancel and Update User buttons in edit mode', () => {
+      mockSearchParams = new URLSearchParams('edit=1')
+      mockEditUserData = {
+        id: 1, name: 'Test', email: 'test@test.com',
+        roles: [{ id: 1, name: 'super admin' }], updated_at: '2026-03-19T00:00:00Z'
+      }
+      render(<CreateUserPageWrapper />)
+
+      expect(screen.getByRole('button', { name: /cancel/i })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /update user/i })).toBeInTheDocument()
+    })
+
+    it('returns null when user has no access', async () => {
+      const { default: usePermissionGuard } = await import('@/hooks/usePermissionGuard')
+      vi.mocked(usePermissionGuard).mockReturnValueOnce(false)
+
+      const { container } = render(<CreateUserPageWrapper />)
+
+      await waitFor(() => {
+        expect(container.querySelector('[data-testid="app-layout"]')).not.toBeInTheDocument()
+      })
+    })
+  })
+
+  describe('User Information Fields', () => {
+    it('renders name field with placeholder', () => {
+      render(<CreateUserPageWrapper />)
+
+      const input = screen.getByTestId('input-name')
+      expect(input).toBeInTheDocument()
+      expect(input.placeholder).toBe('e.g., John Doe')
+    })
+
+    it('renders email field with placeholder', () => {
+      render(<CreateUserPageWrapper />)
+
+      const input = screen.getByTestId('input-email')
+      expect(input).toBeInTheDocument()
+      expect(input.placeholder).toBe('e.g., user@company.com')
+    })
+
+    it('renders phone number field with placeholder', () => {
+      render(<CreateUserPageWrapper />)
+
+      const input = screen.getByTestId('input-phone_number')
+      expect(input).toBeInTheDocument()
+      expect(input.placeholder).toBe('e.g., +63 912 345 6789')
+    })
+
+    it('name field accepts input', async () => {
+      const user = userEvent.setup()
+      render(<CreateUserPageWrapper />)
+
+      const input = screen.getByTestId('input-name')
+      await user.type(input, 'John Doe')
+      expect(input.value).toBe('John Doe')
+    })
+
+    it('email field accepts input', async () => {
+      const user = userEvent.setup()
+      render(<CreateUserPageWrapper />)
+
+      const input = screen.getByTestId('input-email')
+      await user.type(input, 'john@test.com')
+      expect(input.value).toBe('john@test.com')
+    })
+
+    it('phone field accepts input', async () => {
+      const user = userEvent.setup()
+      render(<CreateUserPageWrapper />)
+
+      const input = screen.getByTestId('input-phone_number')
+      await user.type(input, '+639123456789')
+      expect(input.value).toBe('+639123456789')
+    })
+
+    it('email is disabled in edit mode', () => {
+      mockSearchParams = new URLSearchParams('edit=1')
+      mockEditUserData = {
+        id: 1, name: 'Test', email: 'test@test.com',
+        roles: [{ id: 1, name: 'super admin' }], updated_at: '2026-03-19T00:00:00Z'
+      }
+      render(<CreateUserPageWrapper />)
+
+      const input = screen.getByTestId('input-email')
+      expect(input).toBeDisabled()
+    })
+
+    it('shows email cannot be changed message in edit mode', () => {
+      mockSearchParams = new URLSearchParams('edit=1')
+      mockEditUserData = {
+        id: 1, name: 'Test', email: 'test@test.com',
+        roles: [{ id: 1, name: 'super admin' }], updated_at: '2026-03-19T00:00:00Z'
+      }
+      render(<CreateUserPageWrapper />)
+
+      expect(screen.getByText('Email cannot be changed after creation')).toBeInTheDocument()
+    })
+
+    it('populates fields from edit data', () => {
+      mockSearchParams = new URLSearchParams('edit=1')
+      mockEditUserData = {
+        id: 1, name: 'Existing User', email: 'existing@test.com',
+        phone_number: '+639999999999',
+        roles: [{ id: 2, name: 'viewer' }], updated_at: '2026-03-19T00:00:00Z'
+      }
+      render(<CreateUserPageWrapper />)
+
+      expect(screen.getByTestId('input-name').value).toBe('Existing User')
+      expect(screen.getByTestId('input-email').value).toBe('existing@test.com')
+      expect(screen.getByTestId('input-phone_number').value).toBe('+639999999999')
+    })
+  })
+
+  describe('Role Assignment', () => {
+    it('renders available roles', () => {
+      render(<CreateUserPageWrapper />)
+
+      expect(screen.getByText('super admin')).toBeInTheDocument()
+      expect(screen.getByText('viewer')).toBeInTheDocument()
+    })
+
+    it('shows role descriptions', () => {
+      render(<CreateUserPageWrapper />)
+
+      expect(screen.getByText('Super Admin access')).toBeInTheDocument()
+      expect(screen.getByText('Viewer access')).toBeInTheDocument()
+    })
+
+    it('shows permission count for roles', () => {
+      render(<CreateUserPageWrapper />)
+
+      expect(screen.getByText('66 perms')).toBeInTheDocument()
+      expect(screen.getByText('2 perms')).toBeInTheDocument()
+    })
+
+    it('shows role selection count', () => {
+      render(<CreateUserPageWrapper />)
+
+      expect(screen.getByText(/0 of 2 roles selected/)).toBeInTheDocument()
+    })
+
+    it('toggles role selection on click', async () => {
+      const user = userEvent.setup()
+      render(<CreateUserPageWrapper />)
+
+      await user.click(screen.getByText('super admin'))
+
+      expect(screen.getByText(/1 of 2 roles selected/)).toBeInTheDocument()
+    })
+
+    it('can select multiple roles', async () => {
+      const user = userEvent.setup()
+      render(<CreateUserPageWrapper />)
+
+      await user.click(screen.getByText('super admin'))
+      await user.click(screen.getByText('viewer'))
+
+      expect(screen.getByText(/2 of 2 roles selected/)).toBeInTheDocument()
+    })
+
+    it('can deselect a role', async () => {
+      const user = userEvent.setup()
+      render(<CreateUserPageWrapper />)
+
+      await user.click(screen.getByText('super admin'))
+      expect(screen.getByText(/1 of 2 roles selected/)).toBeInTheDocument()
+
+      await user.click(screen.getByText('super admin'))
+      expect(screen.getByText(/0 of 2 roles selected/)).toBeInTheDocument()
+    })
+
+    it('shows validation error when no role is selected', async () => {
+      const user = userEvent.setup()
+      render(<CreateUserPageWrapper />)
+
+      await user.type(screen.getByTestId('input-name'), 'Test')
+      await user.type(screen.getByTestId('input-email'), 'test@test.com')
+      await user.click(screen.getByRole('button', { name: /generate/i }))
+
+      await user.click(screen.getByRole('button', { name: /invite user/i }))
+
+      expect(screen.getByText('At least one role must be selected')).toBeInTheDocument()
+    })
+
+    it('pre-selects roles in edit mode', () => {
+      mockSearchParams = new URLSearchParams('edit=1')
+      mockEditUserData = {
+        id: 1, name: 'Test', email: 'test@test.com',
+        roles: [{ id: 2, name: 'viewer' }], updated_at: '2026-03-19T00:00:00Z'
+      }
+      render(<CreateUserPageWrapper />)
+
+      expect(screen.getByText(/1 of 2 roles selected/)).toBeInTheDocument()
+    })
+  })
+
+  describe('Form Validation', () => {
+    it('shows error when name is empty', async () => {
+      const user = userEvent.setup()
+      render(<CreateUserPageWrapper />)
+
+      await user.type(screen.getByTestId('input-email'), 'test@test.com')
+      await user.click(screen.getByRole('button', { name: /generate/i }))
+      await user.click(screen.getByText('super admin'))
+
+      await user.click(screen.getByRole('button', { name: /invite user/i }))
+
+      expect(screen.getByText('Name is required')).toBeInTheDocument()
+    })
+
+    it('shows error when email is empty in create mode', async () => {
+      const user = userEvent.setup()
+      render(<CreateUserPageWrapper />)
+
+      await user.type(screen.getByTestId('input-name'), 'Test')
+      await user.click(screen.getByRole('button', { name: /generate/i }))
+      await user.click(screen.getByText('super admin'))
+
+      await user.click(screen.getByRole('button', { name: /invite user/i }))
+
+      expect(screen.getByText('Email is required')).toBeInTheDocument()
+    })
+
+    it('does not show email error in edit mode', async () => {
+      mockSearchParams = new URLSearchParams('edit=1')
+      mockEditUserData = {
+        id: 1, name: 'Test', email: 'test@test.com',
+        roles: [{ id: 1, name: 'super admin' }], updated_at: '2026-03-19T00:00:00Z'
+      }
+      const user = userEvent.setup()
+      render(<CreateUserPageWrapper />)
+
+      await user.click(screen.getByRole('button', { name: /update user/i }))
+
+      expect(screen.queryByText('Email is required')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('Navigation', () => {
+    it('Back to Users navigates to /users', async () => {
+      const user = userEvent.setup()
+      render(<CreateUserPageWrapper />)
+
+      await user.click(screen.getByText('Back to Users'))
+
+      expect(mockPush).toHaveBeenCalledWith('/users')
+    })
+
+    it('Cancel navigates to /users', async () => {
+      const user = userEvent.setup()
+      render(<CreateUserPageWrapper />)
+
+      await user.click(screen.getByRole('button', { name: /cancel/i }))
+
+      expect(mockPush).toHaveBeenCalledWith('/users')
+    })
+
+    it('redirects to /users after successful create', async () => {
+      const user = userEvent.setup()
+      render(<CreateUserPageWrapper />)
+
+      await user.type(screen.getByTestId('input-name'), 'Test')
+      await user.type(screen.getByTestId('input-email'), 'test@test.com')
+      await user.click(screen.getByRole('button', { name: /generate/i }))
+      await user.click(screen.getByText('super admin'))
+
+      await user.click(screen.getByRole('button', { name: /invite user/i }))
+
+      await waitFor(() => {
+        expect(mockPush).toHaveBeenCalledWith('/users')
+      }, { timeout: 2000 })
+    })
+  })
+
+  describe('Toast Notifications', () => {
+    it('shows success toast after create', async () => {
+      const user = userEvent.setup()
+      render(<CreateUserPageWrapper />)
+
+      await user.type(screen.getByTestId('input-name'), 'New User')
+      await user.type(screen.getByTestId('input-email'), 'new@test.com')
+      await user.click(screen.getByRole('button', { name: /generate/i }))
+      await user.click(screen.getByText('super admin'))
+
+      await user.click(screen.getByRole('button', { name: /invite user/i }))
+
+      await waitFor(() => {
+        expect(mockShowToast).toHaveBeenCalledWith(
+          expect.objectContaining({
+            title: 'User created',
+            description: 'New User has been created successfully.'
+          })
+        )
+      })
+    })
+
+    it('shows success toast after update', async () => {
+      mockSearchParams = new URLSearchParams('edit=1')
+      mockEditUserData = {
+        id: 1, name: 'Existing', email: 'existing@test.com',
+        roles: [{ id: 1, name: 'super admin' }], updated_at: '2026-03-19T00:00:00Z'
+      }
+      const user = userEvent.setup()
+      render(<CreateUserPageWrapper />)
+
+      await user.click(screen.getByRole('button', { name: /update user/i }))
+
+      await waitFor(() => {
+        expect(mockShowToast).toHaveBeenCalledWith(
+          expect.objectContaining({
+            title: 'User updated',
+            description: 'Existing has been updated successfully.'
+          })
+        )
+      })
+    })
+  })
+
+  describe('API Error Handling', () => {
+    it('displays server validation errors', async () => {
+      mockMutate.mockRejectedValueOnce({
+        errors: { email: ['The email has already been taken.'] }
+      })
+
+      const user = userEvent.setup()
+      render(<CreateUserPageWrapper />)
+
+      await user.type(screen.getByTestId('input-name'), 'Test')
+      await user.type(screen.getByTestId('input-email'), 'taken@test.com')
+      await user.click(screen.getByRole('button', { name: /generate/i }))
+      await user.click(screen.getByText('super admin'))
+
+      await user.click(screen.getByRole('button', { name: /invite user/i }))
+
+      await waitFor(() => {
+        expect(screen.getByText('The email has already been taken.')).toBeInTheDocument()
+      })
+    })
+
+    it('displays generic error message', async () => {
+      mockMutate.mockRejectedValueOnce({
+        message: 'Server error'
+      })
+
+      const user = userEvent.setup()
+      render(<CreateUserPageWrapper />)
+
+      await user.type(screen.getByTestId('input-name'), 'Test')
+      await user.type(screen.getByTestId('input-email'), 'test@test.com')
+      await user.click(screen.getByRole('button', { name: /generate/i }))
+      await user.click(screen.getByText('super admin'))
+
+      await user.click(screen.getByRole('button', { name: /invite user/i }))
+
+      await waitFor(() => {
+        expect(screen.getByText('Server error')).toBeInTheDocument()
+      })
+    })
+  })
+
+  describe('Submit Payload', () => {
+    it('includes phone_number when provided', async () => {
+      const user = userEvent.setup()
+      render(<CreateUserPageWrapper />)
+
+      await user.type(screen.getByTestId('input-name'), 'Test')
+      await user.type(screen.getByTestId('input-email'), 'test@test.com')
+      await user.type(screen.getByTestId('input-phone_number'), '+639123456789')
+      await user.click(screen.getByRole('button', { name: /generate/i }))
+      await user.click(screen.getByText('super admin'))
+
+      await user.click(screen.getByRole('button', { name: /invite user/i }))
+
+      await waitFor(() => {
+        expect(mockMutate).toHaveBeenCalled()
+      })
+
+      expect(mockMutate.mock.calls[0][1]).toHaveProperty('phone_number', '+639123456789')
+    })
+
+    it('excludes phone_number when empty', async () => {
+      const user = userEvent.setup()
+      render(<CreateUserPageWrapper />)
+
+      await user.type(screen.getByTestId('input-name'), 'Test')
+      await user.type(screen.getByTestId('input-email'), 'test@test.com')
+      await user.click(screen.getByRole('button', { name: /generate/i }))
+      await user.click(screen.getByText('super admin'))
+
+      await user.click(screen.getByRole('button', { name: /invite user/i }))
+
+      await waitFor(() => {
+        expect(mockMutate).toHaveBeenCalled()
+      })
+
+      expect(mockMutate.mock.calls[0][1]).not.toHaveProperty('phone_number')
+    })
+
+    it('includes role_ids as numbers', async () => {
+      const user = userEvent.setup()
+      render(<CreateUserPageWrapper />)
+
+      await user.type(screen.getByTestId('input-name'), 'Test')
+      await user.type(screen.getByTestId('input-email'), 'test@test.com')
+      await user.click(screen.getByRole('button', { name: /generate/i }))
+      await user.click(screen.getByText('super admin'))
+      await user.click(screen.getByText('viewer'))
+
+      await user.click(screen.getByRole('button', { name: /invite user/i }))
+
+      await waitFor(() => {
+        expect(mockMutate).toHaveBeenCalled()
+      })
+
+      const roleIds = mockMutate.mock.calls[0][1].role_ids
+      expect(roleIds).toEqual(expect.arrayContaining([1, 2]))
+      roleIds.forEach(id => expect(typeof id).toBe('number'))
+    })
+  })
+
+  describe('Password Feature — Create Mode', () => {
     it('renders password card with required field', () => {
       render(<CreateUserPageWrapper />)
 
