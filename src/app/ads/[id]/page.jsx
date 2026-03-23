@@ -48,18 +48,29 @@ export default function AdDetailPage () {
   const canUpdateStatus = permissions.includes('ads.updateStatus') || permissions.includes('ads.update')
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [statusLoading, setStatusLoading] = useState(null)
+  const [remarksModal, setRemarksModal] = useState(null)
+  const [remarks, setRemarks] = useState('')
 
-  const handleStatusUpdate = async (status) => {
+  const handleStatusUpdate = async (status, remarksText) => {
     setStatusLoading(status)
     try {
-      await api.post(ENDPOINTS.ads.updateStatus(id), { status })
+      const payload = { status }
+      if (remarksText) payload.remarks = remarksText
+      await api.post(ENDPOINTS.ads.updateStatus(id), payload)
       showToast({ title: 'Status updated', description: `Ad status changed to ${status.replace(/_/g, ' ')}` })
+      setRemarksModal(null)
+      setRemarks('')
       await refreshAd()
     } catch (err) {
       showToast({ title: 'Failed to update status', description: err?.message || 'Please try again.', variant: 'error' })
     } finally {
       setStatusLoading(null)
     }
+  }
+
+  const openRemarksModal = (action) => {
+    setRemarks('')
+    setRemarksModal(action)
   }
 
   const handleDelete = async () => {
@@ -123,6 +134,40 @@ export default function AdDetailPage () {
           </div>
         </div>
       )}
+      {remarksModal && (
+        <div className='fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4'>
+          <div className='bg-white rounded-xl shadow-xl max-w-[440px] w-full p-6'>
+            <h3 className='font-display text-[16px] font-semibold text-neutral-900 mb-1'>
+              {remarksModal === 'rejected' ? 'Reject Ad' : 'Deactivate Ad'}
+            </h3>
+            <p className='text-[13px] text-neutral-500 mb-4'>
+              {remarksModal === 'rejected'
+                ? `Why is "${attrs.ads_campaign_name}" being rejected?`
+                : `Why is "${attrs.ads_campaign_name}" being deactivated?`}
+            </p>
+            <textarea
+              value={remarks}
+              onChange={(e) => setRemarks(e.target.value)}
+              placeholder={remarksModal === 'rejected' ? 'Reason for rejection...' : 'Reason for deactivation...'}
+              rows={3}
+              className='w-full px-3 py-2 text-[13px] bg-white border border-neutral-200 rounded-lg text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-400 resize-none mb-4'
+              autoFocus
+            />
+            <div className='flex items-center justify-end gap-2.5'>
+              <Button variant='outline' onClick={() => { setRemarksModal(null); setRemarks('') }}>Cancel</Button>
+              <Button
+                variant={remarksModal === 'rejected' ? 'danger' : 'outline'}
+                className={remarksModal === 'deactivate' ? 'border-red-200 text-red-600 hover:bg-red-50' : ''}
+                disabled={!remarks.trim() || !!statusLoading}
+                onClick={() => handleStatusUpdate(remarksModal === 'deactivate' ? 'rejected' : remarksModal, remarks.trim())}
+              >
+                {statusLoading ? 'Processing...' : remarksModal === 'rejected' ? 'Reject' : 'Deactivate'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className='pb-4'>
         <a onClick={() => router.push('/ads')} className='inline-flex items-center gap-1.5 text-brand-600 text-[13px] font-semibold no-underline mb-5 transition-opacity hover:opacity-75 cursor-pointer'>
           <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><polyline points='15 18 9 12 15 6' /></svg>
@@ -161,9 +206,9 @@ export default function AdDetailPage () {
                   <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='mr-1.5'><polyline points='20 6 9 17 4 12' /></svg>
                   {statusLoading === 'process' ? 'Approving...' : 'Approve'}
                 </Button>
-                <Button variant='outline' className='border-red-200 text-red-600 hover:bg-red-50' onClick={() => handleStatusUpdate('rejected')} disabled={!!statusLoading}>
+                <Button variant='outline' className='border-red-200 text-red-600 hover:bg-red-50' onClick={() => openRemarksModal('rejected')} disabled={!!statusLoading}>
                   <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='mr-1.5'><line x1='18' y1='6' x2='6' y2='18' /><line x1='6' y1='6' x2='18' y2='18' /></svg>
-                  {statusLoading === 'rejected' ? 'Rejecting...' : 'Reject'}
+                  Reject
                 </Button>
               </>
             )}
@@ -173,11 +218,17 @@ export default function AdDetailPage () {
                 {statusLoading === 'scheduled' ? 'Deploying...' : 'Deploy Ad'}
               </Button>
             )}
-            {!isInactive && canUpdateStatus && attrs.status === 'running' && (
-              <Button variant='outline' onClick={() => handleStatusUpdate('paused')} disabled={statusLoading === 'paused'}>
-                <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='mr-1.5'><rect x='6' y='4' width='4' height='16' /><rect x='14' y='4' width='4' height='16' /></svg>
-                {statusLoading === 'paused' ? 'Pausing...' : 'Pause'}
-              </Button>
+            {!isInactive && canUpdateStatus && (attrs.status === 'running' || attrs.status === 'scheduled') && (
+              <>
+                <Button variant='outline' onClick={() => handleStatusUpdate('paused')} disabled={!!statusLoading}>
+                  <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='mr-1.5'><rect x='6' y='4' width='4' height='16' /><rect x='14' y='4' width='4' height='16' /></svg>
+                  {statusLoading === 'paused' ? 'Pausing...' : 'Pause'}
+                </Button>
+                <Button variant='outline' className='border-red-200 text-red-600 hover:bg-red-50' onClick={() => openRemarksModal('deactivate')} disabled={!!statusLoading}>
+                  <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='mr-1.5'><circle cx='12' cy='12' r='10' /><line x1='4.93' y1='4.93' x2='19.07' y2='19.07' /></svg>
+                  Deactivate
+                </Button>
+              </>
             )}
             {!isInactive && canUpdateStatus && attrs.status === 'paused' && (
               <Button variant='action' onClick={() => handleStatusUpdate('continue')} disabled={!!statusLoading}>
