@@ -1324,7 +1324,13 @@ export default function MerchantDetailPage () {
                 <FieldGroup label='Line of Business' value={merchant?.line_of_business_name} />
                 <div>
                   <div className='text-[12px] font-medium text-neutral-500 mb-1.5'>Business Organization</div>
-                  <div className='flex items-center gap-2.5'>
+                  <div
+                    className='flex items-center gap-2.5 cursor-pointer hover:opacity-75 transition-opacity'
+                    onClick={() => {
+                      const uuid = merchant?.businessOrganization?.uuid || merchant?.business_organization_uuid
+                      if (uuid) router.push(`/business/${uuid}`)
+                    }}
+                  >
                     {merchant?.businessOrganization?.logo_url ? (
                       <img
                         src={merchant.businessOrganization.logo_url}
@@ -1336,7 +1342,7 @@ export default function MerchantDetailPage () {
                         {(merchant.business_organization_name ?? '').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
                       </div>
                     ) : null}
-                    <span className='text-[13px] text-neutral-800'>{merchant?.business_organization_name || '—'}</span>
+                    <span className='text-[13px] text-brand-600 font-medium hover:underline'>{merchant?.business_organization_name || '—'}</span>
                   </div>
                 </div>
                 <FieldGroup label='Branch' value={merchant?.branch} />
