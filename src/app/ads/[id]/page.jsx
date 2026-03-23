@@ -232,15 +232,21 @@ export default function AdDetailPage () {
             )}
             {!isInactive && canUpdateStatus && attrs.status === 'for_review' && (
               <>
-                <Button variant='action' onClick={() => handleStatusUpdate('running')} disabled={statusLoading === 'running'}>
+                <Button variant='action' onClick={() => handleStatusUpdate('process')} disabled={!!statusLoading}>
                   <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='mr-1.5'><polyline points='20 6 9 17 4 12' /></svg>
-                  {statusLoading === 'running' ? 'Approving...' : 'Approve'}
+                  {statusLoading === 'process' ? 'Approving...' : 'Approve'}
                 </Button>
-                <Button variant='outline' className='border-red-200 text-red-600 hover:bg-red-50' onClick={() => handleStatusUpdate('rejected')} disabled={statusLoading === 'rejected'}>
+                <Button variant='outline' className='border-red-200 text-red-600 hover:bg-red-50' onClick={() => handleStatusUpdate('rejected')} disabled={!!statusLoading}>
                   <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='mr-1.5'><line x1='18' y1='6' x2='6' y2='18' /><line x1='6' y1='6' x2='18' y2='18' /></svg>
                   {statusLoading === 'rejected' ? 'Rejecting...' : 'Reject'}
                 </Button>
               </>
+            )}
+            {!isInactive && canUpdateStatus && attrs.status === 'processing' && (
+              <Button variant='action' onClick={() => handleStatusUpdate('scheduled')} disabled={!!statusLoading}>
+                <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='mr-1.5'><polyline points='20 6 9 17 4 12' /></svg>
+                {statusLoading === 'scheduled' ? 'Deploying...' : 'Deploy Ad'}
+              </Button>
             )}
             {!isInactive && canUpdateStatus && attrs.status === 'running' && (
               <Button variant='outline' onClick={() => handleStatusUpdate('paused')} disabled={statusLoading === 'paused'}>
