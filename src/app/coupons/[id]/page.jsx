@@ -2,13 +2,13 @@
 
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import useSWR from 'swr'
 import AppLayout from '@/components/layout/AppLayout'
 import Button from '@/components/ui/Button'
 import Modal from '@/components/ui/Modal'
 import Toast from '@/components/ui/Toast'
 import StatusBadge from '@/components/ui/StatusBadge'
 import CouponCodesSection from '@/components/coupons/CouponCodesSection'
-import useDetail from '@/hooks/useDetail'
 import useToast from '@/hooks/useToast'
 import useMutation from '@/hooks/useMutation'
 import api from '@/lib/api'
@@ -64,7 +64,9 @@ function PillList ({ items, displayKey = 'name', limit = 10 }) {
 export default function CouponDetailPage () {
   const { id } = useParams()
   const router = useRouter()
-  const { data: coupon, isLoading, mutate } = useDetail((id) => `${ENDPOINTS.promotions.detail(id)}?include=applicableMerchants`, id)
+  const { data: rawData, isLoading, mutate } = useSWR(id ? `${ENDPOINTS.promotions.detail(id)}?include=applicableMerchants` : null)
+  const coupon = rawData?.data || null
+  const couponMeta = rawData?.meta || null
   const [actionLoading, setActionLoading] = useState(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deactivateOpen, setDeactivateOpen] = useState(false)
@@ -319,8 +321,9 @@ export default function CouponDetailPage () {
           <div className='flex flex-col gap-5'>
             <div className='bg-white border border-neutral-200 rounded-xl p-4 shadow-sm'>
               <div className='text-[13px] font-semibold text-neutral-700 mb-3'>Coupon Preview</div>
+              <div className='transform scale-[0.85] origin-top'>
               <CouponPreview
-                bannerSrc={coupon?.banner_url || coupon?.banner}
+                bannerSrc={coupon?.banner_url || couponMeta?.media?.banner || coupon?.banner}
                 title={coupon?.discount_type === 'buy_x_get_y'
                   ? `Buy ${coupon?.buy_quantity ?? ''} Get ${coupon?.get_quantity ?? ''} — ${coupon?.title ?? coupon?.name ?? ''}`
                   : coupon?.discount_value
@@ -341,6 +344,7 @@ export default function CouponDetailPage () {
                   : null}
                 terms={coupon?.terms_and_conditions?.split?.('\n') || coupon?.terms?.split?.('\n') || []}
               />
+              </div>
             </div>
 
             <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm'>
