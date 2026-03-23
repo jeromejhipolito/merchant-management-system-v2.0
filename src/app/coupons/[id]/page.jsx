@@ -13,6 +13,7 @@ import useToast from '@/hooks/useToast'
 import useMutation from '@/hooks/useMutation'
 import api from '@/lib/api'
 import ActivityTimeline from '@/components/ui/ActivityTimeline'
+import CouponPreview from '@/components/ui/CouponPreview'
 import { ENDPOINTS } from '@/lib/endpoints'
 
 function formatLabel (value) {
@@ -316,6 +317,32 @@ export default function CouponDetailPage () {
           </div>
 
           <div className='flex flex-col gap-5'>
+            <div className='bg-white border border-neutral-200 rounded-xl p-4 shadow-sm'>
+              <div className='text-[13px] font-semibold text-neutral-700 mb-3'>Coupon Preview</div>
+              <CouponPreview
+                bannerSrc={coupon?.banner_url || coupon?.banner}
+                title={coupon?.discount_type === 'buy_x_get_y'
+                  ? `Buy ${coupon?.buy_quantity ?? ''} Get ${coupon?.get_quantity ?? ''} — ${coupon?.title ?? coupon?.name ?? ''}`
+                  : coupon?.discount_value
+                    ? `Get ${coupon.discount_type === 'percentage' ? `${coupon.discount_value}%` : formatCurrency(coupon.discount_value)} OFF ${coupon?.title ?? coupon?.name ?? ''}`
+                    : coupon?.title ?? coupon?.name}
+                description={coupon?.description}
+                discountLabel={coupon?.discount_type === 'buy_x_get_y'
+                  ? 'Buy X Get Y'
+                  : coupon?.discount_type === 'freebies'
+                    ? 'Freebie'
+                    : coupon?.discount_value
+                      ? `${coupon.discount_type === 'percentage' ? `${coupon.discount_value}%` : formatCurrency(coupon.discount_value)} OFF`
+                      : null}
+                availabilityText={coupon?.usage_cycle ? formatLabel(coupon.usage_cycle) : null}
+                couponsLeft={coupon?.number_of_coupons}
+                validRange={coupon?.coupon_start && coupon?.coupon_expiry
+                  ? `${formatDate(coupon.coupon_start)} — ${formatDate(coupon.coupon_expiry)}`
+                  : null}
+                terms={coupon?.terms_and_conditions?.split?.('\n') || coupon?.terms?.split?.('\n') || []}
+              />
+            </div>
+
             <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm'>
               <h2 className='font-display text-[14px] font-semibold text-neutral-900 mb-4 m-0'>Validity &amp; Schedule</h2>
               {[
@@ -361,52 +388,6 @@ export default function CouponDetailPage () {
               ))
             })()}
 
-            <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm'>
-              <h2 className='font-display text-[14px] font-semibold text-neutral-900 mb-4'>Coupon Preview</h2>
-              <div className='bg-gradient-to-br from-brand-50 to-[#E8F5EC] border border-brand-200 rounded-xl overflow-hidden'>
-                {(coupon?.banner_url || coupon?.banner) && (
-                  <img src={coupon.banner_url || coupon.banner} alt='Coupon banner' className='w-full h-[140px] object-cover' />
-                )}
-                <div className='p-4'>
-                  <div className='flex items-start justify-between gap-3 mb-3'>
-                    <div className='flex-1 min-w-0'>
-                      <div className='text-[15px] font-bold text-neutral-900 truncate'>{coupon?.title ?? coupon?.name ?? '—'}</div>
-                      <div className='text-[12px] text-neutral-500 mt-0.5 line-clamp-2'>{coupon?.description ?? ''}</div>
-                    </div>
-                    <div className='flex-shrink-0 text-right'>
-                      <div className='text-[24px] font-bold text-[#16A34A] leading-tight'>
-                        {coupon?.discount_type === 'percentage'
-                          ? `${coupon?.discount_value ?? 0}%`
-                          : formatCurrency(coupon?.discount_value)}
-                      </div>
-                      <div className='text-[10px] uppercase tracking-wider text-neutral-400 font-semibold'>
-                        {coupon?.discount_type === 'percentage' ? 'off' : 'discount'}
-                      </div>
-                    </div>
-                  </div>
-                  <div className='flex items-center gap-2 mb-3'>
-                    <div className='font-mono text-[13px] font-bold text-brand-700 bg-white border border-dashed border-brand-300 rounded-md px-3 py-1.5 tracking-[1.5px]'>
-                      {coupon?.coupon_code ?? coupon?.code ?? '—'}
-                    </div>
-                    <StatusBadge status={coupon?.status} />
-                  </div>
-                  <div className='flex items-center gap-4 text-[11px] text-neutral-400'>
-                    {coupon?.min_spend && (
-                      <span>Min. spend {formatCurrency(coupon.min_spend)}</span>
-                    )}
-                    {coupon?.coupon_start && coupon?.coupon_expiry && (
-                      <span>{formatDate(coupon.coupon_start)} — {formatDate(coupon.coupon_expiry)}</span>
-                    )}
-                  </div>
-                  {stores.length > 0 && (
-                    <div className='flex items-center gap-1.5 mt-2.5 text-[11px] text-neutral-400'>
-                      <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.8'><path d='M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z' /><polyline points='9 22 9 12 15 12 15 22' /></svg>
-                      {stores.length === 1 ? stores[0].name : `${stores.length} stores`}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
           </div>
         </div>
 
