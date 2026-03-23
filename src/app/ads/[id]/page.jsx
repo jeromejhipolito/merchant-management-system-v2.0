@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import AppLayout from '@/components/layout/AppLayout'
 import StatusBadge from '@/components/ui/StatusBadge'
@@ -8,7 +8,6 @@ import PageSkeleton from '@/components/ui/PageSkeleton'
 import Button from '@/components/ui/Button'
 import Toast from '@/components/ui/Toast'
 import useDetail from '@/hooks/useDetail'
-import useList from '@/hooks/useList'
 import useMutation from '@/hooks/useMutation'
 import useToast from '@/hooks/useToast'
 import useAuthStore from '@/stores/authStore'
@@ -25,80 +24,6 @@ function formatDate (dateStr) {
   if (!dateStr) return '—'
   const d = new Date(dateStr)
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-}
-
-const EVENT_COLORS = {
-  created: { bg: 'bg-emerald-100', text: 'text-emerald-700', dot: 'bg-emerald-500' },
-  updated: { bg: 'bg-blue-100', text: 'text-blue-700', dot: 'bg-blue-500' },
-  deleted: { bg: 'bg-red-100', text: 'text-red-700', dot: 'bg-red-500' },
-}
-
-function formatTimestamp (dateStr) {
-  if (!dateStr) return '—'
-  const d = new Date(dateStr)
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-}
-
-function ActivityLogCard ({ adId }) {
-  const { data: logs, isLoading } = useList(ENDPOINTS.activityLogs.forModel('ads', adId))
-
-  const entries = useMemo(() => {
-    if (!logs?.length) return []
-    return logs.map(item => {
-      const attrs = item.attributes || item
-      return {
-        id: item.id,
-        event: attrs.event || 'updated',
-        description: attrs.description || `${attrs.event || 'updated'} ${attrs.subject_label || 'ad'}`,
-        causer_name: attrs.causer_name || 'System',
-        created_at: attrs.created_at,
-        properties: attrs.properties,
-      }
-    })
-  }, [logs])
-
-  return (
-    <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm'>
-      <span className='font-display text-[14px] font-semibold text-neutral-900 block mb-4'>Activity Log</span>
-      {isLoading ? (
-        <div className='space-y-3'>
-          {[1, 2, 3].map(i => (
-            <div key={i} className='flex gap-3'>
-              <div className='w-2 h-2 rounded-full bg-neutral-200 mt-1.5 animate-pulse' />
-              <div className='flex-1'>
-                <div className='h-3 w-3/4 bg-neutral-200 rounded animate-pulse mb-1.5' />
-                <div className='h-2.5 w-1/2 bg-neutral-100 rounded animate-pulse' />
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : entries.length === 0 ? (
-        <div className='text-center py-4 text-[13px] text-neutral-400'>No activity recorded</div>
-      ) : (
-        <div className='space-y-0'>
-          {entries.map((entry, idx) => {
-            const colors = EVENT_COLORS[entry.event] || EVENT_COLORS.updated
-            return (
-              <div key={entry.id} className='flex gap-3 relative'>
-                <div className='flex flex-col items-center flex-shrink-0'>
-                  <div className={`w-2 h-2 rounded-full mt-1.5 ${colors.dot}`} />
-                  {idx < entries.length - 1 && <div className='w-px flex-1 bg-neutral-200 mt-1' />}
-                </div>
-                <div className='pb-4 flex-1 min-w-0'>
-                  <div className='flex items-center gap-2 mb-0.5'>
-                    <span className={`text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded ${colors.bg} ${colors.text}`}>{entry.event}</span>
-                    <span className='text-[11px] text-neutral-400'>{formatTimestamp(entry.created_at)}</span>
-                  </div>
-                  <div className='text-[12px] text-neutral-600 leading-relaxed'>{entry.description}</div>
-                  <div className='text-[11px] text-neutral-400 mt-0.5'>by {entry.causer_name}</div>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      )}
-    </div>
-  )
 }
 
 function FieldGroup ({ label, value, mono, full }) {
@@ -255,9 +180,9 @@ export default function AdDetailPage () {
               </Button>
             )}
             {!isInactive && canUpdateStatus && attrs.status === 'paused' && (
-              <Button variant='action' onClick={() => handleStatusUpdate('continue')} disabled={statusLoading === 'continue'}>
-                <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='mr-1.5'><polygon points='5 3 19 12 5 21 5 3' /></svg>
-                {statusLoading === 'continue' ? 'Resuming...' : 'Resume'}
+              <Button variant='action' onClick={() => handleStatusUpdate('continue')} disabled={!!statusLoading}>
+                <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='mr-1.5'><polyline points='20 6 9 17 4 12' /></svg>
+                {statusLoading === 'continue' ? 'Activating...' : 'Activate'}
               </Button>
             )}
             {!isInactive && canEdit && (
@@ -368,13 +293,11 @@ export default function AdDetailPage () {
               </div>
             )}
 
-            <ActivityLogCard adId={id} />
+            <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm'>
+              <div className='text-[14px] font-semibold text-neutral-900 mb-4 font-display'>Activity History</div>
+              <ActivityTimeline modelType='ad' modelId={id} maxItems={10} />
+            </div>
           </div>
-        </div>
-
-        <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm mt-6'>
-          <div className='text-[14px] font-semibold text-neutral-900 mb-4 font-display'>Activity History</div>
-          <ActivityTimeline modelType='ad' modelId={id} maxItems={10} />
         </div>
       </div>
     </AppLayout>
