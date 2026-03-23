@@ -113,7 +113,7 @@ function FieldGroup ({ label, value, mono, full }) {
 export default function AdDetailPage () {
   const { id } = useParams()
   const router = useRouter()
-  const { data: rawAd, isLoading } = useDetail(ENDPOINTS.ads.detail, id)
+  const { data: rawAd, isLoading, mutate: refreshAd } = useDetail(ENDPOINTS.ads.detail, id)
   const { mutate: deleteAd, isLoading: isDeleting } = useMutation('delete')
   const { mutate: restoreAd, isLoading: isRestoring } = useMutation('patch')
   const { toast, showToast, dismissToast } = useToast()
@@ -129,7 +129,7 @@ export default function AdDetailPage () {
     try {
       await api.post(ENDPOINTS.ads.updateStatus(id), { status })
       showToast({ title: 'Status updated', description: `Ad status changed to ${status.replace(/_/g, ' ')}` })
-      router.push('/ads')
+      await refreshAd()
     } catch (err) {
       showToast({ title: 'Failed to update status', description: err?.message || 'Please try again.', variant: 'error' })
     } finally {
