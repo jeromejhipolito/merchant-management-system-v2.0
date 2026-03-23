@@ -242,8 +242,13 @@ export default function StoreReviewDetailPage () {
                     <path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' />
                   </svg>
                   <span className='text-[13px] font-semibold text-brand-700'>Merchant Reply</span>
-                  {commentAttrs.author?.name && (
-                    <span className='text-[11px] text-brand-600'>by {commentAttrs.author.name}</span>
+                  {(commentAttrs.replied_by?.name || commentAttrs.author?.name) && (
+                    <span className='text-[11px] text-brand-600'>
+                      by {commentAttrs.replied_by?.name || commentAttrs.author?.name}
+                      {commentAttrs.replied_by?.role && (
+                        <span className='text-brand-400'> ({commentAttrs.replied_by.role})</span>
+                      )}
+                    </span>
                   )}
                   {commentAttrs.created_at && (
                     <span className='text-[11px] text-brand-500'>{formatDate(commentAttrs.created_at)}</span>
