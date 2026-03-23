@@ -12,6 +12,7 @@ import useList from '@/hooks/useList'
 import useMutation from '@/hooks/useMutation'
 import useToast from '@/hooks/useToast'
 import useAuthStore from '@/stores/authStore'
+import ActivityTimeline from '@/components/ui/ActivityTimeline'
 import { ENDPOINTS } from '@/lib/endpoints'
 
 function formatEnum (val) {
@@ -155,7 +156,7 @@ export default function AdDetailPage () {
   const isInactive = attrs.status === 'inactive'
 
   return (
-    <AppLayout breadcrumbs={['Management', 'Ads & Promos', 'Ad Detail']}>
+    <AppLayout breadcrumbs={['Operations', 'Ads', 'Ad Detail']}>
       {toast && <Toast {...toast} onDismiss={dismissToast} />}
       {showDeleteConfirm && (
         <div className='fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4'>
@@ -342,6 +343,11 @@ export default function AdDetailPage () {
 
             <ActivityLogCard adId={id} />
           </div>
+        </div>
+
+        <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm mt-6'>
+          <div className='text-[14px] font-semibold text-neutral-900 mb-4 font-display'>Activity History</div>
+          <ActivityTimeline modelType='ad' modelId={id} maxItems={10} />
         </div>
       </div>
     </AppLayout>

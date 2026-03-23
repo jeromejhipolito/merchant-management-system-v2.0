@@ -9,6 +9,8 @@ import useMutation from '@/hooks/useMutation'
 import { ENDPOINTS } from '@/lib/endpoints'
 import api from '@/lib/api'
 import Modal from '@/components/ui/Modal'
+import PageSkeleton from '@/components/ui/PageSkeleton'
+import ActivityTimeline from '@/components/ui/ActivityTimeline'
 import { parsePermissionGroups, parseRolePermissions, formatDate } from '@/lib/role-utils'
 
 function CheckIcon () {
@@ -112,6 +114,14 @@ export default function RoleDetailPage () {
     } catch (err) {
       setIsDuplicating(false)
     }
+  }
+
+  if (isLoading) {
+    return (
+      <AppLayout breadcrumbs={['Admin', 'Users & Roles', 'Role Detail']}>
+        <PageSkeleton />
+      </AppLayout>
+    )
   }
 
   if (!isLoading && (error || !role)) {
@@ -338,6 +348,11 @@ export default function RoleDetailPage () {
                 </table>
               </div>
               )}
+        </div>
+
+        <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm mt-6'>
+          <div className='text-[14px] font-semibold text-neutral-900 mb-4 font-display'>Activity History</div>
+          <ActivityTimeline modelType='role' modelId={id} maxItems={10} />
         </div>
       </div>
       <Modal

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import useSWR from 'swr'
 import AppLayout from '@/components/layout/AppLayout'
@@ -10,6 +10,7 @@ import Skeleton from '@/components/ui/Skeleton'
 import usePermissionGuard from '@/hooks/usePermissionGuard'
 import useAuthStore from '@/stores/authStore'
 import api from '@/lib/api'
+import ActivityTimeline from '@/components/ui/ActivityTimeline'
 import { ENDPOINTS } from '@/lib/endpoints'
 
 function StarRating ({ rating, size = 16 }) {
@@ -55,12 +56,38 @@ export default function StoreReviewDetailPage () {
   const permissions = useAuthStore(s => s.permissions)
   const canReply = permissions?.includes('review.create') || permissions?.includes('*')
   const [replyText, setReplyText] = useState('')
+  const [replyImages, setReplyImages] = useState([])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [replyError, setReplyError] = useState(null)
+
+  useEffect(() => {
+    function handleBeforeUnload (e) {
+      if (replyText.trim() || replyImages.length > 0) {
+        e.preventDefault()
+        e.returnValue = ''
+      }
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [replyText, replyImages])
 
   const { data: raw, isLoading, mutate } = useSWR(
     id ? `${ENDPOINTS.storeReviews.detail(id)}?include=customer,merchant,comment` : null
   )
+
+  function handleImageSelect (e) {
+    const files = Array.from(e.target.files || [])
+    const valid = files.filter(f => {
+      if (!['image/jpeg', 'image/jpg', 'image/png'].includes(f.type)) return false
+      if (f.size > 5 * 1024 * 1024) return false
+      return true
+    })
+    setReplyImages(valid)
+  }
+
+  function removeImage (index) {
+    setReplyImages(prev => prev.filter((_, i) => i !== index))
+  }
 
   async function handleReplySubmit (e) {
     e.preventDefault()
@@ -68,8 +95,19 @@ export default function StoreReviewDetailPage () {
     setIsSubmitting(true)
     setReplyError(null)
     try {
-      await api.post(ENDPOINTS.storeReviews.comment(id), { comment: replyText.trim() })
+      let payload
+      if (replyImages.length > 0) {
+        payload = new FormData()
+        payload.append('comment', replyText.trim())
+        replyImages.forEach(img => {
+          payload.append('images', img)
+        })
+      } else {
+        payload = { comment: replyText.trim() }
+      }
+      await api.post(ENDPOINTS.storeReviews.comment(id), payload)
       setReplyText('')
+      setReplyImages([])
       mutate()
     } catch (err) {
       setReplyError(err?.message || 'Failed to submit reply')
@@ -212,6 +250,18 @@ export default function StoreReviewDetailPage () {
                 <p className='text-[13px] text-brand-800 leading-relaxed'>
                   {commentAttrs.comment}
                 </p>
+                {commentAttrs.images?.length > 0 && (
+                  <div className='flex gap-2 flex-wrap mt-3'>
+                    {commentAttrs.images.map((img, i) => (
+                      <img
+                        key={img.uuid || i}
+                        src={img.url}
+                        alt={`Reply photo ${i + 1}`}
+                        className='w-24 h-24 rounded-lg object-cover border border-brand-200'
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             ) : canReply && (
               <div className='bg-surface-base rounded-xl border border-neutral-200 p-5'>
@@ -230,10 +280,46 @@ export default function StoreReviewDetailPage () {
                     maxLength={2000}
                     className='w-full bg-neutral-50 border border-neutral-200 rounded-lg px-3 py-2.5 text-[13px] text-neutral-800 placeholder-neutral-400 outline-none focus:border-action focus:shadow-[0_0_0_3px_rgba(79,169,104,0.1)] transition-all resize-none'
                   />
+                  {replyImages.length > 0 && (
+                    <div className='flex gap-2 flex-wrap mt-2'>
+                      {replyImages.map((img, i) => (
+                        <div key={i} className='relative group'>
+                          <img
+                            src={URL.createObjectURL(img)}
+                            alt={`Upload ${i + 1}`}
+                            className='w-16 h-16 rounded-lg object-cover border border-neutral-200'
+                          />
+                          <button
+                            type='button'
+                            onClick={() => removeImage(i)}
+                            className='absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center text-[10px] opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer border-none'
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <div className='flex items-center justify-between mt-2'>
-                    <span className='text-[11px] text-neutral-400'>
-                      {replyText.length}/2000
-                    </span>
+                    <div className='flex items-center gap-3'>
+                      <span className='text-[11px] text-neutral-400'>
+                        {replyText.length}/2000
+                      </span>
+                      <label className='flex items-center gap-1 text-[11px] text-neutral-500 hover:text-neutral-700 cursor-pointer transition-colors'>
+                        <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                          <rect x='3' y='3' width='18' height='18' rx='2' ry='2' />
+                          <circle cx='8.5' cy='8.5' r='1.5' />
+                          <polyline points='21 15 16 10 5 21' />
+                        </svg>
+                        Attach Image
+                        <input
+                          type='file'
+                          accept='.jpg,.jpeg,.png'
+                          onChange={handleImageSelect}
+                          className='hidden'
+                        />
+                      </label>
+                    </div>
                     <Button
                       type='submit'
                       variant='action'
@@ -249,6 +335,11 @@ export default function StoreReviewDetailPage () {
                 </form>
               </div>
             )}
+
+            <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm mt-6'>
+              <div className='text-[14px] font-semibold text-neutral-900 mb-4 font-display'>Activity History</div>
+              <ActivityTimeline modelType='store-review' modelId={id} maxItems={10} />
+            </div>
           </div>
         )}
       </div>

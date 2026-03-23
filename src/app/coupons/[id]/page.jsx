@@ -12,6 +12,7 @@ import useDetail from '@/hooks/useDetail'
 import useToast from '@/hooks/useToast'
 import useMutation from '@/hooks/useMutation'
 import api from '@/lib/api'
+import ActivityTimeline from '@/components/ui/ActivityTimeline'
 import { ENDPOINTS } from '@/lib/endpoints'
 
 function formatLabel (value) {
@@ -354,6 +355,11 @@ export default function CouponDetailPage () {
 
         <div className='mt-6'>
           <CouponCodesSection promotionId={id} showToast={showToast} />
+        </div>
+
+        <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm mt-6'>
+          <div className='text-[14px] font-semibold text-neutral-900 mb-4 font-display'>Activity History</div>
+          <ActivityTimeline modelType='coupon' modelId={id} maxItems={10} />
         </div>
       </div>
 
