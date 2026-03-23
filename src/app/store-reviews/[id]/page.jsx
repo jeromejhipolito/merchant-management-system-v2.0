@@ -10,7 +10,6 @@ import Skeleton from '@/components/ui/Skeleton'
 import usePermissionGuard from '@/hooks/usePermissionGuard'
 import useAuthStore from '@/stores/authStore'
 import api from '@/lib/api'
-import ActivityTimeline from '@/components/ui/ActivityTimeline'
 import { ENDPOINTS } from '@/lib/endpoints'
 
 function StarRating ({ rating, size = 16 }) {
@@ -243,6 +242,9 @@ export default function StoreReviewDetailPage () {
                     <path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' />
                   </svg>
                   <span className='text-[13px] font-semibold text-brand-700'>Merchant Reply</span>
+                  {commentAttrs.author?.name && (
+                    <span className='text-[11px] text-brand-600'>by {commentAttrs.author.name}</span>
+                  )}
                   {commentAttrs.created_at && (
                     <span className='text-[11px] text-brand-500'>{formatDate(commentAttrs.created_at)}</span>
                   )}
@@ -336,10 +338,6 @@ export default function StoreReviewDetailPage () {
               </div>
             )}
 
-            <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm mt-6'>
-              <div className='text-[14px] font-semibold text-neutral-900 mb-4 font-display'>Activity History</div>
-              <ActivityTimeline modelType='store-review' modelId={id} maxItems={10} />
-            </div>
           </div>
         )}
       </div>
