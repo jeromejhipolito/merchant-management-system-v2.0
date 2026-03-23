@@ -6,9 +6,9 @@ const colorMap = {
   brand: 'bg-brand-50 text-brand-600',
 }
 
-function KPICard({ label, value, icon, color = 'blue', suffix, trend }) {
+function KPICard({ label, value, icon, color = 'blue', suffix, trend, onClick }) {
   return (
-    <div className="bg-surface-base rounded-lg border border-neutral-200 p-4 flex items-center gap-3.5">
+    <div onClick={onClick} className={`bg-surface-base rounded-lg border border-neutral-200 p-4 flex items-center gap-3.5 transition-colors ${onClick ? 'cursor-pointer hover:border-action hover:bg-brand-50/30' : ''}`}>
       <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${colorMap[color] || colorMap.blue}`}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           {icon}

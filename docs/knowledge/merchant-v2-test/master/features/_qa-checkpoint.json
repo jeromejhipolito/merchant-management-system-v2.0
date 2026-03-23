@@ -1,0 +1,14 @@
+{
+  "current_phase": "COMPLETE",
+  "phase_file": null,
+  "current_feature": "merchants",
+  "current_scenario": "DONE",
+  "current_heal_cycle": 0,
+  "features_completed": ["merchants"],
+  "features_remaining": [],
+  "auth_state": "ok",
+  "batch_mode": false,
+  "tc_counter": 47,
+  "plugin_version": "2.75.0",
+  "test_run": { "total": 47, "passed": 47, "failed": 0, "not_applicable": 0 }
+}

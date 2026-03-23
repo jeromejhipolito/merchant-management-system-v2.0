@@ -14,11 +14,11 @@ function Spinner ({ className = '' }) {
   )
 }
 
-export default function Button ({ variant = 'action', icon, children, loading, disabled, ...props }) {
+export default function Button ({ variant = 'action', icon, children, loading, disabled, className = '', ...props }) {
   const isDisabled = disabled || loading
   return (
     <button
-      className={`h-[38px] px-5 rounded-md text-[13px] font-semibold font-body inline-flex items-center gap-[7px] transition-all duration-150 border-[1.5px] ${variants[variant] || variants.action} ${isDisabled ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'cursor-pointer'}`}
+      className={`h-[38px] px-5 rounded-md text-[13px] font-semibold font-body inline-flex items-center gap-[7px] transition-all duration-150 border-[1.5px] ${variants[variant] || variants.action} ${isDisabled ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'cursor-pointer'} ${className}`}
       disabled={isDisabled}
       {...props}
     >

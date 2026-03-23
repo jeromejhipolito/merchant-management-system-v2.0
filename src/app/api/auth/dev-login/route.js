@@ -17,14 +17,14 @@ export async function POST (request) {
     secure: false,
     sameSite: 'lax',
     path: '/',
-    maxAge: 900
+    maxAge: 28800
   })
   cookieStore.set('mms_authenticated', '1', {
     httpOnly: false,
     secure: false,
     sameSite: 'lax',
     path: '/',
-    maxAge: 900
+    maxAge: 28800
   })
 
   return NextResponse.json({ success: true })

@@ -15,10 +15,12 @@ export default function useCampaignDetail (campaignId) {
   )
 
   const campaign = rawData?.data || rawData
-  const media = rawData?.meta?.media || null
+  const media = rawData?.data?.meta?.media || rawData?.meta?.media || null
 
+  const campaignStatus = campaign?.attributes?.status || campaign?.status
+  const shouldFetchPerformance = campaignId && ['active', 'completed'].includes(campaignStatus)
   const { data: timeSeries } = useSWR(
-    campaignId ? ENDPOINTS.campaigns.performance(campaignId) : null,
+    shouldFetchPerformance ? ENDPOINTS.campaigns.performance(campaignId) : null,
     (url) => api.get(url).then(r => r.data).catch(() => [])
   )
 

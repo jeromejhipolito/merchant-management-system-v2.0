@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import usePermissionGuard from '@/hooks/usePermissionGuard'
@@ -25,7 +25,7 @@ export default function CreateCampaignPage () {
   const [imageFile, setImageFile] = useState(null)
   const [lottieFile, setLottieFile] = useState(null)
 
-  const { register, handleSubmit, watch, setError: setFieldError, formState: { errors } } = useForm({
+  const { register, handleSubmit, watch, setError: setFieldError, formState: { errors, isDirty } } = useForm({
     defaultValues: {
       campaign_name: '',
       campaign_type: 'image_banner',
@@ -36,6 +36,15 @@ export default function CreateCampaignPage () {
   })
 
   const campaignType = watch('campaign_type')
+
+  useEffect(() => { document.title = 'Create Campaign - B-Ticket Merchant Management' }, [])
+
+  useEffect(() => {
+    if (!isDirty) return
+    const handler = (e) => { e.preventDefault(); e.returnValue = '' }
+    window.addEventListener('beforeunload', handler)
+    return () => window.removeEventListener('beforeunload', handler)
+  }, [isDirty])
 
   function buildFormData (data) {
     const formData = new FormData()
@@ -63,7 +72,7 @@ export default function CreateCampaignPage () {
         headers: { 'Content-Type': 'multipart/form-data' }
       })
       showToast({ title: 'Campaign created', description: 'Ready for publishing' })
-      router.push(`/campaigns/${res.data?.id || ''}`)
+      setTimeout(() => router.push(`/campaigns/${res.data?.id || ''}`), 500)
     } catch (err) {
       if (err.errors && typeof err.errors === 'object') {
         Object.entries(err.errors).forEach(([field, messages]) => {
@@ -80,7 +89,7 @@ export default function CreateCampaignPage () {
   if (!hasAccess) return null
 
   return (
-    <AppLayout breadcrumbs={['Content', 'Campaigns', 'Create']}>
+    <AppLayout breadcrumbs={['Operations', 'Campaigns', 'Create']}>
       <div className='p-6'>
         <PageHeader
           title='Create Campaign'
@@ -95,6 +104,7 @@ export default function CreateCampaignPage () {
                 <FormField label='Campaign Name' error={errors.campaign_name?.message} required>
                   <Input
                     placeholder='e.g., Summer Sale 2026'
+                    autoFocus
                     {...register('campaign_name', { required: 'Campaign name is required' })}
                   />
                 </FormField>
@@ -124,13 +134,28 @@ export default function CreateCampaignPage () {
                   <FormField label='Start Date' error={errors.start_date?.message} required>
                     <Input
                       type='date'
-                      {...register('start_date', { required: 'Start date is required' })}
+                      {...register('start_date', {
+                        required: 'Start date is required',
+                        validate: (value) => {
+                          if (!value) return true
+                          const today = new Date().toISOString().split('T')[0]
+                          if (value < today) return 'Start date must be today or in the future'
+                          return true
+                        }
+                      })}
                     />
                   </FormField>
                   <FormField label='End Date' error={errors.end_date?.message} required>
                     <Input
                       type='date'
-                      {...register('end_date', { required: 'End date is required' })}
+                      {...register('end_date', {
+                        required: 'End date is required',
+                        validate: (value, formValues) => {
+                          if (!value) return true
+                          if (formValues.start_date && value <= formValues.start_date) return 'End date must be after start date'
+                          return true
+                        }
+                      })}
                     />
                   </FormField>
                 </div>

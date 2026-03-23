@@ -16,7 +16,7 @@ function normalizeItems (data) {
   })
 }
 
-export default function SearchableSelect ({ endpoint, value, onChange, placeholder = 'Search...', displayKey = 'name', valueKey = 'id', error, disabled }) {
+export default function SearchableSelect ({ endpoint, value, onChange, placeholder = 'Search...', displayKey = 'name', valueKey = 'id', error, disabled, initialLabel = '' }) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
@@ -51,12 +51,14 @@ export default function SearchableSelect ({ endpoint, value, onChange, placehold
   const [selectedLabel, setSelectedLabel] = useState('')
 
   useEffect(() => {
-    if (selectedItem) setSelectedLabel(selectedItem[displayKey])
-  }, [selectedItem, displayKey])
-
-  useEffect(() => {
-    if (!value) setSelectedLabel('')
-  }, [value])
+    if (selectedItem) {
+      setSelectedLabel(selectedItem[displayKey])
+    } else if (initialLabel) {
+      setSelectedLabel(initialLabel)
+    } else if (!value) {
+      setSelectedLabel('')
+    }
+  }, [selectedItem, displayKey, initialLabel, value])
 
   useEffect(() => {
     function handleClickOutside (e) {

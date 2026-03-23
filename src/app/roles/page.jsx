@@ -6,6 +6,7 @@ import { useQueryState, parseAsString, parseAsInteger } from 'nuqs'
 import AppLayout from '@/components/layout/AppLayout'
 import PageHeader from '@/components/ui/PageHeader'
 import Button from '@/components/ui/Button'
+import PageSkeleton from '@/components/ui/PageSkeleton'
 import useList from '@/hooks/useList'
 import useMutation from '@/hooks/useMutation'
 import useDebouncedValue from '@/hooks/useDebouncedValue'
@@ -197,7 +198,7 @@ export default function RolesPage() {
   const [expandedGroups, setExpandedGroups] = useState(new Set())
   const debouncedSearch = useDebouncedValue(permSearch)
 
-  const { data: apiData, meta, isLoading, error, refresh } = useList(ENDPOINTS.roles.list, {
+  const { data: apiData, meta, isLoading, isFirstLoad, isValidating, error, refresh } = useList(ENDPOINTS.roles.list, {
     params: { page }
   })
   const { mutate: deleteRole } = useMutation('delete')
@@ -335,6 +336,12 @@ export default function RolesPage() {
   const totalUsers = meta?.statistics?.total_users ?? apiData.reduce((sum, r) => sum + (r.users_count ?? r.users ?? 0), 0)
   const totalPermissions = meta?.statistics?.total_permissions ?? apiData.reduce((sum, r) => sum + (r.permissions_count ?? r.permissions ?? 0), 0)
 
+  if (isFirstLoad) return (
+    <AppLayout breadcrumbs={['Admin', 'Roles']}>
+      <PageSkeleton />
+    </AppLayout>
+  )
+
   return (
     <AppLayout breadcrumbs={['Admin', 'Users & Roles', 'Roles']}>
       <div className="max-w-[1400px]">
@@ -367,7 +374,7 @@ export default function RolesPage() {
 
         {activeTab === 'roles' && (
           <>
-            {apiData.length === 0 && !isLoading ? (
+            {apiData.length === 0 && !isLoading && !isValidating ? (
               <div className="bg-surface-base border border-neutral-200 rounded-xl p-8 text-center">
                 {error
                   ? (

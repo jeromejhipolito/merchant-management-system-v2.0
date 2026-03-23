@@ -6,7 +6,9 @@ import AppLayout from '@/components/layout/AppLayout'
 import PageHeader from '@/components/ui/PageHeader'
 import DataTable from '@/components/ui/DataTable'
 import Pagination from '@/components/ui/Pagination'
+import PageSkeleton from '@/components/ui/PageSkeleton'
 import useList from '@/hooks/useList'
+import useDebouncedValue from '@/hooks/useDebouncedValue'
 import { ENDPOINTS } from '@/lib/endpoints'
 
 const EVENT_COLORS = {
@@ -52,8 +54,9 @@ export default function ActivityLogsPage () {
   const [search, setSearch] = useQueryState('q', parseAsString.withDefault(''))
   const [modelType, setModelType] = useQueryState('model', parseAsString.withDefault(''))
   const [event, setEvent] = useQueryState('event', parseAsString.withDefault(''))
+  const debouncedSearch = useDebouncedValue(search, 300)
 
-  const { data: apiData, meta, isLoading, error } = useList(ENDPOINTS.activityLogs.list, {
+  const { data: apiData, meta, isLoading, isValidating, isFirstLoad, error } = useList(ENDPOINTS.activityLogs.list, {
     params: {
       page,
       'filter[subject_type]': modelType || undefined,
@@ -80,15 +83,15 @@ export default function ActivityLogsPage () {
   }, [apiData])
 
   const filteredRows = useMemo(() => {
-    if (!search) return rows
-    const q = search.toLowerCase()
+    if (!debouncedSearch) return rows
+    const q = debouncedSearch.toLowerCase()
     return rows.filter((r) =>
       r.causer_name.toLowerCase().includes(q) ||
       r.causer_email.toLowerCase().includes(q) ||
       r.description.toLowerCase().includes(q) ||
       r.event.toLowerCase().includes(q)
     )
-  }, [rows, search])
+  }, [rows, debouncedSearch])
 
   const columns = [
     {
@@ -136,6 +139,12 @@ export default function ActivityLogsPage () {
       )
     },
   ]
+
+  if (isFirstLoad) return (
+    <AppLayout breadcrumbs={['Admin', 'Activity Logs']}>
+      <PageSkeleton />
+    </AppLayout>
+  )
 
   return (
     <AppLayout breadcrumbs={['Admin', 'Activity Logs']}>
@@ -205,6 +214,7 @@ export default function ActivityLogsPage () {
             columns={columns}
             rows={filteredRows}
             loading={isLoading}
+            validating={isValidating}
           />
           <Pagination
             page={meta?.current_page || page}

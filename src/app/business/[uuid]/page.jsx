@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import AppLayout from '@/components/layout/AppLayout'
 import Button from '@/components/ui/Button'
@@ -13,6 +13,7 @@ import Toast from '@/components/ui/Toast'
 import useDetail from '@/hooks/useDetail'
 import useToast from '@/hooks/useToast'
 import ActivityTimeline from '@/components/ui/ActivityTimeline'
+import ImageCropper from '@/components/ui/ImageCropper'
 import { ENDPOINTS } from '@/lib/endpoints'
 import api from '@/lib/api'
 
@@ -65,6 +66,18 @@ function OrgEditSheet ({ open, onClose, org, onSave, showToast }) {
   const [formError, setFormError] = useState(null)
   const [isDirty, setIsDirty] = useState(false)
   const [showDirtyConfirm, setShowDirtyConfirm] = useState(false)
+  const [logoFile, setLogoFile] = useState(null)
+  const [logoPreview, setLogoPreview] = useState(null)
+  const [cropSrc, setCropSrc] = useState(null)
+  const [cropFileName, setCropFileName] = useState('')
+  const logoInputRef = useRef(null)
+
+  useEffect(() => {
+    if (open && org) {
+      setLogoPreview(org.logo_url || null)
+      setLogoFile(null)
+    }
+  }, [open, org])
 
   function handleFieldChange () {
     if (!isDirty) setIsDirty(true)
@@ -82,7 +95,8 @@ function OrgEditSheet ({ open, onClose, org, onSave, showToast }) {
     e.preventDefault()
     if (isSaving) return
     const formData = new FormData(e.target)
-    if (!formData.get('logo')?.size) formData.delete('logo')
+    formData.delete('logo')
+    if (logoFile) formData.append('logo', logoFile)
     if (org) formData.append('_method', 'PUT')
     setIsSaving(true)
     setFormError(null)
@@ -154,13 +168,48 @@ function OrgEditSheet ({ open, onClose, org, onSave, showToast }) {
             />
           </FormField>
           <FormField label='Logo'>
-            <input
-              name='logo'
-              type='file'
-              accept='image/*'
-              className='w-full text-[13px] text-neutral-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border file:border-neutral-200 file:text-[12px] file:font-medium file:bg-surface-base file:text-neutral-700 file:cursor-pointer hover:file:bg-neutral-50'
-            />
-            <p className='text-[11px] text-neutral-400 mt-1'>300x300px recommended. Max 2MB.</p>
+            <div className='flex items-center gap-4'>
+              {logoPreview ? (
+                <div className='relative w-[60px] h-[60px] rounded-lg overflow-hidden border border-neutral-200 flex-shrink-0'>
+                  <img src={logoPreview} alt='Logo preview' className='w-full h-full object-cover' />
+                  <button
+                    type='button'
+                    onClick={() => { setLogoPreview(null); setLogoFile(null); setIsDirty(true); if (logoInputRef.current) logoInputRef.current.value = '' }}
+                    className='absolute -top-0.5 -right-0.5 w-5 h-5 bg-error text-white rounded-full flex items-center justify-center text-[11px] leading-none shadow cursor-pointer hover:bg-error/80 border-none'
+                  >
+                    ×
+                  </button>
+                </div>
+              ) : (
+                <div className='w-[60px] h-[60px] rounded-lg border-2 border-dashed border-neutral-200 flex items-center justify-center flex-shrink-0'>
+                  <svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.5' className='text-neutral-300'>
+                    <rect x='3' y='3' width='18' height='18' rx='2' /><circle cx='8.5' cy='8.5' r='1.5' /><polyline points='21 15 16 10 5 21' />
+                  </svg>
+                </div>
+              )}
+              <div className='flex-1'>
+                <button
+                  type='button'
+                  onClick={() => logoInputRef.current?.click()}
+                  className='px-3 py-1.5 text-[12px] font-medium text-action border border-action/30 rounded-md bg-action-light hover:bg-action/15 transition-colors cursor-pointer'
+                >
+                  {logoPreview ? 'Change Logo' : 'Upload Logo'}
+                </button>
+                <p className='text-[11px] text-neutral-400 mt-1'>Square 1:1 ratio, 300×300px. Max 2MB.</p>
+                <input ref={logoInputRef} type='file' accept='image/*' onChange={(e) => { const f = e.target.files?.[0]; if (f) { setCropSrc(URL.createObjectURL(f)); setCropFileName(f.name) } }} className='hidden' />
+              </div>
+            </div>
+            {cropSrc && (
+              <ImageCropper
+                src={cropSrc}
+                fileName={cropFileName}
+                aspect={1}
+                outputWidth={300}
+                outputHeight={300}
+                onCropDone={(croppedFile, croppedUrl) => { setLogoFile(croppedFile); setLogoPreview(croppedUrl); setCropSrc(null); setCropFileName(''); setIsDirty(true) }}
+                onCancel={() => { setCropSrc(null); setCropFileName(''); if (logoInputRef.current) logoInputRef.current.value = '' }}
+              />
+            )}
           </FormField>
         </form>
       </Sheet>
@@ -547,18 +596,7 @@ export default function BusinessOrganizationDetailPage () {
           </div>
 
           <div className='flex flex-col gap-5'>
-            {org?.logo_url && (
-              <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm'>
-                <div className='text-[14px] font-semibold text-neutral-900 mb-4 font-display'>Organization Logo</div>
-                <img
-                  src={org.logo_url}
-                  alt={`${org.name} logo`}
-                  className='w-[120px] h-[120px] object-contain rounded-xl border border-neutral-200'
-                />
-              </div>
-            )}
-
-            <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm'>
+<div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm'>
               <div className='text-[14px] font-semibold text-neutral-900 mb-4 font-display'>Activity History</div>
               <ActivityTimeline modelType='business-organization' modelId={uuid} maxItems={10} />
             </div>

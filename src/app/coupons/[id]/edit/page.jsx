@@ -17,6 +17,9 @@ import useMutation from '@/hooks/useMutation'
 import useList from '@/hooks/useList'
 import useToast from '@/hooks/useToast'
 import { ENDPOINTS } from '@/lib/endpoints'
+import PageSkeleton from '@/components/ui/PageSkeleton'
+import PaginatedCheckList from '@/components/ui/PaginatedCheckList'
+import SearchableSelect from '@/components/ui/SearchableSelect'
 
 const ALL_DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
 const DAY_LABELS = { monday: 'Mon', tuesday: 'Tue', wednesday: 'Wed', thursday: 'Thu', friday: 'Fri', saturday: 'Sat', sunday: 'Sun' }
@@ -26,7 +29,7 @@ const WEEKENDS = ['saturday', 'sunday']
 export default function EditPromotionPage () {
   const { id } = useParams()
   const router = useRouter()
-  const { data: coupon, isLoading: isLoadingDetail } = useDetail((id) => `${ENDPOINTS.promotions.detail(id)}?include=applicableMerchants`, id)
+  const { data: coupon, isLoading: isLoadingDetail } = useDetail((id) => `${ENDPOINTS.promotions.detail(id)}?include=applicableMerchants,promotionProperties`, id)
   const { mutate: updatePromotion, isLoading: isSubmitting } = useMutation('put')
   const { toast, showToast, dismissToast } = useToast()
   const [errors, setErrors] = useState({})
@@ -63,6 +66,16 @@ export default function EditPromotionPage () {
   const [freebieServiceIds, setFreebieServiceIds] = useState([])
   const [availableServices, setAvailableServices] = useState([])
   const [loadingServices, setLoadingServices] = useState(false)
+
+  const [selectedBizOrgId, setSelectedBizOrgId] = useState('')
+  const [selectedBizOrgName, setSelectedBizOrgName] = useState('')
+  const [orgMerchants, setOrgMerchants] = useState([])
+  const [loadingMerchants, setLoadingMerchants] = useState(false)
+  const [selectedStoreIds, setSelectedStoreIds] = useState([])
+
+  const toggleStore = useCallback((storeId) => {
+    setSelectedStoreIds((prev) => prev.includes(storeId) ? prev.filter((s) => s !== storeId) : [...prev, storeId])
+  }, [])
 
   const [showDtiPermit, setShowDtiPermit] = useState(false)
   const [bannerFile, setBannerFile] = useState(null)
@@ -149,8 +162,56 @@ export default function EditPromotionPage () {
       setShowDtiPermit(true)
     }
 
+    const existingMerchants = coupon.applicableMerchants || []
+    if (existingMerchants.length > 0) {
+      setSelectedStoreIds(existingMerchants.map((m) => m.id))
+    }
+
     setInitialized(true)
   }, [coupon, initialized])
+
+  useEffect(() => {
+    if (!initialized || !coupon || selectedBizOrgId) return
+    const existingMerchants = coupon.applicableMerchants || []
+    if (existingMerchants.length === 0) return
+    const orgId = existingMerchants[0]?.business_organization_id
+    const orgName = existingMerchants[0]?.business_organization_name
+    if (!orgId) return
+    if (orgName && orgName !== '-') setSelectedBizOrgName(orgName)
+    let cancelled = false
+    api.get(ENDPOINTS.business.list, { params: { 'filter[q]': orgName && orgName !== '-' ? orgName : undefined, 'page[size]': 50 } })
+      .then((res) => {
+        if (cancelled) return
+        const raw = Array.isArray(res.data) ? res.data : res.data?.data || []
+        const orgs = raw.map((o) => o.attributes ? { id: o.id, ...o.attributes } : o)
+        const match = orgs.find((o) => String(o.id) === String(orgId))
+        if (match) {
+          setSelectedBizOrgId(match.uuid || String(match.id))
+        }
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [initialized, coupon, selectedBizOrgId])
+
+  useEffect(() => {
+    if (!selectedBizOrgId) {
+      setOrgMerchants([])
+      return
+    }
+    let cancelled = false
+    setLoadingMerchants(true)
+    api.get(ENDPOINTS.business.merchants(selectedBizOrgId))
+      .then((res) => {
+        if (!cancelled) {
+          const raw = Array.isArray(res.data) ? res.data : res.data?.data || []
+          const all = raw.map((m) => m.attributes ? { id: m.id, ...m.attributes } : m)
+          setOrgMerchants(all)
+        }
+      })
+      .catch(() => { if (!cancelled) setOrgMerchants([]) })
+      .finally(() => { if (!cancelled) setLoadingMerchants(false) })
+    return () => { cancelled = true }
+  }, [selectedBizOrgId])
 
   const updateField = useCallback((field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }))
@@ -354,10 +415,8 @@ export default function EditPromotionPage () {
       promotionServicesList = freebieServiceIds.length > 0 ? freebieServiceIds : undefined
     }
 
-    const merchantIds = coupon?.merchant_ids || (coupon?.applicableMerchants || []).map((m) => m.id)
-
     const fields = {
-      merchant_ids: merchantIds.length > 0 ? merchantIds : undefined,
+      merchant_ids: selectedStoreIds.length > 0 ? selectedStoreIds : undefined,
       name: form.name,
       coupon_code: form.coupon_code || undefined,
       description: form.description || undefined,
@@ -488,7 +547,7 @@ export default function EditPromotionPage () {
   if (isLoadingDetail) {
     return (
       <AppLayout breadcrumbs={['Management', 'Coupons', 'Edit']}>
-        <div className='flex items-center justify-center py-20 text-neutral-400'>Loading...</div>
+        <PageSkeleton />
       </AppLayout>
     )
   }
@@ -610,6 +669,37 @@ export default function EditPromotionPage () {
                   </div>
                 </FormField>
               </FormRow>
+            </FormCard>
+
+            <FormCard
+              icon={<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><circle cx='12' cy='12' r='10'/><circle cx='12' cy='12' r='6'/><circle cx='12' cy='12' r='2'/></svg>}
+              title='Targeting'
+            >
+              <FormRow cols={1}>
+                <FormField label='Business Organization' helper='Select the organization to choose applicable stores.'>
+                  <SearchableSelect
+                    endpoint={ENDPOINTS.business.list}
+                    value={selectedBizOrgId}
+                    initialLabel={selectedBizOrgName}
+                    onChange={(val) => { setSelectedBizOrgId(val); setSelectedStoreIds([]) }}
+                    placeholder='Select business organization...'
+                  />
+                </FormField>
+              </FormRow>
+              {selectedBizOrgId && (
+                <FormRow cols={1}>
+                  <FormField label='Applicable Stores' required helper='Select stores where this coupon can be used.' error={errors.merchant_ids?.[0]}>
+                    <PaginatedCheckList
+                      items={orgMerchants}
+                      selectedIds={selectedStoreIds}
+                      onToggle={toggleStore}
+                      displayKey='name'
+                      loading={loadingMerchants}
+                      emptyMessage='No active stores found for this organization.'
+                    />
+                  </FormField>
+                </FormRow>
+              )}
             </FormCard>
 
             <FormCard
@@ -746,31 +836,15 @@ export default function EditPromotionPage () {
                 <>
                   <FormRow cols={1}>
                     <FormField label='Freebie Services' helper='Select the services included as freebies.' error={errors.promotion_services_list?.[0]}>
-                      {loadingServices
-                        ? <div className='text-[12px] text-neutral-400 py-2'>Loading services...</div>
-                        : availableServices.length > 0
-                          ? (
-                            <div className='flex flex-wrap gap-2 mt-1'>
-                              {availableServices.map((svc) => {
-                                const isSelected = freebieServiceIds.includes(svc.id)
-                                return (
-                                  <button
-                                    key={svc.id}
-                                    type='button'
-                                    onClick={() => toggleFreebieService(svc.id)}
-                                    className={`px-3 py-1.5 rounded-lg text-[12px] font-medium border transition-all cursor-pointer ${isSelected ? 'bg-brand-50 text-brand-700 border-brand-300' : 'bg-white text-neutral-600 border-neutral-200 hover:border-brand-300'}`}
-                                  >
-                                    {svc.name}{svc.group ? ` (${svc.group})` : ''}
-                                  </button>
-                                )
-                              })}
-                            </div>
-                            )
-                          : (
-                            <div className='text-[12px] text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2'>
-                              No services available for this merchant.
-                            </div>
-                            )}
+                      <PaginatedCheckList
+                        items={availableServices}
+                        selectedIds={freebieServiceIds}
+                        onToggle={toggleFreebieService}
+                        variant='pill'
+                        groupKey='group'
+                        loading={loadingServices}
+                        emptyMessage='No services available for this merchant.'
+                      />
                     </FormField>
                   </FormRow>
                   <FormRow cols={1}>

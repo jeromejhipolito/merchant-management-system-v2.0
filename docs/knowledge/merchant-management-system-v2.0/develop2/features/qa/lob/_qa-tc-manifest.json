@@ -1,0 +1,2502 @@
+{
+  "version": 1,
+  "created_at": "2026-03-19T00:00:00+08:00",
+  "last_commit": "develop2 HEAD",
+  "converged_at_round": 3,
+  "total_rounds": 3,
+  "total_tcs": 185,
+  "scope_source": "path",
+  "target": "/lob",
+  "note": "Single-page feature with inline CRUD. 185 TCs across 35+ categories after 3 convergence rounds.",
+  "tcs": [
+    {
+      "id": "QA-001",
+      "page": "/lob",
+      "category": "USER_STORY",
+      "target": "first-time-create",
+      "priority": "P0",
+      "steps": [
+        "Navigate to /lob via sidebar > Configuration > Line of Business",
+        "Click '+ Add Category' button",
+        "Fill in name: 'QA-LOB-001-minimal'",
+        "Submit the form",
+        "Verify new category appears in the list with correct name",
+        "Verify stat card Total Categories incremented by 1"
+      ],
+      "expected": "Admin can create first category intuitively",
+      "creates_record": true,
+      "depends_on": null
+    },
+    {
+      "id": "QA-002",
+      "page": "/lob",
+      "category": "USER_STORY",
+      "target": "search-specific",
+      "priority": "P1",
+      "steps": [
+        "Navigate to /lob",
+        "Type 'Food' in search bar",
+        "Verify only 'Food & Beverage' is shown",
+        "Clear search",
+        "Verify all categories shown again"
+      ],
+      "expected": "Admin can find a specific category quickly"
+    },
+    {
+      "id": "QA-003",
+      "page": "/lob",
+      "category": "USER_STORY",
+      "target": "fix-typo",
+      "priority": "P1",
+      "steps": [
+        "Navigate to /lob",
+        "Find 'tesdasd' category",
+        "Click edit button (pencil icon)",
+        "Change name to 'Test Category'",
+        "Save",
+        "Verify list shows 'Test Category' instead of 'tesdasd'"
+      ],
+      "expected": "Admin can fix a typo in 2-3 clicks"
+    },
+    {
+      "id": "QA-004",
+      "page": "/lob",
+      "category": "USER_STORY",
+      "target": "delete-with-merchants",
+      "priority": "P1",
+      "steps": [
+        "Navigate to /lob",
+        "Find 'Food & Beverage' (13 merchants)",
+        "Click delete button (trash icon)",
+        "Verify: delete is BLOCKED with warning message about 13 merchants"
+      ],
+      "expected": "Cannot delete category with active merchants — warning shown"
+    },
+    {
+      "id": "QA-005",
+      "page": "/lob",
+      "category": "USER_STORY",
+      "target": "toggle-inactive",
+      "priority": "P1",
+      "steps": [
+        "Navigate to /lob",
+        "Find any active category",
+        "Click toggle switch to OFF",
+        "Verify toggle visually changes",
+        "Verify stat card 'Active' decremented, 'Inactive' incremented",
+        "Refresh page → toggle state persists"
+      ],
+      "expected": "Admin can hide a category from merchants"
+    },
+    {
+      "id": "QA-006",
+      "page": "/lob",
+      "category": "USER_STORY",
+      "target": "view-filters",
+      "priority": "P1",
+      "steps": [
+        "Navigate to /lob",
+        "Click 'Food & Beverage' row",
+        "Verify row expands to show General Filters list",
+        "Verify filters shown: Outdoor Seating, Fast Service, etc.",
+        "Verify each filter shows merchant count"
+      ],
+      "expected": "Admin can see sub-filters for a category"
+    },
+    {
+      "id": "QA-007",
+      "page": "/lob",
+      "category": "USER_STORY",
+      "target": "create-with-icon",
+      "priority": "P1",
+      "steps": [
+        "Click '+ Add Category'",
+        "Fill name: 'QA-LOB-002-maximal'",
+        "Fill description: 'Full test with icon and special chars O'Malley & Co.'",
+        "Upload a valid PNG icon",
+        "Submit",
+        "Verify icon displays in list (not broken image, not letter initial)"
+      ],
+      "expected": "Category with icon shows the icon in list",
+      "creates_record": true
+    },
+    {
+      "id": "QA-008",
+      "page": "/lob",
+      "category": "USER_STORY",
+      "target": "verify-stat-cards",
+      "priority": "P1",
+      "steps": [
+        "Navigate to /lob",
+        "Read Total Categories stat card value",
+        "Count actual categories in the list",
+        "Verify they match",
+        "Check Active + Inactive = Total"
+      ],
+      "expected": "Stat cards are accurate, not stale"
+    },
+    {
+      "id": "QA-009",
+      "page": "/lob",
+      "category": "VIEW",
+      "target": "page-load",
+      "priority": "P0",
+      "steps": [
+        "Navigate to /lob via sidebar",
+        "Verify page title 'Line of Business' is displayed",
+        "Verify subtitle 'Configure business categories and classifications'",
+        "Verify category list is populated (not empty/loading forever)"
+      ],
+      "expected": "Page loads with all categories displayed"
+    },
+    {
+      "id": "QA-010",
+      "page": "/lob",
+      "category": "VIEW",
+      "target": "category-row-structure",
+      "priority": "P0",
+      "steps": [
+        "Look at any category row in the list",
+        "Verify it shows: icon/initial, name, description, merchant count, toggle switch, edit button, delete button"
+      ],
+      "expected": "Each row has all expected components"
+    },
+    {
+      "id": "QA-011",
+      "page": "/lob",
+      "category": "VIEW",
+      "target": "stat-cards",
+      "priority": "P0",
+      "steps": [
+        "Verify 3 stat cards visible: Total Categories, Active, Inactive",
+        "Verify Total = 8 (matches list count)",
+        "Verify Active = 8",
+        "Verify Inactive = 0"
+      ],
+      "expected": "Stat cards show correct values"
+    },
+    {
+      "id": "QA-012",
+      "page": "/lob",
+      "category": "VIEW",
+      "target": "breadcrumb",
+      "priority": "P0",
+      "steps": [
+        "Verify breadcrumb shows 'Configuration > Line of Business'",
+        "Click 'Configuration' breadcrumb link",
+        "Verify navigates to /business"
+      ],
+      "expected": "Breadcrumb accurate and clickable"
+    },
+    {
+      "id": "QA-013",
+      "page": "/lob",
+      "category": "CREATE",
+      "target": "open-form",
+      "priority": "P0",
+      "steps": [
+        "Click '+ Add Category' button (top right)",
+        "Verify a form/modal/sheet opens",
+        "Verify form has at minimum: name field",
+        "Screenshot the form"
+      ],
+      "expected": "Create form opens with expected fields"
+    },
+    {
+      "id": "QA-014",
+      "page": "/lob",
+      "category": "CREATE",
+      "target": "required-only",
+      "priority": "P0",
+      "steps": [
+        "Click '+ Add Category'",
+        "Fill name: 'QA-LOB-001-minimal'",
+        "Leave all other fields empty",
+        "Submit",
+        "Verify success toast",
+        "Verify new category appears in list"
+      ],
+      "expected": "Category created with only required fields",
+      "creates_record": true
+    },
+    {
+      "id": "QA-015",
+      "page": "/lob",
+      "category": "CREATE",
+      "target": "all-fields",
+      "priority": "P0",
+      "steps": [
+        "Click '+ Add Category'",
+        "Fill name: 'QA-LOB-002-maximal'",
+        "Fill description: 'Full test with special chars O\\'Malley & Co. <test>'",
+        "Fill remarks: 'QA testing remarks'",
+        "Upload icon (valid PNG)",
+        "Submit",
+        "Verify all fields saved via API: curl GET /api/v1/admin/line-of-businesses/{id}"
+      ],
+      "expected": "All fields saved correctly including special characters",
+      "creates_record": true
+    },
+    {
+      "id": "QA-016",
+      "page": "/lob",
+      "category": "CREATE",
+      "target": "stat-card-update",
+      "priority": "P1",
+      "steps": [
+        "Note current Total Categories value",
+        "Create a new category",
+        "Verify Total Categories incremented by 1"
+      ],
+      "expected": "Stat card updates after create without refresh",
+      "depends_on": "QA-014"
+    },
+    {
+      "id": "QA-017",
+      "page": "/lob",
+      "category": "CREATE",
+      "target": "icon-display",
+      "priority": "P1",
+      "steps": [
+        "After creating QA-LOB-002-maximal with icon",
+        "Find it in the list",
+        "Verify icon image renders (not letter initial, not broken image)"
+      ],
+      "expected": "Uploaded icon displays correctly in list",
+      "depends_on": "QA-015"
+    },
+    {
+      "id": "QA-018",
+      "page": "/lob",
+      "category": "EDIT",
+      "target": "open-edit",
+      "priority": "P0",
+      "steps": [
+        "Find 'QA-LOB-001-minimal' in list",
+        "Click edit button (pencil icon)",
+        "Verify edit form/modal opens",
+        "Verify name field pre-populated with 'QA-LOB-001-minimal'"
+      ],
+      "expected": "Edit form opens with correct pre-populated data",
+      "needs_record_from": "QA-014"
+    },
+    {
+      "id": "QA-019",
+      "page": "/lob",
+      "category": "EDIT",
+      "target": "change-name",
+      "priority": "P0",
+      "steps": [
+        "Open edit for 'QA-LOB-001-minimal'",
+        "Change name to 'QA-LOB-001-edited'",
+        "Save",
+        "Verify list shows 'QA-LOB-001-edited'",
+        "Verify via API: name updated in response"
+      ],
+      "expected": "Name change persists and displays immediately",
+      "needs_record_from": "QA-014"
+    },
+    {
+      "id": "QA-020",
+      "page": "/lob",
+      "category": "EDIT",
+      "target": "change-description",
+      "priority": "P1",
+      "steps": [
+        "Open edit for any category",
+        "Change description to 'Updated description for QA'",
+        "Save",
+        "Click category to expand",
+        "Verify expanded view shows 'Updated description for QA'"
+      ],
+      "expected": "Description change reflected in expanded view"
+    },
+    {
+      "id": "QA-021",
+      "page": "/lob",
+      "category": "EDIT",
+      "target": "change-icon",
+      "priority": "P1",
+      "steps": [
+        "Open edit for category with icon",
+        "Upload a different icon",
+        "Save",
+        "Verify new icon displayed in list (not old icon cached)"
+      ],
+      "expected": "Icon update reflected immediately"
+    },
+    {
+      "id": "QA-022",
+      "page": "/lob",
+      "category": "DELETE",
+      "target": "delete-0-merchants",
+      "priority": "P0",
+      "steps": [
+        "Find a category with 0 merchants (e.g., 'QA-LOB-001-edited')",
+        "Click delete button",
+        "Verify confirmation dialog appears: 'Are you sure?'",
+        "Click confirm",
+        "Verify category removed from list",
+        "Verify stat card Total decremented"
+      ],
+      "expected": "Category with 0 merchants can be deleted",
+      "needs_record_from": "QA-014"
+    },
+    {
+      "id": "QA-023",
+      "page": "/lob",
+      "category": "DELETE",
+      "target": "stat-card-after-delete",
+      "priority": "P1",
+      "steps": [
+        "Note Total Categories before delete",
+        "Delete a category with 0 merchants",
+        "Verify Total decremented by 1"
+      ],
+      "expected": "Stat card updates after delete"
+    },
+    {
+      "id": "QA-024",
+      "page": "/lob",
+      "category": "DELETE",
+      "target": "delete-guard-merchants",
+      "priority": "P0",
+      "steps": [
+        "Find 'Food & Beverage' (13 merchants)",
+        "Click delete button",
+        "Verify: delete is BLOCKED",
+        "Verify warning message mentions 13 merchants",
+        "Verify category is NOT removed from list"
+      ],
+      "expected": "Cannot delete LOB with merchants — blocked with warning"
+    },
+    {
+      "id": "QA-025",
+      "page": "/lob",
+      "category": "DELETE",
+      "target": "cancel-delete",
+      "priority": "P1",
+      "steps": [
+        "Click delete on any category with 0 merchants",
+        "Verify confirmation appears",
+        "Click Cancel",
+        "Verify category still in list"
+      ],
+      "expected": "Cancel delete preserves the category"
+    },
+    {
+      "id": "QA-026",
+      "page": "/lob",
+      "category": "DELETE",
+      "target": "soft-delete-api",
+      "priority": "P1",
+      "steps": [
+        "Delete a category (0 merchants)",
+        "Verify via API: GET /api/v1/admin/line-of-businesses/{id} returns 404 or deleted_at is set"
+      ],
+      "expected": "Record is soft-deleted in database, not hard-deleted"
+    },
+    {
+      "id": "QA-027",
+      "page": "/lob",
+      "category": "TOGGLE",
+      "target": "active-to-inactive",
+      "priority": "P1",
+      "steps": [
+        "Find an active category (toggle ON)",
+        "Click toggle to OFF",
+        "Verify toggle visually changes to OFF/inactive",
+        "Verify via API: status = 'inactive'"
+      ],
+      "expected": "Toggle switches status to inactive"
+    },
+    {
+      "id": "QA-028",
+      "page": "/lob",
+      "category": "TOGGLE",
+      "target": "inactive-to-active",
+      "priority": "P1",
+      "steps": [
+        "Find the category just toggled to inactive",
+        "Click toggle to ON",
+        "Verify toggle visually changes to ON/active",
+        "Verify via API: status = 'active'"
+      ],
+      "expected": "Toggle switches status back to active",
+      "depends_on": "QA-027"
+    },
+    {
+      "id": "QA-029",
+      "page": "/lob",
+      "category": "TOGGLE",
+      "target": "persist-after-refresh",
+      "priority": "P1",
+      "steps": [
+        "Toggle a category to inactive",
+        "Refresh the page (F5)",
+        "Verify the toggle is still OFF/inactive"
+      ],
+      "expected": "Toggle state persists across page refresh"
+    },
+    {
+      "id": "QA-030",
+      "page": "/lob",
+      "category": "SEARCH",
+      "target": "valid-match",
+      "priority": "P1",
+      "steps": [
+        "Type 'Food' in search bar",
+        "Verify only 'Food & Beverage' is visible",
+        "Verify other categories are hidden"
+      ],
+      "expected": "Search filters list to matching categories"
+    },
+    {
+      "id": "QA-031",
+      "page": "/lob",
+      "category": "SEARCH",
+      "target": "no-results",
+      "priority": "P1",
+      "steps": [
+        "Type 'xyznonexistent' in search bar",
+        "Verify no categories shown",
+        "Verify empty state or 'No results' message"
+      ],
+      "expected": "Search with no match shows empty state"
+    },
+    {
+      "id": "QA-032",
+      "page": "/lob",
+      "category": "SEARCH",
+      "target": "partial-match",
+      "priority": "P1",
+      "steps": [
+        "Type 'Leis' in search bar",
+        "Verify 'Leisure' is shown"
+      ],
+      "expected": "Partial text search works"
+    },
+    {
+      "id": "QA-033",
+      "page": "/lob",
+      "category": "SEARCH",
+      "target": "clear-search",
+      "priority": "P1",
+      "steps": [
+        "Type 'Food' in search bar (filtered)",
+        "Clear the search input",
+        "Verify all categories shown again"
+      ],
+      "expected": "Clearing search restores full list"
+    },
+    {
+      "id": "QA-034",
+      "page": "/lob",
+      "category": "SEARCH",
+      "target": "special-chars",
+      "priority": "P2",
+      "steps": [
+        "Type \"O'Malley\" in search bar",
+        "Verify no crash/error",
+        "Verify results shown if matching, or empty state if not"
+      ],
+      "expected": "Special characters in search don't crash the app"
+    },
+    {
+      "id": "QA-035",
+      "page": "/lob",
+      "category": "FILTER",
+      "target": "active-only",
+      "priority": "P1",
+      "steps": [
+        "Select 'Active' from status dropdown",
+        "Verify only active categories shown",
+        "Verify count matches stat card Active value"
+      ],
+      "expected": "Filter shows only active categories"
+    },
+    {
+      "id": "QA-036",
+      "page": "/lob",
+      "category": "FILTER",
+      "target": "inactive-only",
+      "priority": "P1",
+      "steps": [
+        "Select 'Inactive' from status dropdown",
+        "Verify only inactive categories shown (may be 0)",
+        "If 0: verify empty state shown"
+      ],
+      "expected": "Filter shows only inactive categories"
+    },
+    {
+      "id": "QA-037",
+      "page": "/lob",
+      "category": "FILTER",
+      "target": "all-status",
+      "priority": "P1",
+      "steps": [
+        "Select 'Active' first (filtered)",
+        "Then select 'All Status'",
+        "Verify all categories shown again"
+      ],
+      "expected": "'All Status' resets the filter"
+    },
+    {
+      "id": "QA-038",
+      "page": "/lob",
+      "category": "VALIDATION",
+      "target": "name-required",
+      "priority": "P1",
+      "steps": [
+        "Click '+ Add Category'",
+        "Leave name empty",
+        "Submit",
+        "Verify validation error for name field"
+      ],
+      "expected": "Empty name rejected with error"
+    },
+    {
+      "id": "QA-039",
+      "page": "/lob",
+      "category": "VALIDATION",
+      "target": "name-unique",
+      "priority": "P1",
+      "steps": [
+        "Click '+ Add Category'",
+        "Enter name 'Food & Beverage' (already exists)",
+        "Submit",
+        "Verify validation error: name already taken"
+      ],
+      "expected": "Duplicate name rejected"
+    },
+    {
+      "id": "QA-040",
+      "page": "/lob",
+      "category": "VALIDATION",
+      "target": "name-max-255",
+      "priority": "P1",
+      "steps": [
+        "Click '+ Add Category'",
+        "Enter 256 characters in name field",
+        "Submit",
+        "Verify validation error: max 255 characters"
+      ],
+      "expected": "Name over 255 chars rejected"
+    },
+    {
+      "id": "QA-041",
+      "page": "/lob",
+      "category": "VALIDATION",
+      "target": "name-at-255",
+      "priority": "P1",
+      "steps": [
+        "Click '+ Add Category'",
+        "Enter exactly 255 'A' characters in name",
+        "Submit",
+        "Verify: accepted, category created"
+      ],
+      "expected": "Name at exactly 255 chars accepted"
+    },
+    {
+      "id": "QA-042",
+      "page": "/lob",
+      "category": "VALIDATION",
+      "target": "name-min-1",
+      "priority": "P1",
+      "steps": [
+        "Click '+ Add Category'",
+        "Enter single character 'A' as name",
+        "Submit",
+        "Verify: accepted"
+      ],
+      "expected": "Single character name accepted"
+    },
+    {
+      "id": "QA-043",
+      "page": "/lob",
+      "category": "VALIDATION",
+      "target": "special-chars-name",
+      "priority": "P1",
+      "steps": [
+        "Click '+ Add Category'",
+        "Enter 'O\\'Malley & Sons <Co.>' as name",
+        "Submit",
+        "Verify: accepted and displayed correctly (no double-escaping)"
+      ],
+      "expected": "Special characters stored and displayed correctly",
+      "creates_record": true
+    },
+    {
+      "id": "QA-044",
+      "page": "/lob",
+      "category": "VALIDATION",
+      "target": "edit-duplicate-name",
+      "priority": "P1",
+      "steps": [
+        "Edit any category",
+        "Change name to 'Food & Beverage' (another LOB's name)",
+        "Submit",
+        "Verify: validation error for unique name"
+      ],
+      "expected": "Edit also enforces unique name"
+    },
+    {
+      "id": "QA-045",
+      "page": "/lob",
+      "category": "VALIDATION",
+      "target": "status-values",
+      "priority": "P2",
+      "steps": [
+        "Verify via API: POST with status='invalid_status'",
+        "Verify 422 error: status must be active or inactive"
+      ],
+      "expected": "Only active/inactive accepted as status values"
+    },
+    {
+      "id": "QA-046",
+      "page": "/lob",
+      "category": "EXPAND",
+      "target": "click-to-expand",
+      "priority": "P1",
+      "steps": [
+        "Click 'Food & Beverage' row",
+        "Verify row expands",
+        "Verify General Filters visible: Outdoor Seating, Fast Service, etc.",
+        "Verify each filter shows green dot + name + merchant count"
+      ],
+      "expected": "Clicking category expands to show filters"
+    },
+    {
+      "id": "QA-047",
+      "page": "/lob",
+      "category": "EXPAND",
+      "target": "click-to-collapse",
+      "priority": "P1",
+      "steps": [
+        "With 'Food & Beverage' expanded",
+        "Click 'Food & Beverage' row again",
+        "Verify row collapses",
+        "Verify filters hidden"
+      ],
+      "expected": "Clicking again collapses"
+    },
+    {
+      "id": "QA-048",
+      "page": "/lob",
+      "category": "EXPAND",
+      "target": "filter-data-accuracy",
+      "priority": "P1",
+      "steps": [
+        "Expand 'Food & Beverage'",
+        "Count filters shown",
+        "Verify via API: GET filters for this LOB → count matches"
+      ],
+      "expected": "Filter list matches API data"
+    },
+    {
+      "id": "QA-049",
+      "page": "/lob",
+      "category": "EXPAND",
+      "target": "switch-expanded",
+      "priority": "P2",
+      "steps": [
+        "Expand 'Food & Beverage'",
+        "Click 'Leisure'",
+        "Verify: Food & Beverage collapses, Leisure expands"
+      ],
+      "expected": "Only one category expanded at a time"
+    },
+    {
+      "id": "QA-050",
+      "page": "/lob",
+      "category": "EXPAND",
+      "target": "url-state",
+      "priority": "P2",
+      "steps": [
+        "Expand 'Food & Beverage'",
+        "Verify URL changed to /lob?cat=2",
+        "Copy URL, open in new tab",
+        "Verify Food & Beverage auto-expanded"
+      ],
+      "expected": "Expanded state persisted in URL"
+    },
+    {
+      "id": "QA-051",
+      "page": "/lob",
+      "category": "EXPAND",
+      "target": "direct-url",
+      "priority": "P2",
+      "steps": [
+        "Navigate directly to /lob?cat=2",
+        "Verify Food & Beverage auto-expanded with filters visible"
+      ],
+      "expected": "Direct URL with cat param works"
+    },
+    {
+      "id": "QA-052",
+      "page": "/lob",
+      "category": "FILTER_DELETE",
+      "target": "delete-0-merchants",
+      "priority": "P1",
+      "steps": [
+        "Expand a category with filters",
+        "Find a filter with 0 merchants",
+        "Click delete on that filter (if button exists)",
+        "Verify confirmation → confirm → filter removed"
+      ],
+      "expected": "Filter with 0 merchants can be deleted"
+    },
+    {
+      "id": "QA-053",
+      "page": "/lob",
+      "category": "FILTER_DELETE",
+      "target": "delete-guard",
+      "priority": "P1",
+      "steps": [
+        "Find a filter with 1+ merchants",
+        "Click delete",
+        "Verify: BLOCKED with warning about merchants"
+      ],
+      "expected": "Filter with merchants cannot be deleted"
+    },
+    {
+      "id": "QA-054",
+      "page": "/lob",
+      "category": "FILTER_EDIT",
+      "target": "edit-filter",
+      "priority": "P2",
+      "steps": [
+        "Find edit button on a filter (if exists)",
+        "Click edit",
+        "Change filter name",
+        "Save",
+        "Verify filter name updated in expanded view"
+      ],
+      "expected": "Filter can be edited"
+    },
+    {
+      "id": "QA-055",
+      "page": "/lob",
+      "category": "DATA_QUALITY",
+      "target": "create-list-match",
+      "priority": "P1",
+      "steps": [
+        "Create category with name 'QA-Data-Check'",
+        "Verify list shows exactly 'QA-Data-Check' (not truncated, not different)"
+      ],
+      "expected": "Created name matches list display exactly",
+      "creates_record": true
+    },
+    {
+      "id": "QA-056",
+      "page": "/lob",
+      "category": "DATA_QUALITY",
+      "target": "merchant-count-api",
+      "priority": "P1",
+      "steps": [
+        "Pick any category",
+        "Read merchant count from UI",
+        "Verify via API: count matches"
+      ],
+      "expected": "Merchant count matches API response"
+    },
+    {
+      "id": "QA-057",
+      "page": "/lob",
+      "category": "DATA_QUALITY",
+      "target": "null-description",
+      "priority": "P1",
+      "steps": [
+        "Find a category with no description (created with name only)",
+        "Verify description area shows blank or description text (not 'null' or 'undefined')"
+      ],
+      "expected": "Null fields don't show raw 'null'/'undefined'"
+    },
+    {
+      "id": "QA-058",
+      "page": "/lob",
+      "category": "DATA_QUALITY",
+      "target": "edit-reflects-immediately",
+      "priority": "P1",
+      "steps": [
+        "Edit a category name",
+        "After save, verify list updates WITHOUT page refresh"
+      ],
+      "expected": "Edit reflected immediately in list"
+    },
+    {
+      "id": "QA-059",
+      "page": "/lob",
+      "category": "DATA_QUALITY",
+      "target": "long-description",
+      "priority": "P2",
+      "steps": [
+        "Edit category, enter 500 char description",
+        "Save",
+        "Verify: description truncated in list row, full text in expanded view or tooltip"
+      ],
+      "expected": "Long text handled gracefully"
+    },
+    {
+      "id": "QA-060",
+      "page": "/lob",
+      "category": "ERROR_HANDLING",
+      "target": "toast-create",
+      "priority": "P2",
+      "steps": [
+        "Create a category",
+        "Verify green success toast appears",
+        "Verify toast message is descriptive (not generic)"
+      ],
+      "expected": "Success toast on create"
+    },
+    {
+      "id": "QA-061",
+      "page": "/lob",
+      "category": "ERROR_HANDLING",
+      "target": "toast-edit",
+      "priority": "P2",
+      "steps": [
+        "Edit a category",
+        "Verify green success toast appears"
+      ],
+      "expected": "Success toast on edit"
+    },
+    {
+      "id": "QA-062",
+      "page": "/lob",
+      "category": "ERROR_HANDLING",
+      "target": "toast-delete",
+      "priority": "P2",
+      "steps": [
+        "Delete a category (0 merchants)",
+        "Verify green success toast appears"
+      ],
+      "expected": "Success toast on delete"
+    },
+    {
+      "id": "QA-063",
+      "page": "/lob",
+      "category": "ERROR_HANDLING",
+      "target": "toast-validation-error",
+      "priority": "P2",
+      "steps": [
+        "Submit create with empty name",
+        "Verify error message is user-friendly (not raw 422/500)"
+      ],
+      "expected": "Validation error shown clearly to user"
+    },
+    {
+      "id": "QA-064",
+      "page": "/lob",
+      "category": "ERROR_HANDLING",
+      "target": "loading-state",
+      "priority": "P2",
+      "steps": [
+        "Navigate to /lob",
+        "Verify: skeleton/spinner shown while data loads",
+        "Verify: no flash of empty content before data appears"
+      ],
+      "expected": "Loading state visible during data fetch"
+    },
+    {
+      "id": "QA-065",
+      "page": "/lob",
+      "category": "STAT_CARD",
+      "target": "total-accuracy",
+      "priority": "P2",
+      "steps": [
+        "Count all categories in the list",
+        "Compare with Total Categories stat card",
+        "Verify they match"
+      ],
+      "expected": "Total stat card = actual list count"
+    },
+    {
+      "id": "QA-066",
+      "page": "/lob",
+      "category": "STAT_CARD",
+      "target": "active-accuracy",
+      "priority": "P2",
+      "steps": [
+        "Count categories with toggle ON",
+        "Compare with Active stat card",
+        "Verify they match"
+      ],
+      "expected": "Active stat card = count of ON toggles"
+    },
+    {
+      "id": "QA-067",
+      "page": "/lob",
+      "category": "STAT_CARD",
+      "target": "inactive-accuracy",
+      "priority": "P2",
+      "steps": [
+        "Count categories with toggle OFF",
+        "Compare with Inactive stat card",
+        "Verify they match"
+      ],
+      "expected": "Inactive stat card = count of OFF toggles"
+    },
+    {
+      "id": "QA-068",
+      "page": "/lob",
+      "category": "VISUAL",
+      "target": "layout-balance",
+      "priority": "P2",
+      "steps": [
+        "Take full page screenshot at 1440px",
+        "Verify: layout is balanced, no excessive whitespace, content centered",
+        "Verify: stat cards evenly spaced"
+      ],
+      "expected": "Visually balanced layout"
+    },
+    {
+      "id": "QA-069",
+      "page": "/lob",
+      "category": "VISUAL",
+      "target": "icons-render",
+      "priority": "P2",
+      "steps": [
+        "Check all category rows",
+        "Verify: icons render (no broken □ images)",
+        "Verify: categories without icons show letter initial"
+      ],
+      "expected": "All icons render correctly"
+    },
+    {
+      "id": "QA-070",
+      "page": "/lob",
+      "category": "VISUAL",
+      "target": "toggle-alignment",
+      "priority": "P2",
+      "steps": [
+        "Look at all toggle switches",
+        "Verify: all vertically aligned in same column position"
+      ],
+      "expected": "Toggles consistently aligned"
+    },
+    {
+      "id": "QA-071",
+      "page": "/lob",
+      "category": "VISUAL",
+      "target": "button-alignment",
+      "priority": "P2",
+      "steps": [
+        "Look at edit/delete buttons across all rows",
+        "Verify: same position, same size, same spacing"
+      ],
+      "expected": "Action buttons consistently aligned"
+    },
+    {
+      "id": "QA-072",
+      "page": "/lob",
+      "category": "VISUAL",
+      "target": "responsive-desktop",
+      "priority": "P2",
+      "steps": [
+        "Resize to 1440px",
+        "Take screenshot",
+        "Verify: no overlap, no overflow, full content visible"
+      ],
+      "expected": "Desktop layout correct"
+    },
+    {
+      "id": "QA-073",
+      "page": "/lob",
+      "category": "VISUAL",
+      "target": "responsive-tablet",
+      "priority": "P3",
+      "steps": [
+        "Resize to 768px",
+        "Take screenshot",
+        "Verify: layout adapts, no overlap, content still usable"
+      ],
+      "expected": "Tablet layout usable"
+    },
+    {
+      "id": "QA-074",
+      "page": "/lob",
+      "category": "VISUAL",
+      "target": "responsive-mobile",
+      "priority": "P3",
+      "steps": [
+        "Resize to 375px",
+        "Take screenshot",
+        "Verify: layout adapts, touch targets >= 44px, content readable"
+      ],
+      "expected": "Mobile layout usable"
+    },
+    {
+      "id": "QA-075",
+      "page": "/lob",
+      "category": "VISUAL",
+      "target": "stat-card-spacing",
+      "priority": "P3",
+      "steps": [
+        "Verify 3 stat cards have equal width/spacing",
+        "Verify same height",
+        "Verify labels and values readable"
+      ],
+      "expected": "Stat cards visually consistent"
+    },
+    {
+      "id": "QA-076",
+      "page": "/lob",
+      "category": "VISUAL",
+      "target": "typography",
+      "priority": "P3",
+      "steps": [
+        "Verify h1 'Line of Business' is larger than h2 subtitle",
+        "Verify min font size >= 12px",
+        "Verify font consistency"
+      ],
+      "expected": "Typography hierarchy correct"
+    },
+    {
+      "id": "QA-077",
+      "page": "/lob",
+      "category": "VISUAL",
+      "target": "contrast",
+      "priority": "P3",
+      "steps": [
+        "Check text contrast against backgrounds",
+        "Verify WCAG AA 4.5:1 ratio on key text elements"
+      ],
+      "expected": "Color contrast meets accessibility standards"
+    },
+    {
+      "id": "QA-078",
+      "page": "/lob",
+      "category": "SECURITY",
+      "target": "unauthenticated",
+      "priority": "P1",
+      "steps": [
+        "Open incognito/new browser",
+        "Navigate to /lob without auth",
+        "Verify: redirected to login page, no data shown"
+      ],
+      "expected": "Unauthenticated access redirected to login"
+    },
+    {
+      "id": "QA-079",
+      "page": "/lob",
+      "category": "SECURITY",
+      "target": "invalid-cat-param",
+      "priority": "P1",
+      "steps": [
+        "Navigate to /lob?cat=99999",
+        "Verify: no crash, graceful handling (empty expanded or ignored)"
+      ],
+      "expected": "Invalid URL param handled gracefully"
+    },
+    {
+      "id": "QA-080",
+      "page": "/lob",
+      "category": "SECURITY",
+      "target": "xss-in-name",
+      "priority": "P1",
+      "steps": [
+        "Create category with name '<img src=x onerror=alert(1)>'",
+        "Verify: name is escaped in display (shows as text, not executes)"
+      ],
+      "expected": "XSS payload escaped, not executed",
+      "creates_record": true
+    },
+    {
+      "id": "QA-081",
+      "page": "/lob",
+      "category": "DEAD_INTERACTION",
+      "target": "add-button",
+      "priority": "P2",
+      "steps": [
+        "Click '+ Add Category' button",
+        "Verify: something happens (modal/sheet opens)",
+        "If nothing happens → DEAD_BUTTON = FAIL"
+      ],
+      "expected": "Add button is functional"
+    },
+    {
+      "id": "QA-082",
+      "page": "/lob",
+      "category": "DEAD_INTERACTION",
+      "target": "edit-button",
+      "priority": "P2",
+      "steps": [
+        "Click edit button (pencil) on any category",
+        "Verify: edit form opens",
+        "If nothing happens → DEAD_BUTTON = FAIL"
+      ],
+      "expected": "Edit button is functional"
+    },
+    {
+      "id": "QA-083",
+      "page": "/lob",
+      "category": "DEAD_INTERACTION",
+      "target": "delete-button",
+      "priority": "P2",
+      "steps": [
+        "Click delete button (trash) on any category",
+        "Verify: confirmation dialog or action occurs",
+        "If nothing happens → DEAD_BUTTON = FAIL"
+      ],
+      "expected": "Delete button is functional"
+    },
+    {
+      "id": "QA-084",
+      "page": "/lob",
+      "category": "DEAD_INTERACTION",
+      "target": "toggle-switch",
+      "priority": "P2",
+      "steps": [
+        "Click toggle on any category",
+        "Verify: state changes visually",
+        "If nothing happens → DEAD_BUTTON = FAIL"
+      ],
+      "expected": "Toggle switch is functional"
+    },
+    {
+      "id": "QA-085",
+      "page": "/lob",
+      "category": "MICRO_INTERACTION",
+      "target": "row-hover",
+      "priority": "P3",
+      "steps": [
+        "Hover over a category row",
+        "Verify: visual feedback (background change, shadow, etc.)"
+      ],
+      "expected": "Row hover gives visual feedback"
+    },
+    {
+      "id": "QA-086",
+      "page": "/lob",
+      "category": "MICRO_INTERACTION",
+      "target": "button-hover",
+      "priority": "P3",
+      "steps": [
+        "Hover over edit/delete buttons",
+        "Verify: cursor changes to pointer, button shows hover effect"
+      ],
+      "expected": "Buttons have hover feedback"
+    },
+    {
+      "id": "QA-087",
+      "page": "/lob",
+      "category": "MICRO_INTERACTION",
+      "target": "toggle-feedback",
+      "priority": "P3",
+      "steps": [
+        "Click toggle",
+        "Verify: immediate visual transition (smooth, not janky)"
+      ],
+      "expected": "Toggle has smooth transition"
+    },
+    {
+      "id": "QA-088",
+      "page": "/lob",
+      "category": "MICRO_INTERACTION",
+      "target": "expand-animation",
+      "priority": "P3",
+      "steps": [
+        "Click category to expand",
+        "Verify: smooth expand animation (not instant jump)"
+      ],
+      "expected": "Expand/collapse has smooth animation"
+    },
+    {
+      "id": "QA-089",
+      "page": "/lob",
+      "category": "NAVIGATION",
+      "target": "breadcrumb-link",
+      "priority": "P2",
+      "steps": [
+        "Click 'Configuration' in breadcrumb",
+        "Verify: navigates to /business page"
+      ],
+      "expected": "Breadcrumb Configuration link works"
+    },
+    {
+      "id": "QA-090",
+      "page": "/lob",
+      "category": "NAVIGATION",
+      "target": "sidebar-active",
+      "priority": "P2",
+      "steps": [
+        "Check sidebar navigation",
+        "Verify 'Line of Business' is highlighted/selected as active item"
+      ],
+      "expected": "Current page highlighted in sidebar"
+    },
+    {
+      "id": "QA-091",
+      "page": "/lob",
+      "category": "NAVIGATION",
+      "target": "page-title",
+      "priority": "P3",
+      "steps": [
+        "Check browser tab title",
+        "Verify it shows meaningful title (not just 'localhost:3000')"
+      ],
+      "expected": "Browser tab shows descriptive title"
+    },
+    {
+      "id": "QA-092",
+      "page": "/lob",
+      "category": "MISSING_FEATURE",
+      "target": "show-deleted",
+      "priority": "P3",
+      "steps": [
+        "Look for 'Show Deleted' button or filter option",
+        "Verify: NOT present"
+      ],
+      "expected": "ADVISORY: No Show Deleted functionality — soft-deleted LOBs are invisible to admin"
+    },
+    {
+      "id": "QA-093",
+      "page": "/lob",
+      "category": "MISSING_FEATURE",
+      "target": "pagination",
+      "priority": "P3",
+      "steps": [
+        "Verify: no pagination controls at bottom of list"
+      ],
+      "expected": "ADVISORY: No pagination — would be problematic with 50+ categories"
+    },
+    {
+      "id": "QA-094",
+      "page": "/lob",
+      "category": "MISSING_FEATURE",
+      "target": "sort",
+      "priority": "P3",
+      "steps": [
+        "Verify: no sort controls (no column headers to click, no sort dropdown)"
+      ],
+      "expected": "ADVISORY: No sort controls — can't sort by name/merchant count/date"
+    },
+    {
+      "id": "QA-095",
+      "page": "/lob",
+      "category": "MISSING_FEATURE",
+      "target": "bulk-ops",
+      "priority": "P3",
+      "steps": [
+        "Verify: no checkbox/select column for bulk operations"
+      ],
+      "expected": "ADVISORY: No bulk operations — must manage categories one by one"
+    },
+    {
+      "id": "QA-096",
+      "page": "/lob",
+      "category": "TRANSITION",
+      "target": "create-to-list",
+      "priority": "P1",
+      "steps": [
+        "Create a new category",
+        "Verify: it appears in list immediately (no page refresh needed)",
+        "Verify: it's at the correct position (top or bottom)"
+      ],
+      "expected": "Create → list transition is seamless"
+    },
+    {
+      "id": "QA-097",
+      "page": "/lob",
+      "category": "TRANSITION",
+      "target": "edit-to-list",
+      "priority": "P1",
+      "steps": [
+        "Edit a category name",
+        "After save, verify: list shows updated name immediately"
+      ],
+      "expected": "Edit → list transition is seamless"
+    },
+    {
+      "id": "QA-098",
+      "page": "/lob",
+      "category": "TRANSITION",
+      "target": "delete-to-list",
+      "priority": "P1",
+      "steps": [
+        "Delete a category (0 merchants)",
+        "Verify: removed from list immediately",
+        "Verify: stat cards update immediately"
+      ],
+      "expected": "Delete → list + stat card transition is seamless"
+    },
+    {
+      "id": "QA-099",
+      "page": "/lob",
+      "category": "TRANSITION",
+      "target": "toggle-to-stats",
+      "priority": "P1",
+      "steps": [
+        "Toggle a category inactive",
+        "Verify: Active stat card decremented, Inactive incremented — immediately"
+      ],
+      "expected": "Toggle → stat card transition is seamless"
+    },
+    {
+      "id": "QA-100",
+      "page": "/lob",
+      "category": "TRANSITION",
+      "target": "filter-then-create",
+      "priority": "P2",
+      "steps": [
+        "Filter to 'Active'",
+        "Create a new category (defaults to active)",
+        "Verify: new category visible in filtered view"
+      ],
+      "expected": "New record visible in current filter"
+    },
+    {
+      "id": "QA-101",
+      "page": "/lob",
+      "category": "PROPERTY",
+      "target": "total-equals-list",
+      "priority": "P2",
+      "steps": [
+        "Read Total stat card",
+        "Count list items",
+        "Verify: Total = list count"
+      ],
+      "expected": "Invariant: stat total always matches list count"
+    },
+    {
+      "id": "QA-102",
+      "page": "/lob",
+      "category": "PROPERTY",
+      "target": "active-plus-inactive",
+      "priority": "P2",
+      "steps": [
+        "Read Active + Inactive stat cards",
+        "Verify: Active + Inactive = Total"
+      ],
+      "expected": "Invariant: Active + Inactive = Total"
+    },
+    {
+      "id": "QA-103",
+      "page": "/lob",
+      "category": "PROPERTY",
+      "target": "merchant-count-api",
+      "priority": "P2",
+      "steps": [
+        "For each category, read merchant count from UI",
+        "Verify via API: each count matches"
+      ],
+      "expected": "Invariant: merchant counts match API"
+    },
+    {
+      "id": "QA-104",
+      "page": "/lob",
+      "category": "PROPERTY",
+      "target": "no-duplicates",
+      "priority": "P2",
+      "steps": [
+        "Scan all category names in list",
+        "Verify: no two categories have the same name"
+      ],
+      "expected": "Invariant: unique names enforced"
+    },
+    {
+      "id": "QA-105",
+      "page": "/lob",
+      "category": "BUG_SMELL",
+      "target": "toggle-cache",
+      "priority": "P2",
+      "steps": [
+        "Toggle a category OFF",
+        "Refresh page immediately",
+        "Verify: toggle still OFF (not reverted by cache)"
+      ],
+      "expected": "Toggle persists, no stale cache"
+    },
+    {
+      "id": "QA-106",
+      "page": "/lob",
+      "category": "BUG_SMELL",
+      "target": "search-plus-filter",
+      "priority": "P2",
+      "steps": [
+        "Filter to 'Active'",
+        "Search for 'Food'",
+        "Verify: only active categories matching 'Food' shown"
+      ],
+      "expected": "Search + filter work together"
+    },
+    {
+      "id": "QA-107",
+      "page": "/lob",
+      "category": "BUG_SMELL",
+      "target": "clear-search-keeps-filter",
+      "priority": "P2",
+      "steps": [
+        "Filter 'Active' + search 'Food'",
+        "Clear search",
+        "Verify: filter 'Active' still applied"
+      ],
+      "expected": "Clearing search doesn't reset filter"
+    },
+    {
+      "id": "QA-108",
+      "page": "/lob",
+      "category": "BUG_SMELL",
+      "target": "double-click-create",
+      "priority": "P2",
+      "steps": [
+        "Click '+ Add Category'",
+        "Fill name 'QA-Double-Click'",
+        "Double-click submit button rapidly",
+        "Verify: only 1 category created (not 2)"
+      ],
+      "expected": "Double-submit prevention works"
+    },
+    {
+      "id": "QA-109",
+      "page": "/lob",
+      "category": "BUG_SMELL",
+      "target": "browser-back",
+      "priority": "P2",
+      "steps": [
+        "Expand 'Food & Beverage' (/lob?cat=2)",
+        "Press browser Back button",
+        "Verify: returns to /lob without ?cat param",
+        "Verify: all categories shown, none expanded"
+      ],
+      "expected": "Browser back works correctly"
+    },
+    {
+      "id": "QA-110",
+      "page": "/lob",
+      "category": "FORM_UX",
+      "target": "auto-focus",
+      "priority": "P3",
+      "steps": [
+        "Click '+ Add Category'",
+        "Verify: first field (name) is auto-focused"
+      ],
+      "expected": "First field focused on form open"
+    },
+    {
+      "id": "QA-111",
+      "page": "/lob",
+      "category": "FORM_UX",
+      "target": "required-indicator",
+      "priority": "P3",
+      "steps": [
+        "Open create form",
+        "Verify: name field has required indicator (* or 'Required' label)"
+      ],
+      "expected": "Required fields marked visually"
+    },
+    {
+      "id": "QA-112",
+      "page": "/lob",
+      "category": "FORM_UX",
+      "target": "cancel",
+      "priority": "P2",
+      "steps": [
+        "Click '+ Add Category'",
+        "Fill some data",
+        "Click Cancel/Close",
+        "Verify: form closes without saving"
+      ],
+      "expected": "Cancel discards without saving"
+    },
+    {
+      "id": "QA-113",
+      "page": "/lob",
+      "category": "FORM_UX",
+      "target": "submit-text",
+      "priority": "P3",
+      "steps": [
+        "Open create form",
+        "Verify submit button says 'Create' or 'Add Category' (not generic 'Submit')"
+      ],
+      "expected": "Submit button text is contextual"
+    },
+    {
+      "id": "QA-114",
+      "page": "/lob",
+      "category": "GUT_DATA",
+      "target": "test-data-smell",
+      "priority": "P3",
+      "steps": [
+        "Observe: 'tesdasd' category with description 'sadasd'",
+        "This looks like leftover test data — flag to user"
+      ],
+      "expected": "ADVISORY: 'tesdasd' appears to be test/junk data — consider cleanup"
+    },
+    {
+      "id": "QA-115",
+      "page": "/lob",
+      "category": "GUT_SUSPICION",
+      "target": "all-active",
+      "priority": "P2",
+      "steps": [
+        "All 8 categories are Active, 0 Inactive",
+        "Toggle one to Inactive",
+        "Verify: Inactive filter now shows 1 result",
+        "Toggle back to Active"
+      ],
+      "expected": "Must verify Inactive filter works (can't test with 0 inactive)"
+    },
+    {
+      "id": "QA-116",
+      "page": "/lob",
+      "category": "GUT_DATA",
+      "target": "zero-display",
+      "priority": "P2",
+      "steps": [
+        "Find categories with '0 merchants'",
+        "Verify: shows '0 merchants' (not empty, not '—', not 'null')"
+      ],
+      "expected": "Zero displayed as '0', not empty or null"
+    },
+    {
+      "id": "QA-117",
+      "page": "/lob",
+      "category": "ACCESSIBILITY",
+      "target": "keyboard-tab",
+      "priority": "P3",
+      "steps": [
+        "Press Tab repeatedly from top of page",
+        "Verify: focus moves through all interactive elements in logical order",
+        "Verify: focus ring visible on each element"
+      ],
+      "expected": "Keyboard tab order is logical"
+    },
+    {
+      "id": "QA-118",
+      "page": "/lob",
+      "category": "ACCESSIBILITY",
+      "target": "keyboard-toggle",
+      "priority": "P3",
+      "steps": [
+        "Tab to a toggle switch",
+        "Press Space or Enter",
+        "Verify: toggle changes state"
+      ],
+      "expected": "Toggle accessible via keyboard"
+    },
+    {
+      "id": "QA-119",
+      "page": "/lob",
+      "category": "ACCESSIBILITY",
+      "target": "button-labels",
+      "priority": "P3",
+      "steps": [
+        "Check edit/delete buttons",
+        "Verify: have aria-label or visible text for screen readers"
+      ],
+      "expected": "Action buttons have accessible labels"
+    },
+    {
+      "id": "QA-120",
+      "page": "/lob",
+      "category": "ACCESSIBILITY",
+      "target": "color-not-only",
+      "priority": "P3",
+      "steps": [
+        "Check status indicators (green dots in filters, toggle colors)",
+        "Verify: status conveyed by text + color, not color alone"
+      ],
+      "expected": "Color-blind users can distinguish states"
+    },
+    {
+      "id": "QA-121",
+      "page": "/lob",
+      "category": "PERFORMANCE",
+      "target": "console-errors",
+      "priority": "P2",
+      "steps": [
+        "Open browser console",
+        "Navigate through /lob, expand categories, click around",
+        "Verify: 0 JavaScript errors in console"
+      ],
+      "expected": "No JS errors during normal usage"
+    },
+    {
+      "id": "QA-122",
+      "page": "/lob",
+      "category": "PERFORMANCE",
+      "target": "api-response-time",
+      "priority": "P2",
+      "steps": [
+        "Check network tab for API calls",
+        "Verify: list endpoint responds in < 2 seconds"
+      ],
+      "expected": "API response time acceptable"
+    },
+    {
+      "id": "QA-123",
+      "page": "/lob",
+      "category": "DATA_VARIATION",
+      "target": "minimal-record",
+      "priority": "P0",
+      "steps": [
+        "Create QA-LOB-001-minimal (name only, no description/icon)",
+        "Verify: appears in list with letter initial, blank description area"
+      ],
+      "expected": "Minimal record displays correctly",
+      "creates_record": true
+    },
+    {
+      "id": "QA-124",
+      "page": "/lob",
+      "category": "DATA_VARIATION",
+      "target": "maximal-record",
+      "priority": "P0",
+      "steps": [
+        "Create QA-LOB-002-maximal (all fields: name 'O\\'Malley & Co.', description 500 chars, remarks, PNG icon)",
+        "Verify: icon displays, special chars preserved, description truncated in list"
+      ],
+      "expected": "Maximal record with special chars displays correctly",
+      "creates_record": true
+    },
+    {
+      "id": "QA-125",
+      "page": "/lob",
+      "category": "DATA_VARIATION",
+      "target": "edge-record",
+      "priority": "P0",
+      "steps": [
+        "Create QA-LOB-003-edge (name: 255 chars of A, unicode in description: テスト 🎫)",
+        "Verify: long name handled (truncated or wrapped), unicode displays correctly"
+      ],
+      "expected": "Edge case data handled gracefully",
+      "creates_record": true
+    },
+    {
+      "id": "QA-126",
+      "page": "/lob",
+      "category": "JOURNEY",
+      "target": "full-crud-chain",
+      "priority": "P0",
+      "steps": [
+        "Create 'QA-CRUD-Chain' category",
+        "Verify: appears in list",
+        "Expand it → verify no filters yet",
+        "Click edit → change description to 'Updated'",
+        "Save → verify description updated",
+        "Click delete → confirm",
+        "Verify: removed from list, stat card decremented"
+      ],
+      "expected": "Full create→verify→edit→verify→delete→verify chain works without refresh",
+      "creates_record": true
+    },
+    {
+      "id": "QA-127",
+      "page": "/lob",
+      "category": "DETAIL_PANEL",
+      "target": "visible-desktop",
+      "priority": "P2",
+      "steps": [
+        "Resize browser to 1440px width",
+        "Select Food & Beverage category",
+        "Verify: detail panel appears on the right side as sticky sidebar",
+        "Verify: header shows dark gradient with 'F' initial, 'Food & Beverage' name, description"
+      ],
+      "expected": "Detail panel visible at desktop breakpoint"
+    },
+    {
+      "id": "QA-128",
+      "page": "/lob",
+      "category": "DETAIL_PANEL",
+      "target": "hidden-tablet",
+      "priority": "P2",
+      "steps": [
+        "Resize browser to 768px width",
+        "Select Food & Beverage category",
+        "Verify: detail panel is NOT visible (only category list shown)"
+      ],
+      "expected": "Detail panel hidden at tablet breakpoint"
+    },
+    {
+      "id": "QA-129",
+      "page": "/lob",
+      "category": "DETAIL_PANEL",
+      "target": "hidden-mobile",
+      "priority": "P3",
+      "steps": [
+        "Resize browser to 375px width",
+        "Select any category",
+        "Verify: detail panel is NOT visible"
+      ],
+      "expected": "Detail panel hidden at mobile breakpoint"
+    },
+    {
+      "id": "QA-130",
+      "page": "/lob",
+      "category": "DETAIL_PANEL",
+      "target": "status-field",
+      "priority": "P1",
+      "steps": [
+        "At 1440px, select Food & Beverage",
+        "Verify detail panel shows: Status = Active"
+      ],
+      "expected": "Detail panel Status matches category status"
+    },
+    {
+      "id": "QA-131",
+      "page": "/lob",
+      "category": "DETAIL_PANEL",
+      "target": "merchants-count",
+      "priority": "P1",
+      "steps": [
+        "Select Food & Beverage in detail panel",
+        "Verify: Merchants = 13",
+        "Verify: matches the '13 merchants' shown in list row"
+      ],
+      "expected": "Detail panel merchant count matches list row"
+    },
+    {
+      "id": "QA-132",
+      "page": "/lob",
+      "category": "DETAIL_PANEL",
+      "target": "remarks-empty",
+      "priority": "P2",
+      "steps": [
+        "Select Food & Beverage (no remarks)",
+        "Verify: Remarks field shows '—' (dash, not 'null' or empty)"
+      ],
+      "expected": "Empty remarks displayed as dash"
+    },
+    {
+      "id": "QA-133",
+      "page": "/lob",
+      "category": "DETAIL_PANEL",
+      "target": "dates",
+      "priority": "P2",
+      "steps": [
+        "Select Food & Beverage",
+        "Verify: Created shows date in readable format (e.g., 3/9/2026)",
+        "Verify: Updated shows date in readable format",
+        "Verify: both are plausible dates (not 1970 or future)"
+      ],
+      "expected": "Created/Updated dates displayed correctly"
+    },
+    {
+      "id": "QA-134",
+      "page": "/lob",
+      "category": "DETAIL_PANEL",
+      "target": "edit-button",
+      "priority": "P1",
+      "steps": [
+        "At 1440px, select any category",
+        "Click 'Edit Category' button in detail panel",
+        "Verify: edit sheet opens with pre-populated data (same as clicking row edit button)"
+      ],
+      "expected": "Detail panel Edit button works"
+    },
+    {
+      "id": "QA-135",
+      "page": "/lob",
+      "category": "DETAIL_PANEL",
+      "target": "delete-button",
+      "priority": "P1",
+      "steps": [
+        "At 1440px, select any category",
+        "Click delete icon button in detail panel",
+        "Verify: delete confirmation dialog opens"
+      ],
+      "expected": "Detail panel Delete button works"
+    },
+    {
+      "id": "QA-136",
+      "page": "/lob",
+      "category": "DETAIL_PANEL",
+      "target": "switch-category",
+      "priority": "P1",
+      "steps": [
+        "Select Food & Beverage → detail panel shows F&B data",
+        "Click Leisure in the list",
+        "Verify: detail panel updates to show Leisure data (name, description, merchants=1)"
+      ],
+      "expected": "Selecting different category updates detail panel"
+    },
+    {
+      "id": "QA-137",
+      "page": "/lob",
+      "category": "DETAIL_PANEL",
+      "target": "filters-count",
+      "priority": "P2",
+      "steps": [
+        "Select Food & Beverage",
+        "Verify: detail panel shows 'Filters (10)'",
+        "Count filters listed → verify matches 10"
+      ],
+      "expected": "Filters count in header matches listed filters"
+    },
+    {
+      "id": "QA-138",
+      "page": "/lob",
+      "category": "FILTER_CREATE",
+      "target": "open-form",
+      "priority": "P1",
+      "steps": [
+        "At 1440px, select Food & Beverage",
+        "In detail panel, click '+ Add Filter'",
+        "Verify: filter form sheet opens with title 'Add Filter'",
+        "Verify: subtitle says 'Create a new filter for this category'"
+      ],
+      "expected": "+ Add Filter opens form sheet",
+      "creates_record": false
+    },
+    {
+      "id": "QA-139",
+      "page": "/lob",
+      "category": "FILTER_CREATE",
+      "target": "required-only",
+      "priority": "P0",
+      "steps": [
+        "Open + Add Filter sheet",
+        "Fill Filter Name: 'QA-Filter-001-minimal'",
+        "Leave Description, Remarks empty",
+        "Status defaults to Active",
+        "Click Create",
+        "Verify: success toast",
+        "Verify: new filter appears in detail panel list"
+      ],
+      "expected": "Filter created with name only",
+      "creates_record": true
+    },
+    {
+      "id": "QA-140",
+      "page": "/lob",
+      "category": "FILTER_CREATE",
+      "target": "all-fields",
+      "priority": "P1",
+      "steps": [
+        "Open + Add Filter sheet",
+        "Fill Filter Name: 'QA-Filter-002-maximal'",
+        "Fill Description: 'Full test filter with special chars O'Malley'",
+        "Fill Remarks: 'QA testing remarks'",
+        "Status: Active",
+        "Click Create",
+        "Verify: all data saved via API"
+      ],
+      "expected": "Filter created with all fields",
+      "creates_record": true
+    },
+    {
+      "id": "QA-141",
+      "page": "/lob",
+      "category": "FILTER_CREATE",
+      "target": "name-required",
+      "priority": "P1",
+      "steps": [
+        "Open + Add Filter sheet",
+        "Leave name empty",
+        "Click Create",
+        "Verify: validation error for Filter Name"
+      ],
+      "expected": "Empty filter name rejected"
+    },
+    {
+      "id": "QA-142",
+      "page": "/lob",
+      "category": "FILTER_CREATE",
+      "target": "appears-immediately",
+      "priority": "P1",
+      "steps": [
+        "Create a new filter",
+        "Verify: it appears in the detail panel filter list immediately without page refresh",
+        "Verify: also appears in expanded category inline filter list"
+      ],
+      "expected": "New filter visible immediately in both locations",
+      "depends_on": "QA-139"
+    },
+    {
+      "id": "QA-143",
+      "page": "/lob",
+      "category": "FILTER_CREATE",
+      "target": "count-incremented",
+      "priority": "P2",
+      "steps": [
+        "Note current filter count in 'Filters (N)' header",
+        "Create a new filter",
+        "Verify: count incremented by 1"
+      ],
+      "expected": "Filters count updates after create",
+      "depends_on": "QA-139"
+    },
+    {
+      "id": "QA-144",
+      "page": "/lob",
+      "category": "FILTER_EDIT",
+      "target": "open-prepopulated",
+      "priority": "P1",
+      "steps": [
+        "At 1440px, select category with filters",
+        "In detail panel, click edit pencil icon on any filter",
+        "Verify: edit sheet opens with title 'Edit Filter'",
+        "Verify: Filter Name field pre-populated with current name"
+      ],
+      "expected": "Filter edit form opens with correct data"
+    },
+    {
+      "id": "QA-145",
+      "page": "/lob",
+      "category": "FILTER_EDIT",
+      "target": "change-name",
+      "priority": "P1",
+      "steps": [
+        "Open edit on a filter",
+        "Change name to 'QA-Filter-Edited'",
+        "Click Save Changes",
+        "Verify: filter name updated in detail panel list",
+        "Verify: toast shows 'Filter updated'"
+      ],
+      "expected": "Filter name edit persists"
+    },
+    {
+      "id": "QA-146",
+      "page": "/lob",
+      "category": "FILTER_EDIT",
+      "target": "change-status",
+      "priority": "P2",
+      "steps": [
+        "Open edit on an active filter",
+        "Change Status dropdown from Active to Inactive",
+        "Save",
+        "Verify: dot indicator changes from green to gray"
+      ],
+      "expected": "Filter status change reflected in dot color"
+    },
+    {
+      "id": "QA-147",
+      "page": "/lob",
+      "category": "FILTER_TOGGLE",
+      "target": "toggle-off",
+      "priority": "P1",
+      "steps": [
+        "In detail panel, find an active filter (toggle checked)",
+        "Click the toggle switch",
+        "Verify: toggle visually changes to OFF",
+        "Verify via API: filter status = inactive"
+      ],
+      "expected": "Filter toggle switches to inactive"
+    },
+    {
+      "id": "QA-148",
+      "page": "/lob",
+      "category": "FILTER_TOGGLE",
+      "target": "persist-refresh",
+      "priority": "P2",
+      "steps": [
+        "Toggle a filter OFF",
+        "Refresh the page",
+        "Re-select the category",
+        "Verify: filter toggle still OFF"
+      ],
+      "expected": "Filter toggle state persists after refresh"
+    },
+    {
+      "id": "QA-149",
+      "page": "/lob",
+      "category": "FILTER_TOGGLE",
+      "target": "dot-color",
+      "priority": "P2",
+      "steps": [
+        "Toggle filter to inactive",
+        "Verify: dot indicator in both detail panel AND expanded list changes to gray",
+        "Toggle back to active",
+        "Verify: dot returns to green"
+      ],
+      "expected": "Dot color reflects active/inactive state"
+    },
+    {
+      "id": "QA-150",
+      "page": "/lob",
+      "category": "FILTER_DELETE",
+      "target": "confirmation",
+      "priority": "P1",
+      "steps": [
+        "In detail panel, click delete (trash) icon on a filter",
+        "Verify: confirmation dialog appears (or filter is removed — check which behavior)"
+      ],
+      "expected": "Filter delete has confirmation or feedback"
+    },
+    {
+      "id": "QA-151",
+      "page": "/lob",
+      "category": "FILTER_DELETE",
+      "target": "0-merchants",
+      "priority": "P1",
+      "steps": [
+        "Find a filter with 0 merchants",
+        "Delete it",
+        "Verify: filter removed from detail panel list",
+        "Verify: filter count decremented"
+      ],
+      "expected": "Filter with 0 merchants can be deleted"
+    },
+    {
+      "id": "QA-152",
+      "page": "/lob",
+      "category": "FILTER_DELETE",
+      "target": "guard-merchants",
+      "priority": "P0",
+      "steps": [
+        "Find a filter with 1+ merchants",
+        "Attempt to delete it",
+        "Verify: delete is BLOCKED with warning about merchants",
+        "Verify: filter still exists in list"
+      ],
+      "expected": "Filter with merchants cannot be deleted — BLOCKED with warning"
+    },
+    {
+      "id": "QA-153",
+      "page": "/lob",
+      "category": "FILTER_DELETE",
+      "target": "removed-from-list",
+      "priority": "P2",
+      "steps": [
+        "After deleting a filter (0 merchants)",
+        "Verify: removed from detail panel filter list",
+        "Verify: removed from expanded inline filter list"
+      ],
+      "expected": "Deleted filter disappears from both views",
+      "depends_on": "QA-151"
+    },
+    {
+      "id": "QA-154",
+      "page": "/lob",
+      "category": "FILTER_DELETE",
+      "target": "count-decremented",
+      "priority": "P2",
+      "steps": [
+        "Note filter count before delete",
+        "Delete a filter",
+        "Verify: 'Filters (N)' header shows N-1"
+      ],
+      "expected": "Filter count updates after delete",
+      "depends_on": "QA-151"
+    },
+    {
+      "id": "QA-155",
+      "page": "/lob",
+      "category": "LOB_FORM_DEEP",
+      "target": "icon-dragdrop",
+      "priority": "P2",
+      "steps": [
+        "Open + Add Category",
+        "Verify: icon area shows drag-and-drop zone",
+        "Verify: text says 'Drop image here or browse files'",
+        "Verify: sub-text says 'JPEG, PNG, SVG, WebP (max 2MB)'"
+      ],
+      "expected": "Icon upload zone displays correctly"
+    },
+    {
+      "id": "QA-156",
+      "page": "/lob",
+      "category": "LOB_FORM_DEEP",
+      "target": "icon-valid-type",
+      "priority": "P1",
+      "steps": [
+        "Open + Add Category",
+        "Upload a valid PNG file (< 2MB)",
+        "Verify: preview shown in the upload zone",
+        "Fill name and submit",
+        "Verify: icon saved and displayed in list"
+      ],
+      "expected": "Valid image type accepted"
+    },
+    {
+      "id": "QA-157",
+      "page": "/lob",
+      "category": "LOB_FORM_DEEP",
+      "target": "icon-invalid-type",
+      "priority": "P2",
+      "steps": [
+        "Open + Add Category",
+        "Try to upload a .txt or .pdf file",
+        "Verify: rejected with error (file type not accepted)"
+      ],
+      "expected": "Invalid file type rejected"
+    },
+    {
+      "id": "QA-158",
+      "page": "/lob",
+      "category": "LOB_FORM_DEEP",
+      "target": "icon-oversize",
+      "priority": "P2",
+      "steps": [
+        "Open + Add Category",
+        "Try to upload an image > 2MB",
+        "Verify: rejected with error (max 2MB)"
+      ],
+      "expected": "Oversize file rejected"
+    },
+    {
+      "id": "QA-159",
+      "page": "/lob",
+      "category": "LOB_FORM_DEEP",
+      "target": "icon-preview",
+      "priority": "P2",
+      "steps": [
+        "Upload a valid icon",
+        "Verify: preview of the image shown in the upload zone before submitting"
+      ],
+      "expected": "Icon preview visible before submit"
+    },
+    {
+      "id": "QA-160",
+      "page": "/lob",
+      "category": "LOB_FORM_DEEP",
+      "target": "icon-remove",
+      "priority": "P2",
+      "steps": [
+        "Upload an icon",
+        "Look for remove/X button on the preview",
+        "Click remove",
+        "Verify: icon cleared, upload zone returns to empty state"
+      ],
+      "expected": "Uploaded icon can be removed before submit"
+    },
+    {
+      "id": "QA-161",
+      "page": "/lob",
+      "category": "LOB_FORM_DEEP",
+      "target": "status-default",
+      "priority": "P2",
+      "steps": [
+        "Open + Add Category",
+        "Verify: Status dropdown defaults to 'Active' (not empty, not Inactive)"
+      ],
+      "expected": "Status defaults to Active on create"
+    },
+    {
+      "id": "QA-162",
+      "page": "/lob",
+      "category": "LOB_FORM_DEEP",
+      "target": "cancel-button",
+      "priority": "P1",
+      "steps": [
+        "Open + Add Category",
+        "Fill some data",
+        "Click Cancel",
+        "Verify: sheet closes, no data saved",
+        "Re-open + Add Category",
+        "Verify: form is empty (previous data not retained)"
+      ],
+      "expected": "Cancel discards data and sheet resets"
+    },
+    {
+      "id": "QA-163",
+      "page": "/lob",
+      "category": "LOB_FORM_DEEP",
+      "target": "x-close",
+      "priority": "P2",
+      "steps": [
+        "Open + Add Category",
+        "Click X button (top right of sheet)",
+        "Verify: sheet closes without saving"
+      ],
+      "expected": "X button closes sheet"
+    },
+    {
+      "id": "QA-164",
+      "page": "/lob",
+      "category": "LOB_FORM_DEEP",
+      "target": "textarea-resizable",
+      "priority": "P3",
+      "steps": [
+        "Open + Add Category",
+        "Check Description textarea",
+        "Verify: resize handle visible (corner drag)",
+        "Try to resize"
+      ],
+      "expected": "Textareas are resizable"
+    },
+    {
+      "id": "QA-165",
+      "page": "/lob",
+      "category": "EDIT_PREPOP",
+      "target": "name",
+      "priority": "P1",
+      "steps": [
+        "Click Edit on Food & Beverage",
+        "Verify: Category Name field shows 'Food & Beverage'"
+      ],
+      "expected": "Name pre-populated correctly"
+    },
+    {
+      "id": "QA-166",
+      "page": "/lob",
+      "category": "EDIT_PREPOP",
+      "target": "description",
+      "priority": "P1",
+      "steps": [
+        "In edit sheet for Food & Beverage",
+        "Verify: Description shows 'Restaurants, cafes, and food service businesses'"
+      ],
+      "expected": "Description pre-populated correctly"
+    },
+    {
+      "id": "QA-167",
+      "page": "/lob",
+      "category": "EDIT_PREPOP",
+      "target": "remarks",
+      "priority": "P2",
+      "steps": [
+        "In edit sheet for Food & Beverage",
+        "Verify: Remarks field is empty (F&B has no remarks) or shows existing remarks"
+      ],
+      "expected": "Remarks pre-populated correctly (empty if none)"
+    },
+    {
+      "id": "QA-168",
+      "page": "/lob",
+      "category": "EDIT_PREPOP",
+      "target": "status",
+      "priority": "P1",
+      "steps": [
+        "In edit sheet for Food & Beverage",
+        "Verify: Status dropdown shows 'Active' selected"
+      ],
+      "expected": "Status dropdown pre-selected correctly"
+    },
+    {
+      "id": "QA-169",
+      "page": "/lob",
+      "category": "EDIT_PREPOP",
+      "target": "icon",
+      "priority": "P2",
+      "steps": [
+        "Edit a category that has an icon (tesdasd)",
+        "Verify: existing icon shown in the upload zone (not empty upload area)"
+      ],
+      "expected": "Existing icon displayed in edit form"
+    },
+    {
+      "id": "QA-170",
+      "page": "/lob",
+      "category": "URL_STATE",
+      "target": "search-param",
+      "priority": "P2",
+      "steps": [
+        "Type 'Food' in search bar",
+        "Verify: URL changes to include ?q=Food",
+        "Refresh the page",
+        "Verify: search still shows 'Food' and results filtered"
+      ],
+      "expected": "Search query persists in URL"
+    },
+    {
+      "id": "QA-171",
+      "page": "/lob",
+      "category": "URL_STATE",
+      "target": "status-param",
+      "priority": "P2",
+      "steps": [
+        "Select 'Active' from status filter",
+        "Verify: URL includes ?status=active",
+        "Refresh page",
+        "Verify: filter still set to Active"
+      ],
+      "expected": "Status filter persists in URL"
+    },
+    {
+      "id": "QA-172",
+      "page": "/lob",
+      "category": "URL_STATE",
+      "target": "cat-param",
+      "priority": "P2",
+      "steps": [
+        "Click Food & Beverage to expand",
+        "Verify: URL changes to ?cat=2",
+        "Refresh page",
+        "Verify: Food & Beverage auto-expanded with detail panel"
+      ],
+      "expected": "Expanded category persists in URL"
+    },
+    {
+      "id": "QA-173",
+      "page": "/lob",
+      "category": "URL_STATE",
+      "target": "bookmark",
+      "priority": "P2",
+      "steps": [
+        "Apply filter Active + search 'Food' + expand F&B",
+        "Copy full URL with all params",
+        "Open in new tab",
+        "Verify: all state restored (filter, search, expanded category)"
+      ],
+      "expected": "Bookmarked URL restores full state"
+    },
+    {
+      "id": "QA-174",
+      "page": "/lob",
+      "category": "URL_STATE",
+      "target": "browser-back",
+      "priority": "P2",
+      "steps": [
+        "Start at /lob (no params)",
+        "Expand Food & Beverage (/lob?cat=2)",
+        "Press browser Back",
+        "Verify: returns to /lob (no expanded category)"
+      ],
+      "expected": "Browser back removes cat param"
+    },
+    {
+      "id": "QA-175",
+      "page": "/lob",
+      "category": "COMBO_DEEP",
+      "target": "search-plus-filter",
+      "priority": "P2",
+      "steps": [
+        "Set filter to Active",
+        "Type 'Services' in search",
+        "Verify: only active categories matching 'Services' shown",
+        "Clear search",
+        "Verify: filter Active still applied, all active categories shown"
+      ],
+      "expected": "Search and filter work together"
+    },
+    {
+      "id": "QA-176",
+      "page": "/lob",
+      "category": "COMBO_DEEP",
+      "target": "expand-plus-search",
+      "priority": "P2",
+      "steps": [
+        "Expand Food & Beverage (?cat=2)",
+        "Type 'Leisure' in search",
+        "Verify: only Leisure visible, Food & Beverage hidden",
+        "Verify: URL still has cat=2 but list filtered",
+        "Clear search",
+        "Verify: Food & Beverage visible again and still expanded"
+      ],
+      "expected": "Search doesn't break expanded state"
+    },
+    {
+      "id": "QA-177",
+      "page": "/lob",
+      "category": "FILTER_EMPTY_STATE",
+      "target": "no-filters",
+      "priority": "P2",
+      "steps": [
+        "At 1440px, select a category with 0 filters (e.g., Wellness & Beauty or Learning)",
+        "Verify: detail panel shows 'No filters yet. Add filters to organize this category.'",
+        "Verify: '+ Add Filter' button still visible"
+      ],
+      "expected": "Empty state message shown for category with no filters"
+    },
+    {
+      "id": "QA-178",
+      "page": "/lob",
+      "category": "DATA_VARIATION_FILTER",
+      "target": "minimal",
+      "priority": "P1",
+      "steps": [
+        "Select a category with filters",
+        "Click + Add Filter",
+        "Fill only name: 'QA-Filter-Minimal'",
+        "Submit",
+        "Verify: created, appears in list with green dot"
+      ],
+      "expected": "Filter with minimal data created successfully",
+      "creates_record": true
+    },
+    {
+      "id": "QA-179",
+      "page": "/lob",
+      "category": "DATA_VARIATION_FILTER",
+      "target": "maximal",
+      "priority": "P1",
+      "steps": [
+        "Click + Add Filter",
+        "Fill name: 'QA-Filter-O'Malley & Test <special>'",
+        "Fill description: 'Description with unicode テスト 🎫'",
+        "Fill remarks: 'Internal notes with special chars'",
+        "Status: Active",
+        "Submit",
+        "Verify: all data saved correctly, special chars not escaped incorrectly"
+      ],
+      "expected": "Filter with special chars handled correctly",
+      "creates_record": true
+    },
+    {
+      "id": "QA-180",
+      "page": "/lob",
+      "category": "DELETE_DIALOG_DEEP",
+      "target": "message-content",
+      "priority": "P2",
+      "steps": [
+        "Click delete on any category",
+        "Verify: dialog says 'Delete {name}?'",
+        "Verify: message says 'This will soft-delete the category. It can be restored later.'"
+      ],
+      "expected": "Delete dialog has correct messaging"
+    },
+    {
+      "id": "QA-181",
+      "page": "/lob",
+      "category": "DELETE_DIALOG_DEEP",
+      "target": "x-close",
+      "priority": "P3",
+      "steps": [
+        "Open delete dialog",
+        "Look for X close button on dialog",
+        "If present: click it → verify dialog closes without deleting"
+      ],
+      "expected": "Dialog X button closes without action"
+    },
+    {
+      "id": "QA-182",
+      "page": "/lob",
+      "category": "DELETE_DIALOG_DEEP",
+      "target": "escape-close",
+      "priority": "P3",
+      "steps": [
+        "Open delete dialog",
+        "Press Escape key",
+        "Verify: dialog closes without deleting"
+      ],
+      "expected": "Escape key closes delete dialog"
+    },
+    {
+      "id": "QA-183",
+      "page": "/lob",
+      "category": "FILTER_FORM_VALIDATION",
+      "target": "name-unique",
+      "priority": "P2",
+      "steps": [
+        "Open + Add Filter under Food & Beverage",
+        "Enter name 'Outdoor Seating' (already exists)",
+        "Submit",
+        "Verify: validation error or success (check if unique enforcement exists for filters)"
+      ],
+      "expected": "Duplicate filter name behavior verified"
+    },
+    {
+      "id": "QA-184",
+      "page": "/lob",
+      "category": "FILTER_FORM_VALIDATION",
+      "target": "name-max-length",
+      "priority": "P2",
+      "steps": [
+        "Open + Add Filter",
+        "Enter 256+ characters in Filter Name",
+        "Submit",
+        "Verify: either truncated, rejected, or accepted — document behavior"
+      ],
+      "expected": "Filter name max length behavior verified"
+    },
+    {
+      "id": "QA-185",
+      "page": "/lob",
+      "category": "DELETE_GUARD_BUG",
+      "target": "lob-with-merchants-no-guard",
+      "priority": "P0",
+      "steps": [
+        "Find 'Food & Beverage' (13 merchants)",
+        "Click Delete",
+        "Observe: does it show merchant count warning? Or does it just show generic 'Delete Food & Beverage?' dialog?",
+        "If no guard: this is a CRITICAL BUG — admin can accidentally detach 13 merchants",
+        "Screenshot the dialog for evidence"
+      ],
+      "expected": "SHOULD be BLOCKED but current implementation may allow delete — verify and report as bug if no guard"
+    }
+  ]
+}

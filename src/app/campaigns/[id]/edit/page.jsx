@@ -31,6 +31,10 @@ export default function EditCampaignPage () {
   const attrs = campaign?.attributes || campaign || {}
   const isEditable = attrs.status === 'ready_for_publish'
 
+  useEffect(() => {
+    if (attrs.campaign_name) document.title = `Edit ${attrs.campaign_name} - Campaigns - B-Ticket`
+  }, [attrs.campaign_name])
+
   const existingImageUrl = media?.campaign_image?.url || null
   const existingIsLottie = media?.campaign_image?.is_lottie || false
 
@@ -97,20 +101,20 @@ export default function EditCampaignPage () {
     }
   }
 
-  if (isLoading) return <AppLayout breadcrumbs={['Content', 'Campaigns', 'Edit']}><PageSkeleton /></AppLayout>
+  if (isLoading) return <AppLayout breadcrumbs={['Operations', 'Campaigns', 'Edit']}><PageSkeleton /></AppLayout>
 
   if (!hasAccess) return null
 
   if (!campaign) {
     return (
-      <AppLayout breadcrumbs={['Content', 'Campaigns', 'Edit']}>
+      <AppLayout breadcrumbs={['Operations', 'Campaigns', 'Edit']}>
         <div className='p-6 text-center text-[13px] text-neutral-400'>Campaign not found.</div>
       </AppLayout>
     )
   }
 
   return (
-    <AppLayout breadcrumbs={['Content', 'Campaigns', 'Edit']}>
+    <AppLayout breadcrumbs={['Operations', 'Campaigns', 'Edit']}>
       <div className='p-6'>
         <PageHeader
           title='Edit Campaign'

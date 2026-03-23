@@ -29,9 +29,17 @@ function LOBFormSheet ({ open, onClose, item, onSave, showToast }) {
   const fileInputRef = useRef(null)
   const isEdit = !!item
 
+  const allowedMimeTypes = ['image/jpeg', 'image/png', 'image/svg+xml', 'image/webp']
+
   function handleIconSelect (e) {
     const file = e.target.files?.[0]
     if (!file) return
+    if (!allowedMimeTypes.includes(file.type)) {
+      setFieldErrors((prev) => ({ ...prev, icon: 'Only JPEG, PNG, SVG, and WebP images are allowed.' }))
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      return
+    }
+    setFieldErrors((prev) => ({ ...prev, icon: undefined }))
     setIconFile(file)
     setIconPreview(URL.createObjectURL(file))
   }
@@ -40,6 +48,32 @@ function LOBFormSheet ({ open, onClose, item, onSave, showToast }) {
     setIconFile(null)
     setIconPreview('')
     if (fileInputRef.current) fileInputRef.current.value = ''
+  }
+
+  function handleDrop (e) {
+    e.preventDefault()
+    e.stopPropagation()
+    const file = e.dataTransfer?.files?.[0]
+    if (!file) return
+    if (!allowedMimeTypes.includes(file.type)) {
+      setFieldErrors((prev) => ({ ...prev, icon: 'Only JPEG, PNG, SVG, and WebP images are allowed.' }))
+      return
+    }
+    setFieldErrors((prev) => ({ ...prev, icon: undefined }))
+    setIconFile(file)
+    setIconPreview(URL.createObjectURL(file))
+  }
+
+  function handleDragOver (e) {
+    e.preventDefault()
+    e.stopPropagation()
+  }
+
+  function handleNameBlur (e) {
+    const value = e.target.value?.trim()
+    if (!value) {
+      setFieldErrors((prev) => ({ ...prev, name: 'Category name is required.' }))
+    }
   }
 
   async function handleSubmit (e) {
@@ -132,6 +166,8 @@ function LOBFormSheet ({ open, onClose, item, onSave, showToast }) {
           ) : (
             <div
               onClick={() => fileInputRef.current?.click()}
+              onDrop={handleDrop}
+              onDragOver={handleDragOver}
               className='border-2 border-dashed border-neutral-300 rounded-lg min-h-[100px] flex flex-col items-center justify-center gap-2 cursor-pointer transition-all p-4 hover:border-action hover:bg-action-light group'
               role='button'
               tabIndex={0}
@@ -153,7 +189,7 @@ function LOBFormSheet ({ open, onClose, item, onSave, showToast }) {
           )}
         </FormField>
         <FormField label='Category Name' required error={fieldErrors.name}>
-          <TextInput name='name' defaultValue={item?.name} placeholder='e.g. Food & Beverage' required onChange={() => setFieldErrors((prev) => ({ ...prev, name: undefined }))} />
+          <TextInput name='name' defaultValue={item?.name} placeholder='e.g. Food & Beverage' required onBlur={handleNameBlur} onChange={() => setFieldErrors((prev) => ({ ...prev, name: undefined }))} />
         </FormField>
         <FormField label='Description' error={fieldErrors.description}>
           <Textarea name='description' defaultValue={item?.description} placeholder='Brief description of this category' rows={3} onChange={() => setFieldErrors((prev) => ({ ...prev, description: undefined }))} />
@@ -176,6 +212,13 @@ function FilterFormSheet ({ open, onClose, filter, lobId, onSave, showToast }) {
   const [isSaving, setIsSaving] = useState(false)
   const [fieldErrors, setFieldErrors] = useState({})
   const isEdit = !!filter
+
+  function handleFilterNameBlur (e) {
+    const value = e.target.value?.trim()
+    if (!value) {
+      setFieldErrors((prev) => ({ ...prev, name: 'Filter name is required.' }))
+    }
+  }
 
   async function handleSubmit (e) {
     e.preventDefault()
@@ -227,7 +270,7 @@ function FilterFormSheet ({ open, onClose, filter, lobId, onSave, showToast }) {
     >
       <form id='filter-form' onSubmit={handleSubmit} className='space-y-4'>
         <FormField label='Filter Name' required error={fieldErrors.name}>
-          <TextInput name='name' defaultValue={filter?.name} placeholder='e.g. Price Range' required onChange={() => setFieldErrors((prev) => ({ ...prev, name: undefined }))} />
+          <TextInput name='name' defaultValue={filter?.name} placeholder='e.g. Price Range' required onBlur={handleFilterNameBlur} onChange={() => setFieldErrors((prev) => ({ ...prev, name: undefined }))} />
         </FormField>
         <FormField label='Description' error={fieldErrors.description}>
           <Textarea name='description' defaultValue={filter?.description} placeholder='Brief description of this filter' rows={3} onChange={() => setFieldErrors((prev) => ({ ...prev, description: undefined }))} />
@@ -252,6 +295,8 @@ export default function LineOfBusinessPage () {
   const [search, setSearch] = useQueryState('q', parseAsString.withDefault(''))
   const [statusFilter, setStatusFilter] = useQueryState('status', parseAsString.withDefault(''))
   const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1))
+  const [filterPage, setFilterPage] = useQueryState('fp', parseAsInteger.withDefault(1))
+  const [showAllFilters, setShowAllFilters] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editItem, setEditItem] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
@@ -277,20 +322,30 @@ export default function LineOfBusinessPage () {
     }
   })
 
+  const hasFilters = !!(debouncedSearch || statusFilter)
+  const { data: allData, meta: allMeta, refresh: refreshAll } = useList(ENDPOINTS.lob.list, {
+    params: { per_page: 999 }
+  })
+
+  const statsData = allData.length > 0 ? allData : apiData
+  const statsMeta = allMeta ?? meta
+
   const active = apiData.find((c) => String(c.id) === activeCategory) ?? apiData[0] ?? null
 
-  const { data: lobFiltersData, isLoading: filtersLoading, refresh: filterRefresh } = useList(ENDPOINTS.filters.list, {
+  const { data: lobFiltersData, meta: filterMeta, isLoading: filtersLoading, refresh: filterRefresh } = useList(ENDPOINTS.filters.list, {
     params: {
-      'filter[line_of_business_id]': active?.id || undefined
+      'filter[line_of_business_id]': active?.id || undefined,
+      per_page: 100,
+      page: filterPage > 1 ? filterPage : undefined
     },
     enabled: !!active
   })
 
-  const totalCategories = meta?.total ?? apiData.length
+  const totalCategories = statsMeta?.total ?? statsData.length
   const { activeCount, inactiveCount } = useMemo(() => ({
-    activeCount: apiData.filter((c) => c.status?.toLowerCase() === 'active').length,
-    inactiveCount: apiData.filter((c) => c.status?.toLowerCase() !== 'active').length
-  }), [apiData])
+    activeCount: statsData.filter((c) => c.status?.toLowerCase() === 'active').length,
+    inactiveCount: statsData.filter((c) => c.status?.toLowerCase() !== 'active').length
+  }), [statsData])
 
   const kpiItems = [
     { label: 'Total Categories', value: totalCategories, meta: 'Main business lines' },
@@ -308,6 +363,7 @@ export default function LineOfBusinessPage () {
         status: newStatus
       })
       refresh()
+      refreshAll()
       showToast({ title: `${cat.name} ${newStatus === 'active' ? 'enabled' : 'disabled'}`, variant: 'success' })
     } catch {
       showToast({ title: 'Failed to update status', description: 'Please try again.', variant: 'error' })
@@ -321,9 +377,11 @@ export default function LineOfBusinessPage () {
       await api.delete(ENDPOINTS.lob.detail(deleteTarget.id))
       showToast({ title: `${deleteTarget.name} deleted`, variant: 'success' })
       refresh()
+      refreshAll()
       setDeleteTarget(null)
       if (String(activeCategory) === String(deleteTarget.id)) {
         setActiveCategory(null)
+        setFilterPage(null)
       }
     } catch {
       showToast({ title: 'Failed to delete category', description: 'Please try again.', variant: 'error' })
@@ -435,6 +493,7 @@ export default function LineOfBusinessPage () {
                     <option value=''>All Status</option>
                     <option value='active'>Active</option>
                     <option value='inactive'>Inactive</option>
+                    <option value='deleted'>Deleted</option>
                   </select>
                   <div className='flex items-center gap-2 bg-neutral-50 border border-neutral-200 rounded-lg px-2.5 py-1.5 w-[200px]'>
                     <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='text-neutral-400'><circle cx='11' cy='11' r='8' /><path d='M21 21l-4.35-4.35' /></svg>
@@ -459,8 +518,8 @@ export default function LineOfBusinessPage () {
                       className='flex items-center gap-3.5 px-5 py-3.5 cursor-pointer'
                       role='button'
                       tabIndex={0}
-                      onClick={() => setActiveCategory(String(catId))}
-                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveCategory(String(catId)) } }}
+                      onClick={() => { setActiveCategory(String(catId)); setFilterPage(null) }}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveCategory(String(catId)); setFilterPage(null) } }}
                     >
                       <div className='w-[38px] h-[38px] rounded-[10px] flex items-center justify-center flex-shrink-0 overflow-hidden bg-brand-50'>
                         {cat.icon_url ? (
@@ -502,7 +561,7 @@ export default function LineOfBusinessPage () {
                     </div>
                     {isSelected && lobFiltersData.length > 0 && (
                       <div className='pb-2'>
-                        {lobFiltersData.map((filter) => {
+                        {(showAllFilters ? lobFiltersData : lobFiltersData.slice(0, 10)).map((filter) => {
                           const filterActive = filter.status?.toLowerCase() === 'active'
                           return (
                             <div key={filter.id} className='flex items-center gap-2.5 py-2.5 pl-14 pr-5'>
@@ -512,6 +571,15 @@ export default function LineOfBusinessPage () {
                             </div>
                           )
                         })}
+                        {lobFiltersData.length > 10 && (
+                          <button
+                            type='button'
+                            onClick={() => setShowAllFilters(!showAllFilters)}
+                            className='ml-14 mt-1 text-[12px] font-semibold text-brand-600 hover:text-brand-700 bg-transparent border-0 cursor-pointer p-0 transition-colors'
+                          >
+                            {showAllFilters ? 'Show less' : `See more (${lobFiltersData.length - 10} more)`}
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -532,7 +600,7 @@ export default function LineOfBusinessPage () {
             </div>
 
             {active && (
-              <div className='hidden lg:block bg-surface-base border border-neutral-200 rounded-xl shadow-sm overflow-hidden sticky top-20 self-start'>
+              <div className='bg-surface-base border border-neutral-200 rounded-xl shadow-sm overflow-hidden lg:sticky lg:top-20 lg:self-start'>
                 <div className='p-5 bg-gradient-to-br from-brand-800 to-brand-950'>
                   <div className='w-[52px] h-[52px] rounded-[14px] bg-white/15 flex items-center justify-center text-[20px] font-bold text-white mb-3 overflow-hidden'>
                     {active.icon_url ? (
@@ -588,7 +656,7 @@ export default function LineOfBusinessPage () {
                 <div className='border-t border-neutral-100'>
                   <div className='px-5 py-3.5 flex items-center justify-between'>
                     <div className='text-[13px] font-semibold text-neutral-900'>
-                      Filters ({lobFiltersData.length})
+                      Filters ({filterMeta?.total ?? lobFiltersData.length})
                     </div>
                     {canWriteFilter && (
                       <button
@@ -613,44 +681,57 @@ export default function LineOfBusinessPage () {
                       </div>
                     </div>
                   ) : (
-                    <div className='px-5 pb-4 space-y-1'>
-                      {lobFiltersData.map((filter) => {
-                        const filterActive = filter.status?.toLowerCase() === 'active'
-                        return (
-                          <div key={filter.id} className='flex items-center gap-2.5 py-2 px-2 rounded-lg hover:bg-neutral-50 group'>
-                            <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${filterActive ? 'bg-success' : 'bg-neutral-300'}`} />
-                            <span className='text-[12px] text-neutral-700 flex-1 truncate'>{filter.name}</span>
-                            <div className='flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity'>
-                              {canWriteFilter && (
-                                <Toggle
-                                  enabled={filterActive}
-                                  onToggle={() => handleFilterToggle(filter)}
-                                  size='sm'
-                                />
-                              )}
-                              {canWriteFilter && (
-                                <button
-                                  className='w-6 h-6 rounded flex items-center justify-center text-neutral-400 hover:text-neutral-700 cursor-pointer'
-                                  onClick={() => { setEditFilter(filter); setFilterSheetOpen(true) }}
-                                  aria-label='Edit filter'
-                                >
-                                  <svg width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><path d='M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7' /><path d='M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z' /></svg>
-                                </button>
-                              )}
-                              {canDeleteFilter && (
-                                <button
-                                  className='w-6 h-6 rounded flex items-center justify-center text-neutral-400 hover:text-error cursor-pointer'
-                                  onClick={() => setFilterDeleteTarget(filter)}
-                                  aria-label='Delete filter'
-                                >
-                                  <svg width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><polyline points='3 6 5 6 21 6' /><path d='M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6' /></svg>
-                                </button>
-                              )}
+                    <>
+                      <div className='px-5 pb-2 space-y-1'>
+                        {lobFiltersData.map((filter) => {
+                          const filterActive = filter.status?.toLowerCase() === 'active'
+                          return (
+                            <div key={filter.id} className='flex items-center gap-2.5 py-2 px-2 rounded-lg hover:bg-neutral-50 group'>
+                              <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${filterActive ? 'bg-success' : 'bg-neutral-300'}`} />
+                              <span className='text-[12px] text-neutral-700 flex-1 truncate'>{filter.name}</span>
+                              <div className='flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity'>
+                                {canWriteFilter && (
+                                  <Toggle
+                                    enabled={filterActive}
+                                    onToggle={() => handleFilterToggle(filter)}
+                                    size='sm'
+                                  />
+                                )}
+                                {canWriteFilter && (
+                                  <button
+                                    className='w-6 h-6 rounded flex items-center justify-center text-neutral-400 hover:text-neutral-700 cursor-pointer'
+                                    onClick={() => { setEditFilter(filter); setFilterSheetOpen(true) }}
+                                    aria-label='Edit filter'
+                                  >
+                                    <svg width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><path d='M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7' /><path d='M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z' /></svg>
+                                  </button>
+                                )}
+                                {canDeleteFilter && (
+                                  <button
+                                    className='w-6 h-6 rounded flex items-center justify-center text-neutral-400 hover:text-error cursor-pointer'
+                                    onClick={() => setFilterDeleteTarget(filter)}
+                                    aria-label='Delete filter'
+                                  >
+                                    <svg width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><polyline points='3 6 5 6 21 6' /><path d='M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6' /></svg>
+                                  </button>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        )
-                      })}
-                    </div>
+                          )
+                        })}
+                      </div>
+                      {filterMeta && filterMeta.last_page > 1 && (
+                        <div className='px-5 pb-3'>
+                          <Pagination
+                            page={filterPage}
+                            totalPages={filterMeta.last_page}
+                            total={filterMeta.total}
+                            perPage={filterMeta.per_page}
+                            onPageChange={setFilterPage}
+                          />
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               </div>
@@ -664,7 +745,7 @@ export default function LineOfBusinessPage () {
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
         item={editItem}
-        onSave={() => refresh()}
+        onSave={() => { refresh(); refreshAll() }}
         showToast={showToast}
       />
 

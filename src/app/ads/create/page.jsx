@@ -19,6 +19,7 @@ import useMutation from '@/hooks/useMutation'
 import useToast from '@/hooks/useToast'
 import useAuthStore from '@/stores/authStore'
 import { ENDPOINTS } from '@/lib/endpoints'
+import PageSkeleton from '@/components/ui/PageSkeleton'
 import api from '@/lib/api'
 
 const LINK_TYPE_OPTIONS = [
@@ -45,6 +46,7 @@ export default function CreateAdPage () {
   const isAdmin = userRole && userRole !== 'merchant'
 
   const [categories, setCategories] = useState([])
+  const [categoriesLoading, setCategoriesLoading] = useState(true)
   const [merchants, setMerchants] = useState([])
   const [promotions, setPromotions] = useState([])
   const [form, setForm] = useState({
@@ -77,10 +79,14 @@ export default function CreateAdPage () {
           const found = included.find((inc) => String(inc.id) === String(loc.id))
           return found ? { id: found.id, ...(found.attributes || {}) } : { id: loc.id }
         })
-        return { id: item.id, name: attrs.name, slug: attrs.slug, locations: resolvedLocs }
+        return { id: item.id, name: attrs.name, slug: attrs.slug, status: attrs.status, locations: resolvedLocs }
       })
-      setCategories(parsed)
-    }).catch(() => {})
+      const active = parsed.filter((c) => c.status === 'active')
+      setCategories(active)
+      if (active.length > 0) {
+        setForm((prev) => prev.ads_category_id ? prev : { ...prev, ads_category_id: String(active[0].id) })
+      }
+    }).catch(() => {}).finally(() => setCategoriesLoading(false))
   }, [])
 
   useEffect(() => {
@@ -96,12 +102,12 @@ export default function CreateAdPage () {
 
   useEffect(() => {
     if (!isAdmin) return
-    api.get(`${ENDPOINTS.merchants.list}?per_page=100`).then((res) => {
+    api.get(`${ENDPOINTS.merchants.list}?per_page=100&filter[status]=approved`).then((res) => {
       const items = res.data?.data || res.data || []
       const parsed = items.map((item) => {
         const attrs = item.attributes || item
-        return { id: item.id, name: attrs.name || attrs.business_name || `Merchant ${item.id}` }
-      })
+        return { id: item.id, name: attrs.name || attrs.business_name || `Merchant ${item.id}`, is_active: attrs.is_active }
+      }).filter((m) => m.is_active !== false)
       setMerchants(parsed)
     }).catch(() => {})
   }, [isAdmin])
@@ -133,10 +139,9 @@ export default function CreateAdPage () {
     return allLocations.find((loc) => String(loc.id) === String(form.ads_category_location_id)) || null
   }, [form.ads_category_location_id, allLocations])
 
-  const categoryOptions = useMemo(() => [
-    { value: '', label: 'All Categories' },
-    ...categories.map((c) => ({ value: String(c.id), label: c.name }))
-  ], [categories])
+  const categoryOptions = useMemo(() =>
+    categories.map((c) => ({ value: String(c.id), label: c.name }))
+  , [categories])
 
   const updateField = (field, value) => {
     setForm((prev) => {
@@ -219,14 +224,23 @@ export default function CreateAdPage () {
       if (err?.errors) {
         setErrors(err.errors)
       }
-      showToast({ title: 'Failed to create ad', description: err?.message || 'Please check the form and try again.', variant: 'error' })
+      const msg = err?.message || err?.error_message || err?.response?.data?.message || 'Please check the form and try again.'
+      showToast({ title: 'Failed to create ad', description: msg, variant: 'error' })
     }
   }
 
   if (!hasAccess) return null
 
+  if (categoriesLoading) {
+    return (
+      <AppLayout breadcrumbs={['Operations', 'Ads', 'Create Ad']}>
+        <PageSkeleton />
+      </AppLayout>
+    )
+  }
+
   return (
-    <AppLayout breadcrumbs={['Management', 'Ads & Promos', 'Create Ad']}>
+    <AppLayout breadcrumbs={['Operations', 'Ads', 'Create Ad']}>
       {toast && <Toast {...toast} onDismiss={dismissToast} />}
       <div className='pb-4'>
         <a onClick={() => router.push('/ads')} className='inline-flex items-center gap-1.5 text-brand-600 text-[13px] font-semibold no-underline mb-5 transition-opacity hover:opacity-75 cursor-pointer'>

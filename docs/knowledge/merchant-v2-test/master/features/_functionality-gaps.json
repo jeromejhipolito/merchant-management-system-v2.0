@@ -1,0 +1,49 @@
+{
+  "generated_at": "2026-03-05T00:00:00Z",
+  "gaps": [
+    {
+      "page": "/merchants",
+      "component_type": "FILTER",
+      "label": "Category filter",
+      "frontend_param": "category",
+      "backend_endpoint": "GET /api/v1/admin/merchants",
+      "gap_type": "PARAM_NOT_SUPPORTED",
+      "decision": "REMOVED_FROM_FE",
+      "tc_id": "TC-012",
+      "resolution": "Removed FilterSelect for category from merchants/page.jsx — backend allowedFilters() has no category param"
+    },
+    {
+      "page": "/merchants",
+      "component_type": "FILTER",
+      "label": "Date filter",
+      "frontend_param": "date",
+      "backend_endpoint": "GET /api/v1/admin/merchants",
+      "gap_type": "PARAM_NOT_SUPPORTED",
+      "decision": "REMOVED_FROM_FE",
+      "tc_id": "TC-013",
+      "resolution": "Removed FilterSelect for date from merchants/page.jsx — backend allowedFilters() has no date param"
+    },
+    {
+      "page": "/merchants",
+      "component_type": "TABS",
+      "label": "Status tabs",
+      "frontend_param": "status",
+      "backend_endpoint": "GET /api/v1/admin/merchants",
+      "gap_type": "VALUE_MISMATCH",
+      "decision": "FIXED_IN_FE",
+      "tc_id": "TC-014",
+      "resolution": "Changed tab values from active/pending/suspended to pending/for approval/approved/rejected to match backend ApprovalStatus enum"
+    },
+    {
+      "page": "/merchants/enroll",
+      "component_type": "FORM",
+      "label": "Save Merchant button",
+      "frontend_param": null,
+      "backend_endpoint": "POST /api/v1/admin/merchant/manual-create",
+      "gap_type": "INCOMPLETE_IMPLEMENTATION",
+      "decision": "TODO_FRONTEND",
+      "tc_id": "TC-007",
+      "resolution": "Button exists but has no onClick handler. Needs: react-hook-form state, onSubmit handler, API call to ENDPOINTS.merchants.manualCreate"
+    }
+  ]
+}

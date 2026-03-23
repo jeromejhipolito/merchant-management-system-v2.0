@@ -13,6 +13,7 @@ import Toast from '@/components/ui/Toast'
 import useToast from '@/hooks/useToast'
 import api from '@/lib/api'
 import { ENDPOINTS } from '@/lib/endpoints'
+import PageSkeleton from '@/components/ui/PageSkeleton'
 import useAuthStore from '@/stores/authStore'
 
 const GENDER_OPTIONS = [
@@ -243,7 +244,7 @@ function EditProfileModal ({ open, onClose, profile, onSaved, showToast }) {
 }
 
 export default function ProfilePage () {
-  const { data: profileData, mutate } = useSWR(ENDPOINTS.auth.profile)
+  const { data: profileData, isLoading, mutate } = useSWR(ENDPOINTS.auth.profile)
   const { toast, showToast, dismissToast } = useToast()
   const fetchUser = useAuthStore((s) => s.fetchUser)
   const authUser = useAuthStore((s) => s.user)
@@ -258,6 +259,14 @@ export default function ProfilePage () {
   const [cropSrc, setCropSrc] = useState(null)
   const [isUploading, setIsUploading] = useState(false)
   const fileInputRef = useRef(null)
+
+  if (isLoading) {
+    return (
+      <AppLayout breadcrumbs={['Account', 'Profile']}>
+        <PageSkeleton />
+      </AppLayout>
+    )
+  }
 
   const profile = profileData?.data ?? profileData ?? {}
   const userEmail = authUser?.email ?? authUser?.data?.email

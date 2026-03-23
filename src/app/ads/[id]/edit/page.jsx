@@ -35,6 +35,8 @@ function formatDateForInput (dateStr) {
   return dateStr.split(' ')[0].split('T')[0]
 }
 
+const EDITABLE_STATUSES = ['draft', 'for_review', 'rejected']
+
 export default function EditAdPage () {
   const { id } = useParams()
   const router = useRouter()
@@ -45,6 +47,13 @@ export default function EditAdPage () {
   const { mutate: updateAd, isLoading: isSubmitting } = useMutation('put')
   const { toast, showToast, dismissToast } = useToast()
   const user = useAuthStore((s) => s.user)
+
+  useEffect(() => {
+    if (!rawAd || !rawAd.status) return
+    if (!EDITABLE_STATUSES.includes(rawAd.status)) {
+      router.replace(`/ads/${id}`)
+    }
+  }, [rawAd, id, router])
 
   const userRole = useMemo(() => {
     const roles = user?.roles || user?.data?.roles
@@ -89,9 +98,9 @@ export default function EditAdPage () {
           const found = included.find((inc) => String(inc.id) === String(loc.id))
           return found ? { id: found.id, ...(found.attributes || {}) } : { id: loc.id }
         })
-        return { id: item.id, name: attrs.name, slug: attrs.slug, locations: resolvedLocs }
+        return { id: item.id, name: attrs.name, slug: attrs.slug, status: attrs.status, locations: resolvedLocs }
       })
-      setCategories(parsed)
+      setCategories(parsed.filter((c) => c.status === 'active'))
     }).catch(() => {})
   }, [])
 
@@ -170,10 +179,9 @@ export default function EditAdPage () {
     return allLocations.find((loc) => String(loc.id) === String(form.ads_category_location_id)) || null
   }, [form.ads_category_location_id, allLocations])
 
-  const categoryOptions = useMemo(() => [
-    { value: '', label: 'All Categories' },
-    ...categories.map((c) => ({ value: String(c.id), label: c.name }))
-  ], [categories])
+  const categoryOptions = useMemo(() =>
+    categories.map((c) => ({ value: String(c.id), label: c.name }))
+  , [categories])
 
   const updateField = (field, value) => {
     setForm((prev) => {
@@ -253,10 +261,15 @@ export default function EditAdPage () {
       showToast({ title: 'Ad updated successfully', variant: 'success' })
       router.push(`/ads/${id}`)
     } catch (err) {
+      const errorMessage = err?.message || err?.response?.data?.message || 'Please check the form and try again.'
       if (err?.errors) {
         setErrors(err.errors)
       }
-      showToast({ title: 'Failed to update ad', description: err?.message || 'Please check the form and try again.', variant: 'error' })
+      if (err?.status === 422 && errorMessage.includes('cannot update')) {
+        showToast({ title: 'Cannot edit this ad', description: 'This ad can only be edited when in Draft, For Review, or Rejected status.', variant: 'error' })
+        return
+      }
+      showToast({ title: 'Failed to update ad', description: errorMessage, variant: 'error' })
     }
   }
 
@@ -264,7 +277,7 @@ export default function EditAdPage () {
   if (isLoadingAd) return <PageSkeleton />
 
   return (
-    <AppLayout breadcrumbs={['Management', 'Ads & Promos', 'Edit Ad']}>
+    <AppLayout breadcrumbs={['Operations', 'Ads', 'Edit Ad']}>
       {toast && <Toast {...toast} onDismiss={dismissToast} />}
       <div className='pb-4'>
         <a onClick={() => router.push(`/ads/${id}`)} className='inline-flex items-center gap-1.5 text-brand-600 text-[13px] font-semibold no-underline mb-5 transition-opacity hover:opacity-75 cursor-pointer'>

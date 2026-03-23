@@ -1,0 +1,1814 @@
+{
+  "metadata": {
+    "feature": "sidebar-header-search",
+    "repo": "merchant-management-system-v2.0",
+    "branch": "develop2",
+    "generated_at": "2026-03-19T17:10:00",
+    "last_commit": "HEAD",
+    "mode": "FRESH",
+    "rounds": 3,
+    "total_tcs": 185,
+    "priority_breakdown": { "P0": 21, "P1": 33, "P2": 55, "P3": 40, "R2_R3": 36 },
+    "category_breakdown": {
+      "USER_STORY": 5,
+      "NAV_CLICK": 12,
+      "NAV_ACTIVE_STATE": 6,
+      "NAV_SEARCH": 7,
+      "GLOBAL_SEARCH": 17,
+      "BREADCRUMB": 8,
+      "NOTIFICATIONS": 7,
+      "USER_PROFILE": 4,
+      "LOGOUT": 3,
+      "MOBILE_RESPONSIVE": 8,
+      "ACCESSIBILITY": 10,
+      "VISUAL_QUALITY": 15,
+      "DEAD_INTERACTION": 5,
+      "MICRO_INTERACTION": 8,
+      "SECURITY": 4,
+      "PERFORMANCE": 3,
+      "CONSISTENCY": 4,
+      "EXPLORATORY": 3
+    },
+    "na_categories": [
+      "CRUD", "FORM_FIELD", "FILE_UPLOAD", "PAGINATION", "TABLE", "FILTER",
+      "STAT_CARD", "FORM_UX", "FIELD_ALIGNMENT", "SCENARIO_MATRIX",
+      "LARGE_DATASET", "COPY_PASTE", "BROWSER_AUTOFILL", "BACKEND_LOG"
+    ]
+  },
+  "test_cases": [
+    {
+      "id": "QA-001",
+      "category": "USER_STORY",
+      "target": "first_time_navigation",
+      "priority": "P0",
+      "source": "business_context.critical_paths",
+      "steps": [
+        "Navigate to http://localhost:3000/dashboard",
+        "Verify the sidebar is visible on the left with the B-Ticket logo at the top",
+        "Verify at least 2 nav sections are visible (Overview, Account)",
+        "Click on 'Merchants' in the sidebar under 'Operations'",
+        "Verify the URL changes to /merchants and the Merchants page loads",
+        "Verify 'Merchants' is now highlighted as active in the sidebar"
+      ],
+      "expected": "A new user can intuitively navigate from dashboard to any feature page via the sidebar"
+    },
+    {
+      "id": "QA-002",
+      "category": "USER_STORY",
+      "target": "search_nav",
+      "priority": "P0",
+      "source": "business_context.critical_paths",
+      "steps": [
+        "Navigate to http://localhost:3000/dashboard",
+        "Locate the search input with placeholder 'Search...' in the sidebar",
+        "Type 'Coup' in the search input",
+        "Verify only 'Coupons' nav item is visible (other items hidden)",
+        "Click on 'Coupons'",
+        "Verify URL changes to /coupons and page loads",
+        "Verify search input still has 'Coup' text"
+      ],
+      "expected": "User can quickly find and navigate to a page by searching the sidebar"
+    },
+    {
+      "id": "QA-003",
+      "category": "USER_STORY",
+      "target": "check_notifications",
+      "priority": "P0",
+      "source": "business_context.critical_paths",
+      "steps": [
+        "Navigate to http://localhost:3000/dashboard",
+        "Locate the bell icon button in the top-right area of the topbar",
+        "Click the bell icon button labeled 'Notifications'",
+        "Verify a dropdown panel appears with title 'Notifications'",
+        "Verify either notification items are listed or empty state 'No new notifications' is shown",
+        "Click outside the dropdown panel",
+        "Verify the dropdown closes"
+      ],
+      "expected": "User can check notifications from any page via the topbar bell icon"
+    },
+    {
+      "id": "QA-004",
+      "category": "USER_STORY",
+      "target": "logout_flow",
+      "priority": "P0",
+      "source": "business_context.critical_paths",
+      "steps": [
+        "Navigate to http://localhost:3000/dashboard",
+        "Scroll to the bottom of the sidebar to find the user profile section",
+        "Verify user initials, display name, and role are shown",
+        "Click the logout icon button (arrow icon next to user profile)",
+        "Verify the page redirects to /login"
+      ],
+      "expected": "User can log out from the sidebar profile section"
+    },
+    {
+      "id": "QA-005",
+      "category": "USER_STORY",
+      "target": "breadcrumb_navigation",
+      "priority": "P0",
+      "source": "business_context.critical_paths",
+      "steps": [
+        "Navigate to http://localhost:3000/merchants",
+        "Verify the topbar shows breadcrumb text including 'Merchants'",
+        "Navigate to a sub-page (e.g., click a merchant row if available)",
+        "Verify breadcrumbs show parent > current hierarchy",
+        "Click the parent breadcrumb link",
+        "Verify navigation back to parent page"
+      ],
+      "expected": "User can navigate via breadcrumbs in the topbar"
+    },
+    {
+      "id": "QA-006",
+      "category": "NAV_CLICK",
+      "target": "Dashboard",
+      "priority": "P0",
+      "source": "discovery.components.sidebar.nav_sections.Overview",
+      "steps": [
+        "Navigate to http://localhost:3000/merchants (start from different page)",
+        "Click 'Dashboard' link in sidebar under 'Overview' section",
+        "Take screenshot",
+        "Verify URL is /dashboard",
+        "Verify Dashboard page content loads"
+      ],
+      "expected": "Dashboard link navigates to /dashboard"
+    },
+    {
+      "id": "QA-007",
+      "category": "NAV_CLICK",
+      "target": "Merchants",
+      "priority": "P0",
+      "source": "discovery.components.sidebar.nav_sections.Operations",
+      "steps": [
+        "From /dashboard, click 'Merchants' link in sidebar under 'Operations' section",
+        "Take screenshot",
+        "Verify URL is /merchants",
+        "Verify Merchants page content loads"
+      ],
+      "expected": "Merchants link navigates to /merchants"
+    },
+    {
+      "id": "QA-008",
+      "category": "NAV_CLICK",
+      "target": "Ads",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.nav_sections.Operations",
+      "steps": [
+        "From /dashboard, click 'Ads' link in sidebar under 'Operations' section",
+        "Take screenshot",
+        "Verify URL is /ads",
+        "Verify Ads page content loads (not error/blank)"
+      ],
+      "expected": "Ads link navigates to /ads"
+    },
+    {
+      "id": "QA-009",
+      "category": "NAV_CLICK",
+      "target": "Campaigns",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.nav_sections.Operations",
+      "steps": [
+        "From /dashboard, click 'Campaigns' link in sidebar under 'Operations' section",
+        "Take screenshot",
+        "Verify URL is /campaigns",
+        "Verify Campaigns page content loads"
+      ],
+      "expected": "Campaigns link navigates to /campaigns"
+    },
+    {
+      "id": "QA-010",
+      "category": "NAV_CLICK",
+      "target": "Coupons",
+      "priority": "P0",
+      "source": "discovery.components.sidebar.nav_sections.Management",
+      "steps": [
+        "From /dashboard, click 'Coupons' link in sidebar under 'Management' section",
+        "Take screenshot",
+        "Verify URL is /coupons",
+        "Verify Coupons page content loads"
+      ],
+      "expected": "Coupons link navigates to /coupons"
+    },
+    {
+      "id": "QA-011",
+      "category": "NAV_CLICK",
+      "target": "Store Reviews",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.nav_sections.Management",
+      "steps": [
+        "From /dashboard, click 'Store Reviews' link in sidebar under 'Management' section",
+        "Take screenshot",
+        "Verify URL is /store-reviews",
+        "Verify Store Reviews page content loads"
+      ],
+      "expected": "Store Reviews link navigates to /store-reviews"
+    },
+    {
+      "id": "QA-012",
+      "category": "NAV_CLICK",
+      "target": "Business Orgs",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.nav_sections.Configuration",
+      "steps": [
+        "From /dashboard, click 'Business Orgs' link in sidebar under 'Configuration' section",
+        "Take screenshot",
+        "Verify URL is /business",
+        "Verify Business Orgs page content loads"
+      ],
+      "expected": "Business Orgs link navigates to /business"
+    },
+    {
+      "id": "QA-013",
+      "category": "NAV_CLICK",
+      "target": "Line of Business",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.nav_sections.Configuration",
+      "steps": [
+        "From /dashboard, click 'Line of Business' link in sidebar under 'Configuration' section",
+        "Take screenshot",
+        "Verify URL is /lob",
+        "Verify Line of Business page content loads"
+      ],
+      "expected": "Line of Business link navigates to /lob"
+    },
+    {
+      "id": "QA-014",
+      "category": "NAV_CLICK",
+      "target": "Users",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.nav_sections.Admin",
+      "steps": [
+        "From /dashboard, click 'Users' link in sidebar under 'Admin' section",
+        "Take screenshot",
+        "Verify URL is /users",
+        "Verify Users page content loads"
+      ],
+      "expected": "Users link navigates to /users"
+    },
+    {
+      "id": "QA-015",
+      "category": "NAV_CLICK",
+      "target": "Roles",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.nav_sections.Admin",
+      "steps": [
+        "From /dashboard, click 'Roles' link in sidebar under 'Admin' section",
+        "Take screenshot",
+        "Verify URL is /roles",
+        "Verify Roles page content loads"
+      ],
+      "expected": "Roles link navigates to /roles"
+    },
+    {
+      "id": "QA-016",
+      "category": "NAV_CLICK",
+      "target": "Activity Logs",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.nav_sections.Admin",
+      "steps": [
+        "From /dashboard, click 'Activity Logs' link in sidebar under 'Admin' section",
+        "Take screenshot",
+        "Verify URL is /activity-logs",
+        "Verify Activity Logs page content loads"
+      ],
+      "expected": "Activity Logs link navigates to /activity-logs"
+    },
+    {
+      "id": "QA-017",
+      "category": "NAV_CLICK",
+      "target": "Profile",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.nav_sections.Account",
+      "steps": [
+        "From /dashboard, click 'Profile' link in sidebar under 'Account' section",
+        "Take screenshot",
+        "Verify URL is /profile",
+        "Verify Profile page content loads"
+      ],
+      "expected": "Profile link navigates to /profile"
+    },
+    {
+      "id": "QA-018",
+      "category": "NAV_ACTIVE_STATE",
+      "target": "Dashboard active",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.active_indicator",
+      "steps": [
+        "Navigate to /dashboard",
+        "Take snapshot of the sidebar",
+        "Verify the 'Dashboard' nav item has active styling (highlighted background and left accent bar)",
+        "Verify no other nav item shows active styling"
+      ],
+      "expected": "Only Dashboard shows active indicator when on /dashboard"
+    },
+    {
+      "id": "QA-019",
+      "category": "NAV_ACTIVE_STATE",
+      "target": "Merchants active",
+      "priority": "P2",
+      "source": "discovery.components.sidebar.active_indicator",
+      "steps": [
+        "Navigate to /merchants",
+        "Take snapshot of the sidebar",
+        "Verify 'Merchants' nav item has active styling",
+        "Verify no other nav item shows active styling"
+      ],
+      "expected": "Only Merchants shows active indicator when on /merchants"
+    },
+    {
+      "id": "QA-020",
+      "category": "NAV_ACTIVE_STATE",
+      "target": "Coupons active",
+      "priority": "P2",
+      "source": "discovery.components.sidebar.active_indicator",
+      "steps": [
+        "Navigate to /coupons",
+        "Take snapshot of the sidebar",
+        "Verify 'Coupons' nav item has active styling",
+        "Verify no other nav item shows active styling"
+      ],
+      "expected": "Only Coupons shows active indicator when on /coupons"
+    },
+    {
+      "id": "QA-021",
+      "category": "NAV_ACTIVE_STATE",
+      "target": "Sub-page active",
+      "priority": "P2",
+      "source": "discovery.components.sidebar.active_indicator",
+      "steps": [
+        "Navigate to /coupons/create (or any sub-page under a nav item)",
+        "Take snapshot of the sidebar",
+        "Verify the parent 'Coupons' nav item shows active styling (startsWith match)",
+        "Verify no other nav item shows active styling"
+      ],
+      "expected": "Parent nav item stays active on child pages (e.g., /coupons/create highlights Coupons)"
+    },
+    {
+      "id": "QA-022",
+      "category": "NAV_ACTIVE_STATE",
+      "target": "Users active",
+      "priority": "P2",
+      "source": "discovery.components.sidebar.active_indicator",
+      "steps": [
+        "Navigate to /users",
+        "Take snapshot of the sidebar",
+        "Verify 'Users' nav item has active styling"
+      ],
+      "expected": "Only Users shows active indicator on /users"
+    },
+    {
+      "id": "QA-023",
+      "category": "NAV_ACTIVE_STATE",
+      "target": "Profile active",
+      "priority": "P2",
+      "source": "discovery.components.sidebar.active_indicator",
+      "steps": [
+        "Navigate to /profile",
+        "Take snapshot of the sidebar",
+        "Verify 'Profile' nav item has active styling"
+      ],
+      "expected": "Only Profile shows active indicator on /profile"
+    },
+    {
+      "id": "QA-024",
+      "category": "NAV_SEARCH",
+      "target": "valid_match",
+      "priority": "P0",
+      "source": "discovery.components.sidebar.nav_search",
+      "steps": [
+        "Navigate to /dashboard",
+        "Click the search input in the sidebar (placeholder 'Search...')",
+        "Type 'Merchants'",
+        "Verify 'Merchants' nav item is visible under 'Operations'",
+        "Verify unrelated items (Dashboard, Coupons, Users, etc.) are hidden"
+      ],
+      "expected": "Typing a full nav item name shows only that matching item"
+    },
+    {
+      "id": "QA-025",
+      "category": "NAV_SEARCH",
+      "target": "partial_match",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.nav_search",
+      "steps": [
+        "Clear the search input",
+        "Type 'Mer'",
+        "Verify 'Merchants' nav item is visible",
+        "Verify other non-matching items are hidden"
+      ],
+      "expected": "Partial text match filters correctly (case-insensitive substring)"
+    },
+    {
+      "id": "QA-026",
+      "category": "NAV_SEARCH",
+      "target": "no_results",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.nav_search",
+      "steps": [
+        "Clear the search input",
+        "Type 'zzzznonexistent'",
+        "Verify all nav items are hidden",
+        "Verify 'No results found' message is displayed in the nav area"
+      ],
+      "expected": "Non-matching search shows 'No results found' empty state"
+    },
+    {
+      "id": "QA-027",
+      "category": "NAV_SEARCH",
+      "target": "clear_restores",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.nav_search",
+      "steps": [
+        "Type 'Users' in search (only Users visible)",
+        "Clear the search input (select all text + delete)",
+        "Verify all nav sections and items are restored to full list",
+        "Verify all 6 sections are visible: Overview, Operations, Management, Configuration, Admin, Account"
+      ],
+      "expected": "Clearing search restores all nav items"
+    },
+    {
+      "id": "QA-028",
+      "category": "NAV_SEARCH",
+      "target": "case_insensitive",
+      "priority": "P2",
+      "source": "discovery.components.sidebar.nav_search",
+      "steps": [
+        "Clear the search input",
+        "Type 'dashboard' (all lowercase)",
+        "Verify 'Dashboard' nav item is visible",
+        "Clear and type 'DASHBOARD' (all uppercase)",
+        "Verify 'Dashboard' nav item is still visible"
+      ],
+      "expected": "Search is case-insensitive"
+    },
+    {
+      "id": "QA-029",
+      "category": "NAV_SEARCH",
+      "target": "special_chars",
+      "priority": "P2",
+      "source": "discovery.components.sidebar.nav_search",
+      "steps": [
+        "Clear the search input",
+        "Type '<script>' in the search input",
+        "Verify no JavaScript executes (XSS safe)",
+        "Verify 'No results found' message or empty nav is displayed",
+        "Clear and type '&' then '/' then '?'",
+        "Verify the page doesn't crash or show errors"
+      ],
+      "expected": "Special characters are handled safely without XSS or crashes"
+    },
+    {
+      "id": "QA-030",
+      "category": "NAV_SEARCH",
+      "target": "empty_string",
+      "priority": "P2",
+      "source": "discovery.components.sidebar.nav_search",
+      "steps": [
+        "Type a space ' ' in the search input",
+        "Verify behavior (either all items shown or 'no results' — both acceptable but should not crash)",
+        "Clear and verify all items restored"
+      ],
+      "expected": "Whitespace-only input handled gracefully"
+    },
+    {
+      "id": "QA-031",
+      "category": "BREADCRUMB",
+      "target": "Dashboard breadcrumb",
+      "priority": "P1",
+      "source": "discovery.components.topbar.breadcrumbs",
+      "steps": [
+        "Navigate to /dashboard",
+        "Take snapshot of the topbar",
+        "Verify breadcrumb shows 'Dashboard'",
+        "Verify 'Dashboard' is the last (current) crumb and is NOT a link (just text)"
+      ],
+      "expected": "Dashboard breadcrumb shows correctly as current page"
+    },
+    {
+      "id": "QA-032",
+      "category": "BREADCRUMB",
+      "target": "Merchants breadcrumb",
+      "priority": "P2",
+      "source": "discovery.components.topbar.breadcrumbs",
+      "steps": [
+        "Navigate to /merchants",
+        "Take snapshot of the topbar breadcrumb area",
+        "Verify breadcrumb includes 'Merchants' as last item"
+      ],
+      "expected": "Merchants breadcrumb shows correctly"
+    },
+    {
+      "id": "QA-033",
+      "category": "BREADCRUMB",
+      "target": "Coupons breadcrumb",
+      "priority": "P2",
+      "source": "discovery.components.topbar.breadcrumbs",
+      "steps": [
+        "Navigate to /coupons",
+        "Verify breadcrumb includes 'Coupons' or 'Management > Coupons'"
+      ],
+      "expected": "Coupons breadcrumb shows correctly"
+    },
+    {
+      "id": "QA-034",
+      "category": "BREADCRUMB",
+      "target": "Users breadcrumb",
+      "priority": "P2",
+      "source": "discovery.components.topbar.breadcrumbs",
+      "steps": [
+        "Navigate to /users",
+        "Verify breadcrumb includes 'Users'"
+      ],
+      "expected": "Users breadcrumb shows correctly"
+    },
+    {
+      "id": "QA-035",
+      "category": "BREADCRUMB",
+      "target": "breadcrumb_clickable",
+      "priority": "P1",
+      "source": "discovery.components.topbar.breadcrumbs",
+      "steps": [
+        "Navigate to a page that shows multiple breadcrumb segments",
+        "Verify non-last breadcrumb segments are clickable links",
+        "Click a parent breadcrumb link",
+        "Verify navigation to the correct parent page"
+      ],
+      "expected": "Parent breadcrumb segments are clickable and navigate correctly"
+    },
+    {
+      "id": "QA-036",
+      "category": "BREADCRUMB",
+      "target": "breadcrumb_separator",
+      "priority": "P3",
+      "source": "discovery.components.topbar.breadcrumbs",
+      "steps": [
+        "Navigate to a page with multiple breadcrumb segments",
+        "Verify chevron '>' separator between segments",
+        "Verify separator is not clickable"
+      ],
+      "expected": "Breadcrumb segments separated by non-clickable chevron"
+    },
+    {
+      "id": "QA-037",
+      "category": "BREADCRUMB",
+      "target": "breadcrumb_Ads",
+      "priority": "P2",
+      "source": "discovery.components.topbar.breadcrumbs",
+      "steps": [
+        "Navigate to /ads",
+        "Verify breadcrumb includes 'Ads'"
+      ],
+      "expected": "Ads breadcrumb shows correctly"
+    },
+    {
+      "id": "QA-038",
+      "category": "BREADCRUMB",
+      "target": "breadcrumb_Campaigns",
+      "priority": "P2",
+      "source": "discovery.components.topbar.breadcrumbs",
+      "steps": [
+        "Navigate to /campaigns",
+        "Verify breadcrumb includes 'Campaigns'"
+      ],
+      "expected": "Campaigns breadcrumb shows correctly"
+    },
+    {
+      "id": "QA-039",
+      "category": "NOTIFICATIONS",
+      "target": "open_dropdown",
+      "priority": "P0",
+      "source": "discovery.components.topbar.notifications_dropdown",
+      "steps": [
+        "Navigate to /dashboard",
+        "Click the bell icon button labeled 'Notifications' in the topbar",
+        "Take screenshot",
+        "Verify dropdown panel opens with 'Notifications' heading"
+      ],
+      "expected": "Clicking bell icon opens notification dropdown"
+    },
+    {
+      "id": "QA-040",
+      "category": "NOTIFICATIONS",
+      "target": "close_outside_click",
+      "priority": "P1",
+      "source": "discovery.components.topbar.notifications_dropdown",
+      "steps": [
+        "Open the notifications dropdown by clicking the bell icon",
+        "Click somewhere outside the dropdown (e.g., on the main content area)",
+        "Verify the dropdown closes"
+      ],
+      "expected": "Clicking outside the dropdown closes it"
+    },
+    {
+      "id": "QA-041",
+      "category": "NOTIFICATIONS",
+      "target": "close_escape_key",
+      "priority": "P1",
+      "source": "discovery.components.topbar.notifications_dropdown",
+      "steps": [
+        "Open the notifications dropdown by clicking the bell icon",
+        "Press the Escape key",
+        "Verify the dropdown closes"
+      ],
+      "expected": "Pressing Escape closes the notification dropdown"
+    },
+    {
+      "id": "QA-042",
+      "category": "NOTIFICATIONS",
+      "target": "empty_state",
+      "priority": "P1",
+      "source": "discovery.components.topbar.notifications_dropdown",
+      "steps": [
+        "Open the notifications dropdown",
+        "If no notifications exist, verify the empty state message 'No new notifications' is displayed",
+        "Verify bell icon is present in empty state"
+      ],
+      "expected": "Empty notification state shows styled message, not blank panel"
+    },
+    {
+      "id": "QA-043",
+      "category": "NOTIFICATIONS",
+      "target": "focus_management",
+      "priority": "P2",
+      "source": "discovery.components.topbar.notifications_dropdown",
+      "steps": [
+        "Open the notifications dropdown by clicking the bell icon",
+        "Verify the dropdown panel receives focus (panelRef.current.focus())",
+        "Verify the dropdown has role='dialog' and aria-label='Notifications'"
+      ],
+      "expected": "Dropdown receives focus when opened (accessibility)"
+    },
+    {
+      "id": "QA-044",
+      "category": "NOTIFICATIONS",
+      "target": "unread_badge",
+      "priority": "P2",
+      "source": "discovery.components.topbar.notifications_dropdown",
+      "steps": [
+        "Check if the notifications API returns unread count > 0",
+        "If unread > 0: verify red badge shows on the bell icon with correct count",
+        "If unread = 0: verify NO badge is shown (not '0' badge)"
+      ],
+      "expected": "Badge only shows when unread count > 0 with correct number"
+    },
+    {
+      "id": "QA-045",
+      "category": "NOTIFICATIONS",
+      "target": "notification_items",
+      "priority": "P2",
+      "source": "discovery.components.topbar.notifications_dropdown",
+      "steps": [
+        "Open the notifications dropdown",
+        "If notifications exist, verify each item shows: message text, time ago (e.g., '2h ago', 'Just now')",
+        "Verify unread items have a blue dot indicator",
+        "Verify read items have no dot indicator"
+      ],
+      "expected": "Notification items display message, time ago, and unread indicator correctly"
+    },
+    {
+      "id": "QA-046",
+      "category": "USER_PROFILE",
+      "target": "initials_display",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.user_profile",
+      "steps": [
+        "Navigate to /dashboard",
+        "Look at the bottom of the sidebar for the user profile section",
+        "Verify the circular avatar shows the user's initials (e.g., 'JH' for Jerome H.)",
+        "Verify initials are uppercase"
+      ],
+      "expected": "User initials displayed correctly in avatar circle"
+    },
+    {
+      "id": "QA-047",
+      "category": "USER_PROFILE",
+      "target": "display_name",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.user_profile",
+      "steps": [
+        "Look at the user profile section in the sidebar",
+        "Verify the display name shows (e.g., 'Jerome H.')",
+        "Verify it's formatted as 'First Last_Initial.' (truncated last name)"
+      ],
+      "expected": "User display name shown correctly"
+    },
+    {
+      "id": "QA-048",
+      "category": "USER_PROFILE",
+      "target": "role_display",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.user_profile",
+      "steps": [
+        "Look at the user profile section in the sidebar",
+        "Verify the role is displayed below the name (e.g., 'Super Admin')",
+        "Verify role text is smaller/lighter than the name"
+      ],
+      "expected": "User role displayed correctly below name"
+    },
+    {
+      "id": "QA-049",
+      "category": "USER_PROFILE",
+      "target": "loading_state",
+      "priority": "P3",
+      "source": "discovery.components.sidebar.user_profile",
+      "steps": [
+        "Hard refresh the page (or navigate fresh)",
+        "Observe the user profile section during loading",
+        "Verify skeleton/pulse animation shows while user data loads (two animated bars)"
+      ],
+      "expected": "Loading skeleton shows while user profile data is being fetched"
+    },
+    {
+      "id": "QA-050",
+      "category": "LOGOUT",
+      "target": "logout_redirect",
+      "priority": "P0",
+      "source": "discovery.components.sidebar.logout_button",
+      "steps": [
+        "Navigate to /dashboard",
+        "Click the logout button (arrow icon next to user profile at bottom of sidebar)",
+        "Verify page redirects to /login"
+      ],
+      "expected": "Logout redirects to login page"
+    },
+    {
+      "id": "QA-051",
+      "category": "LOGOUT",
+      "target": "logout_clears_session",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.logout_button",
+      "steps": [
+        "After logging out (from QA-050), try navigating to /dashboard directly via URL",
+        "Verify the page redirects to /login (session is fully cleared)",
+        "Verify no authenticated content is visible"
+      ],
+      "expected": "After logout, authenticated pages redirect to login"
+    },
+    {
+      "id": "QA-052",
+      "category": "LOGOUT",
+      "target": "logout_back_button",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.logout_button",
+      "steps": [
+        "Log in, navigate to /dashboard",
+        "Click logout → redirected to /login",
+        "Press browser back button",
+        "Verify you cannot see the dashboard (either redirects to /login or shows login page)"
+      ],
+      "expected": "Back button after logout does not show cached authenticated content"
+    },
+    {
+      "id": "QA-053",
+      "category": "MOBILE_RESPONSIVE",
+      "target": "hamburger_visible",
+      "priority": "P0",
+      "source": "discovery.components.topbar.hamburger_menu",
+      "steps": [
+        "Resize browser to 375x812 (mobile viewport)",
+        "Verify the hamburger menu icon is visible in the topbar",
+        "Verify the sidebar is NOT visible (hidden off-screen)"
+      ],
+      "expected": "Hamburger menu appears and sidebar is hidden on mobile"
+    },
+    {
+      "id": "QA-054",
+      "category": "MOBILE_RESPONSIVE",
+      "target": "hamburger_opens_sidebar",
+      "priority": "P0",
+      "source": "discovery.components.sidebar.mobile_overlay",
+      "steps": [
+        "At 375x812 viewport, click the hamburger menu button",
+        "Take screenshot",
+        "Verify the sidebar slides in from the left",
+        "Verify a dark overlay/backdrop appears behind the sidebar"
+      ],
+      "expected": "Hamburger click opens sidebar with overlay on mobile"
+    },
+    {
+      "id": "QA-055",
+      "category": "MOBILE_RESPONSIVE",
+      "target": "overlay_closes_sidebar",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.mobile_overlay",
+      "steps": [
+        "At 375x812 viewport with sidebar open",
+        "Click on the dark overlay backdrop (not on the sidebar)",
+        "Verify the sidebar closes and overlay disappears"
+      ],
+      "expected": "Clicking overlay closes mobile sidebar"
+    },
+    {
+      "id": "QA-056",
+      "category": "MOBILE_RESPONSIVE",
+      "target": "nav_click_closes_sidebar",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.mobile_overlay",
+      "steps": [
+        "At 375x812 viewport, open sidebar via hamburger",
+        "Click a nav item (e.g., 'Merchants')",
+        "Verify the sidebar closes automatically after navigation",
+        "Verify the page navigates to /merchants"
+      ],
+      "expected": "Navigating via sidebar on mobile auto-closes the sidebar"
+    },
+    {
+      "id": "QA-057",
+      "category": "MOBILE_RESPONSIVE",
+      "target": "topbar_responsive",
+      "priority": "P2",
+      "source": "discovery.components.topbar",
+      "steps": [
+        "At 375x812 viewport, verify the topbar is visible and not overflowing",
+        "Verify breadcrumbs are visible (may be truncated)",
+        "Verify notification bell and profile icon are still accessible",
+        "Take screenshot"
+      ],
+      "expected": "Topbar is usable on mobile without overflow"
+    },
+    {
+      "id": "QA-058",
+      "category": "MOBILE_RESPONSIVE",
+      "target": "tablet_viewport",
+      "priority": "P2",
+      "source": "discovery.components",
+      "steps": [
+        "Resize browser to 768x1024 (tablet viewport)",
+        "Take screenshot",
+        "Verify sidebar behavior (hidden or visible based on lg breakpoint)",
+        "Verify topbar and content area are properly laid out"
+      ],
+      "expected": "Layout adapts appropriately at tablet viewport"
+    },
+    {
+      "id": "QA-059",
+      "category": "MOBILE_RESPONSIVE",
+      "target": "desktop_full",
+      "priority": "P2",
+      "source": "discovery.components",
+      "steps": [
+        "Resize browser to 1440x900 (desktop viewport)",
+        "Take screenshot",
+        "Verify sidebar is permanently visible on the left (240px wide)",
+        "Verify hamburger menu is NOT visible",
+        "Verify content area has correct left margin (ml-[240px])"
+      ],
+      "expected": "Full desktop layout with permanent sidebar"
+    },
+    {
+      "id": "QA-060",
+      "category": "MOBILE_RESPONSIVE",
+      "target": "content_no_overlap",
+      "priority": "P2",
+      "source": "discovery.components.app_layout",
+      "steps": [
+        "At 1440x900 desktop viewport",
+        "Verify main content does not overlap with sidebar",
+        "Verify topbar does not overlap with main content",
+        "Navigate to 2-3 different pages and verify layout consistency"
+      ],
+      "expected": "No layout overlap between sidebar, topbar, and main content"
+    },
+    {
+      "id": "QA-061",
+      "category": "ACCESSIBILITY",
+      "target": "skip_to_content",
+      "priority": "P1",
+      "source": "discovery.components.app_layout.skip_to_content",
+      "steps": [
+        "Navigate to /dashboard",
+        "Press Tab key once (focus should go to 'Skip to main content' link)",
+        "Verify the link becomes visible on focus",
+        "Press Enter on the link",
+        "Verify focus moves to main content area (id='main-content')"
+      ],
+      "expected": "Skip to content link works for keyboard users"
+    },
+    {
+      "id": "QA-062",
+      "category": "ACCESSIBILITY",
+      "target": "sidebar_aria_labels",
+      "priority": "P2",
+      "source": "discovery.components.sidebar",
+      "steps": [
+        "Take a snapshot of the page",
+        "Verify the sidebar search input has aria-label='Search navigation'",
+        "Verify the logout button has aria-label='Logout'",
+        "Verify the sidebar uses a <nav> element or role='navigation'"
+      ],
+      "expected": "Sidebar elements have proper ARIA labels"
+    },
+    {
+      "id": "QA-063",
+      "category": "ACCESSIBILITY",
+      "target": "topbar_aria_labels",
+      "priority": "P2",
+      "source": "discovery.components.topbar",
+      "steps": [
+        "Take a snapshot of the topbar",
+        "Verify breadcrumb nav has aria-label='Breadcrumb'",
+        "Verify notifications button has aria-label='Notifications'",
+        "Verify profile link has aria-label='View profile'",
+        "Verify hamburger has aria-label='Toggle menu'"
+      ],
+      "expected": "Topbar elements have proper ARIA labels"
+    },
+    {
+      "id": "QA-064",
+      "category": "ACCESSIBILITY",
+      "target": "keyboard_nav_sidebar",
+      "priority": "P2",
+      "source": "discovery.components.sidebar",
+      "steps": [
+        "Navigate to /dashboard",
+        "Use Tab key to navigate through sidebar elements",
+        "Verify focus moves through: search input → nav links → logout button",
+        "Verify each focused element has visible focus ring/indicator",
+        "Press Enter on a nav link and verify navigation works"
+      ],
+      "expected": "Sidebar is fully keyboard-navigable with visible focus indicators"
+    },
+    {
+      "id": "QA-065",
+      "category": "ACCESSIBILITY",
+      "target": "keyboard_nav_topbar",
+      "priority": "P2",
+      "source": "discovery.components.topbar",
+      "steps": [
+        "Tab to the topbar area",
+        "Verify focus can reach the notifications button and profile link",
+        "Press Enter on notifications button → dropdown opens",
+        "Press Escape → dropdown closes",
+        "Press Enter on profile link → navigates to /profile"
+      ],
+      "expected": "Topbar is fully keyboard-navigable"
+    },
+    {
+      "id": "QA-066",
+      "category": "ACCESSIBILITY",
+      "target": "notification_dialog_role",
+      "priority": "P2",
+      "source": "discovery.components.topbar.notifications_dropdown",
+      "steps": [
+        "Open the notifications dropdown",
+        "Take a snapshot",
+        "Verify the dropdown has role='dialog'",
+        "Verify it has aria-label='Notifications'",
+        "Verify the panel has tabIndex=-1 (focusable)"
+      ],
+      "expected": "Notification dropdown uses proper ARIA dialog pattern"
+    },
+    {
+      "id": "QA-067",
+      "category": "ACCESSIBILITY",
+      "target": "color_contrast",
+      "priority": "P3",
+      "source": "discovery.components.sidebar",
+      "steps": [
+        "Take a screenshot of the sidebar at 1440px viewport",
+        "Verify section labels (e.g., 'Overview', 'Operations') are readable against dark background",
+        "Verify nav item text is readable (white/light text on dark green)",
+        "Verify the search input placeholder text is visible enough"
+      ],
+      "expected": "Sidebar text meets WCAG AA 4.5:1 contrast ratio"
+    },
+    {
+      "id": "QA-068",
+      "category": "ACCESSIBILITY",
+      "target": "heading_hierarchy",
+      "priority": "P3",
+      "source": "discovery.components",
+      "steps": [
+        "Navigate to /dashboard",
+        "Check for heading elements in the page",
+        "Verify heading hierarchy doesn't skip levels (h1 → h2, not h1 → h3)"
+      ],
+      "expected": "Heading hierarchy is correct and doesn't skip levels"
+    },
+    {
+      "id": "QA-069",
+      "category": "ACCESSIBILITY",
+      "target": "semantic_html",
+      "priority": "P3",
+      "source": "discovery.components",
+      "steps": [
+        "Take a snapshot of the dashboard page",
+        "Verify sidebar uses <aside> or complementary landmark",
+        "Verify topbar uses <header> or banner landmark",
+        "Verify main content uses <main> landmark",
+        "Verify navigation uses <nav> element"
+      ],
+      "expected": "Layout uses semantic HTML landmarks"
+    },
+    {
+      "id": "QA-070",
+      "category": "ACCESSIBILITY",
+      "target": "touch_target_size",
+      "priority": "P3",
+      "source": "discovery.components",
+      "steps": [
+        "At 375px mobile viewport",
+        "Verify hamburger button is at least 44x44px touch target",
+        "Verify notification bell button is at least 36x36px (9x9 = 36px styled)",
+        "Verify sidebar nav items have sufficient tap height"
+      ],
+      "expected": "Touch targets are large enough for mobile interaction"
+    },
+    {
+      "id": "QA-071",
+      "category": "VISUAL_QUALITY",
+      "target": "sidebar_layout",
+      "priority": "P2",
+      "source": "discovery.components.sidebar",
+      "steps": [
+        "At 1440x900 viewport, take full-page screenshot",
+        "Verify sidebar width is 240px",
+        "Verify logo has proper padding at top",
+        "Verify section labels are uppercase and properly spaced",
+        "Verify nav items have consistent padding and gap"
+      ],
+      "expected": "Sidebar has clean, consistent layout with proper spacing"
+    },
+    {
+      "id": "QA-072",
+      "category": "VISUAL_QUALITY",
+      "target": "topbar_layout",
+      "priority": "P2",
+      "source": "discovery.components.topbar",
+      "steps": [
+        "At 1440x900 viewport, take screenshot of topbar",
+        "Verify topbar height is 60px",
+        "Verify breadcrumbs are left-aligned",
+        "Verify notification and profile icons are right-aligned",
+        "Verify sticky behavior (topbar stays fixed on scroll)"
+      ],
+      "expected": "Topbar has correct height, alignment, and sticky behavior"
+    },
+    {
+      "id": "QA-073",
+      "category": "VISUAL_QUALITY",
+      "target": "sidebar_icons",
+      "priority": "P2",
+      "source": "discovery.components.sidebar",
+      "steps": [
+        "Take screenshot of full sidebar",
+        "Verify all 12 nav items have SVG icons rendered (no missing/broken icons)",
+        "Verify icon size is consistent (15x15px)",
+        "Verify icon and text are vertically aligned"
+      ],
+      "expected": "All sidebar icons render correctly with consistent size"
+    },
+    {
+      "id": "QA-074",
+      "category": "VISUAL_QUALITY",
+      "target": "active_state_visual",
+      "priority": "P2",
+      "source": "discovery.components.sidebar.active_indicator",
+      "steps": [
+        "Navigate to /dashboard",
+        "Take screenshot of sidebar",
+        "Verify active item 'Dashboard' has: left accent bar (3px wide, brand color), highlighted background (bg-action/[0.18]), white text",
+        "Verify inactive items have: no left bar, transparent background, dimmed text (white/60)"
+      ],
+      "expected": "Active and inactive nav states are visually distinct"
+    },
+    {
+      "id": "QA-075",
+      "category": "VISUAL_QUALITY",
+      "target": "sidebar_gradient",
+      "priority": "P3",
+      "source": "discovery.components.sidebar",
+      "steps": [
+        "Take screenshot of full sidebar",
+        "Verify sidebar has gradient background (from-brand-800 to brand-900)",
+        "Verify gradient is smooth with no banding"
+      ],
+      "expected": "Sidebar has smooth dark gradient background"
+    },
+    {
+      "id": "QA-076",
+      "category": "VISUAL_QUALITY",
+      "target": "topbar_shadow",
+      "priority": "P3",
+      "source": "discovery.components.topbar",
+      "steps": [
+        "Take screenshot of topbar area",
+        "Verify topbar has subtle shadow-sm at bottom",
+        "Verify border-b border-neutral-200 is visible"
+      ],
+      "expected": "Topbar has shadow and border for visual separation"
+    },
+    {
+      "id": "QA-077",
+      "category": "VISUAL_QUALITY",
+      "target": "section_dividers",
+      "priority": "P3",
+      "source": "discovery.components.sidebar",
+      "steps": [
+        "Take screenshot of sidebar",
+        "Verify border divider between logo area and search",
+        "Verify border divider between nav items and user profile at bottom"
+      ],
+      "expected": "Sidebar sections have proper visual dividers"
+    },
+    {
+      "id": "QA-078",
+      "category": "VISUAL_QUALITY",
+      "target": "typography_sidebar",
+      "priority": "P3",
+      "source": "discovery.components.sidebar",
+      "steps": [
+        "Verify section labels are 11px, uppercase, semibold, with letter spacing",
+        "Verify nav item text is 13px, medium weight",
+        "Verify user display name is 13px, semibold",
+        "Verify role text is 11px, dimmed opacity"
+      ],
+      "expected": "Typography hierarchy is correct in sidebar"
+    },
+    {
+      "id": "QA-079",
+      "category": "VISUAL_QUALITY",
+      "target": "typography_topbar",
+      "priority": "P3",
+      "source": "discovery.components.topbar",
+      "steps": [
+        "Verify breadcrumb text is 13px",
+        "Verify notification dropdown title is 14px, semibold",
+        "Verify notification item text is 13px",
+        "Verify time-ago text is 11px, dimmed"
+      ],
+      "expected": "Typography hierarchy is correct in topbar"
+    },
+    {
+      "id": "QA-080",
+      "category": "VISUAL_QUALITY",
+      "target": "notification_dropdown_design",
+      "priority": "P2",
+      "source": "discovery.components.topbar.notifications_dropdown",
+      "steps": [
+        "Open the notifications dropdown",
+        "Take screenshot",
+        "Verify dropdown has rounded corners (rounded-xl), white background, border, shadow",
+        "Verify header section has border-b separator",
+        "Verify max-height with scroll (max-h-[320px])"
+      ],
+      "expected": "Notification dropdown has polished visual design"
+    },
+    {
+      "id": "QA-081",
+      "category": "VISUAL_QUALITY",
+      "target": "icon_button_style",
+      "priority": "P3",
+      "source": "discovery.components.topbar",
+      "steps": [
+        "Verify notification bell and profile icon buttons have consistent style",
+        "Both should have: 36px size (w-9 h-9), border, rounded-md, same hover effect"
+      ],
+      "expected": "Icon buttons in topbar have consistent styling"
+    },
+    {
+      "id": "QA-082",
+      "category": "VISUAL_QUALITY",
+      "target": "user_avatar_style",
+      "priority": "P3",
+      "source": "discovery.components.sidebar.user_profile",
+      "steps": [
+        "Look at the user initials circle in sidebar",
+        "Verify it's 32px (w-8 h-8), bg-action color, rounded-full",
+        "Verify initials text is 12px, bold, white, centered"
+      ],
+      "expected": "User avatar circle has correct styling"
+    },
+    {
+      "id": "QA-083",
+      "category": "VISUAL_QUALITY",
+      "target": "responsive_375",
+      "priority": "P2",
+      "source": "discovery.components",
+      "steps": [
+        "Resize to 375x812",
+        "Take full-page screenshot",
+        "Verify sidebar is hidden",
+        "Verify topbar content doesn't overflow",
+        "Verify main content fills the width appropriately"
+      ],
+      "expected": "Mobile layout is clean with no overflow"
+    },
+    {
+      "id": "QA-084",
+      "category": "VISUAL_QUALITY",
+      "target": "responsive_768",
+      "priority": "P2",
+      "source": "discovery.components",
+      "steps": [
+        "Resize to 768x1024",
+        "Take full-page screenshot",
+        "Verify layout transitions correctly at lg breakpoint",
+        "Verify no awkward gaps or overlaps"
+      ],
+      "expected": "Tablet layout transitions cleanly"
+    },
+    {
+      "id": "QA-085",
+      "category": "VISUAL_QUALITY",
+      "target": "responsive_1440",
+      "priority": "P2",
+      "source": "discovery.components",
+      "steps": [
+        "Resize to 1440x900",
+        "Take full-page screenshot",
+        "Verify sidebar is permanently visible",
+        "Verify content area uses proper padding (p-4 lg:p-8)"
+      ],
+      "expected": "Desktop layout is clean with proper spacing"
+    },
+    {
+      "id": "QA-086",
+      "category": "DEAD_INTERACTION",
+      "target": "sidebar_links_all_work",
+      "priority": "P2",
+      "source": "discovery.components.sidebar",
+      "steps": [
+        "For each of the 12 nav links in the sidebar, click the link",
+        "Verify observable change occurs (URL change + page content change)",
+        "If any link does NOT navigate → flag as DEAD_LINK"
+      ],
+      "expected": "All 12 sidebar nav links produce navigation"
+    },
+    {
+      "id": "QA-087",
+      "category": "DEAD_INTERACTION",
+      "target": "topbar_buttons_all_work",
+      "priority": "P2",
+      "source": "discovery.components.topbar",
+      "steps": [
+        "Click the notifications bell button → verify dropdown opens",
+        "Click the profile icon link → verify navigation to /profile",
+        "At mobile viewport: click hamburger → verify sidebar opens"
+      ],
+      "expected": "All topbar interactive elements produce observable results"
+    },
+    {
+      "id": "QA-088",
+      "category": "DEAD_INTERACTION",
+      "target": "logout_button_works",
+      "priority": "P2",
+      "source": "discovery.components.sidebar.logout_button",
+      "steps": [
+        "Click the logout button in sidebar",
+        "Verify observable change (redirect to /login)",
+        "If nothing happens → flag as DEAD_BUTTON"
+      ],
+      "expected": "Logout button triggers logout action"
+    },
+    {
+      "id": "QA-089",
+      "category": "DEAD_INTERACTION",
+      "target": "notification_items_clickable",
+      "priority": "P2",
+      "source": "discovery.components.topbar.notifications_dropdown",
+      "steps": [
+        "Open notifications dropdown",
+        "If notification items exist, click one",
+        "Verify some observable action (navigation, mark as read, etc.) or verify cursor:pointer styling",
+        "If items have cursor:pointer but no click action → flag as PHANTOM_INTERACTIVE"
+      ],
+      "expected": "Notification items that look clickable are actually clickable"
+    },
+    {
+      "id": "QA-090",
+      "category": "DEAD_INTERACTION",
+      "target": "profile_topbar_link",
+      "priority": "P2",
+      "source": "discovery.components.topbar.profile_icon",
+      "steps": [
+        "Click the profile icon/link in the topbar",
+        "Verify navigation to /profile page"
+      ],
+      "expected": "Profile icon in topbar navigates to profile page"
+    },
+    {
+      "id": "QA-091",
+      "category": "MICRO_INTERACTION",
+      "target": "nav_hover_effect",
+      "priority": "P3",
+      "source": "discovery.components.sidebar",
+      "steps": [
+        "Hover over an inactive nav item (e.g., 'Merchants' while on /dashboard)",
+        "Verify hover effect: background changes (bg-white/[0.06]) and text brightens (text-white)"
+      ],
+      "expected": "Nav items show hover feedback"
+    },
+    {
+      "id": "QA-092",
+      "category": "MICRO_INTERACTION",
+      "target": "nav_cursor_pointer",
+      "priority": "P3",
+      "source": "discovery.components.sidebar",
+      "steps": [
+        "Hover over each nav link",
+        "Verify cursor changes to pointer",
+        "Hover over section labels (Overview, Operations, etc.)",
+        "Verify cursor does NOT change to pointer (labels are not clickable)"
+      ],
+      "expected": "Only clickable elements show pointer cursor"
+    },
+    {
+      "id": "QA-093",
+      "category": "MICRO_INTERACTION",
+      "target": "topbar_button_hover",
+      "priority": "P3",
+      "source": "discovery.components.topbar",
+      "steps": [
+        "Hover over the notification bell icon button",
+        "Verify hover effect (bg-neutral-100, text-neutral-700)",
+        "Hover over the profile icon button",
+        "Verify same hover effect"
+      ],
+      "expected": "Topbar buttons show consistent hover feedback"
+    },
+    {
+      "id": "QA-094",
+      "category": "MICRO_INTERACTION",
+      "target": "logout_hover",
+      "priority": "P3",
+      "source": "discovery.components.sidebar.logout_button",
+      "steps": [
+        "Hover over the logout button",
+        "Verify opacity increases (text-white/30 → text-white/70)",
+        "Verify cursor shows pointer"
+      ],
+      "expected": "Logout button shows hover feedback"
+    },
+    {
+      "id": "QA-095",
+      "category": "MICRO_INTERACTION",
+      "target": "search_focus_effect",
+      "priority": "P3",
+      "source": "discovery.components.sidebar.nav_search",
+      "steps": [
+        "Click on the search input",
+        "Verify focus effect: background changes (bg-white/10) indicating focus state"
+      ],
+      "expected": "Search input shows focus visual change"
+    },
+    {
+      "id": "QA-096",
+      "category": "MICRO_INTERACTION",
+      "target": "sidebar_transition",
+      "priority": "P3",
+      "source": "discovery.components.sidebar",
+      "steps": [
+        "At 375px mobile viewport, click hamburger",
+        "Observe sidebar slide-in animation",
+        "Verify transition is smooth (transition-transform duration-200)"
+      ],
+      "expected": "Mobile sidebar has smooth slide-in animation"
+    },
+    {
+      "id": "QA-097",
+      "category": "MICRO_INTERACTION",
+      "target": "notification_item_hover",
+      "priority": "P3",
+      "source": "discovery.components.topbar.notifications_dropdown",
+      "steps": [
+        "Open notifications dropdown",
+        "If items exist, hover over a notification item",
+        "Verify hover background change (bg-neutral-50)"
+      ],
+      "expected": "Notification items show hover feedback"
+    },
+    {
+      "id": "QA-098",
+      "category": "MICRO_INTERACTION",
+      "target": "breadcrumb_link_hover",
+      "priority": "P3",
+      "source": "discovery.components.topbar.breadcrumbs",
+      "steps": [
+        "Navigate to a page with clickable breadcrumb parents",
+        "Hover over the clickable breadcrumb link",
+        "Verify hover color change (text-neutral-700)"
+      ],
+      "expected": "Breadcrumb links show hover feedback"
+    },
+    {
+      "id": "QA-099",
+      "category": "SECURITY",
+      "target": "xss_search",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.nav_search",
+      "steps": [
+        "Type '<img src=x onerror=alert(1)>' in the sidebar search input",
+        "Verify no alert dialog appears",
+        "Verify the text is treated as plain text (no HTML rendering)",
+        "Check console for JavaScript errors"
+      ],
+      "expected": "Search input is XSS-safe — no script execution"
+    },
+    {
+      "id": "QA-100",
+      "category": "SECURITY",
+      "target": "invalid_url_404",
+      "priority": "P1",
+      "source": "discovery.components",
+      "steps": [
+        "Navigate to http://localhost:3000/nonexistent-page-xyz",
+        "Verify a styled 404 or Not Found page is displayed",
+        "Verify it's not a blank page or broken layout"
+      ],
+      "expected": "Invalid URLs show styled 404 page"
+    },
+    {
+      "id": "QA-101",
+      "category": "SECURITY",
+      "target": "unauthenticated_redirect",
+      "priority": "P1",
+      "source": "discovery.components",
+      "steps": [
+        "Clear cookies or use incognito mode equivalent",
+        "Try to navigate to /dashboard directly",
+        "Verify redirect to /login page",
+        "Verify no dashboard content is visible"
+      ],
+      "expected": "Unauthenticated access redirects to login"
+    },
+    {
+      "id": "QA-102",
+      "category": "SECURITY",
+      "target": "notification_api_error_handling",
+      "priority": "P2",
+      "source": "discovery.components.topbar.notifications_dropdown",
+      "steps": [
+        "If notification API returns error (check console)",
+        "Verify the notification dropdown handles it gracefully (shows empty state, not crash)",
+        "Verify no error stack trace is exposed to user"
+      ],
+      "expected": "API errors in notifications are handled gracefully"
+    },
+    {
+      "id": "QA-103",
+      "category": "PERFORMANCE",
+      "target": "console_errors",
+      "priority": "P1",
+      "source": "discovery.components",
+      "steps": [
+        "Navigate to /dashboard, check console messages",
+        "Navigate to /merchants, check console messages",
+        "Navigate to /coupons, check console messages",
+        "Count JavaScript errors (not API 500s)",
+        "Verify 0 React errors/warnings (key warnings, deprecations)"
+      ],
+      "expected": "No JavaScript errors during normal navigation"
+    },
+    {
+      "id": "QA-104",
+      "category": "PERFORMANCE",
+      "target": "nav_response_time",
+      "priority": "P2",
+      "source": "discovery.components",
+      "steps": [
+        "Click a sidebar nav link",
+        "Observe page transition time",
+        "Verify page loads within 3 seconds",
+        "Verify no blank/white flash during transition"
+      ],
+      "expected": "Page transitions complete within 3 seconds"
+    },
+    {
+      "id": "QA-105",
+      "category": "PERFORMANCE",
+      "target": "logo_image_loads",
+      "priority": "P2",
+      "source": "discovery.components.sidebar",
+      "steps": [
+        "Verify the B-Ticket logo image in sidebar loads correctly (not broken image placeholder)",
+        "Verify the logo uses appropriate sizing (not oversized source scaled down)"
+      ],
+      "expected": "Logo image loads correctly and is properly sized"
+    },
+    {
+      "id": "QA-106",
+      "category": "CONSISTENCY",
+      "target": "active_state_across_pages",
+      "priority": "P2",
+      "source": "discovery.components.sidebar.active_indicator",
+      "steps": [
+        "Navigate to 3 different pages (/dashboard, /merchants, /coupons)",
+        "On each page, verify the active state styling is IDENTICAL in pattern (same accent bar width, same highlight color, same text color)",
+        "Verify only ONE nav item is active at a time"
+      ],
+      "expected": "Active state is visually consistent across all pages"
+    },
+    {
+      "id": "QA-107",
+      "category": "CONSISTENCY",
+      "target": "topbar_consistent_across_pages",
+      "priority": "P2",
+      "source": "discovery.components.topbar",
+      "steps": [
+        "Navigate to /dashboard, /merchants, /coupons, /users",
+        "On each page, verify topbar height, icon placement, and styling are identical",
+        "Verify breadcrumbs update but layout stays the same"
+      ],
+      "expected": "Topbar layout is identical across all pages"
+    },
+    {
+      "id": "QA-108",
+      "category": "CONSISTENCY",
+      "target": "icon_style_consistent",
+      "priority": "P3",
+      "source": "discovery.components.sidebar",
+      "steps": [
+        "Look at all 12 nav item icons in sidebar",
+        "Verify all icons use same size (15x15), same stroke width (2), same color scheme"
+      ],
+      "expected": "All nav icons have consistent style"
+    },
+    {
+      "id": "QA-109",
+      "category": "CONSISTENCY",
+      "target": "browser_title",
+      "priority": "P3",
+      "source": "discovery.components",
+      "steps": [
+        "Navigate to /dashboard and check browser tab title",
+        "Verify it shows meaningful title (e.g., 'B-Ticket Merchant Management' or 'Dashboard | B-Ticket')",
+        "Navigate to /merchants and check title again"
+      ],
+      "expected": "Browser tab title is meaningful (not just 'localhost:3000')"
+    },
+    {
+      "id": "QA-110",
+      "category": "EXPLORATORY",
+      "target": "rapid_navigation",
+      "priority": "P3",
+      "source": "exploratory.speed_user",
+      "steps": [
+        "Rapidly click through all sidebar nav items in quick succession (under 5 seconds)",
+        "Verify no page crash, no console errors, no stale content",
+        "Verify the last clicked page is the one displayed"
+      ],
+      "expected": "Rapid navigation does not cause crashes or stale state"
+    },
+    {
+      "id": "QA-111",
+      "category": "EXPLORATORY",
+      "target": "search_while_navigating",
+      "priority": "P3",
+      "source": "exploratory.confused_user",
+      "steps": [
+        "Type in the sidebar search while a page is loading",
+        "Click a filtered result immediately",
+        "Verify navigation completes correctly"
+      ],
+      "expected": "Concurrent search and navigation works without issues"
+    },
+    {
+      "id": "QA-112",
+      "category": "EXPLORATORY",
+      "target": "resize_during_sidebar_open",
+      "priority": "P3",
+      "source": "exploratory.state_chaos",
+      "steps": [
+        "At 375px viewport, open sidebar via hamburger",
+        "While sidebar is open, resize browser to 1440px (desktop)",
+        "Verify sidebar transitions correctly to permanent mode",
+        "Verify overlay disappears",
+        "Resize back to 375px",
+        "Verify sidebar is hidden again (not stuck open)"
+      ],
+      "expected": "Viewport resize handles sidebar state transitions correctly"
+    },
+    {
+      "id": "QA-113",
+      "category": "GLOBAL_SEARCH",
+      "target": "render_combobox",
+      "priority": "P0",
+      "source": "discovery.components.sidebar.global_search",
+      "steps": [
+        "Navigate to /dashboard, wait for full load",
+        "Verify the search input in sidebar has role='combobox'",
+        "Verify aria-label='Global search'",
+        "Verify aria-expanded='false' (dropdown not open)"
+      ],
+      "expected": "Global search input renders with proper ARIA combobox role"
+    },
+    {
+      "id": "QA-114",
+      "category": "GLOBAL_SEARCH",
+      "target": "nav_page_matching",
+      "priority": "P0",
+      "source": "discovery.components.sidebar.global_search",
+      "steps": [
+        "Type 'Dash' in the global search input",
+        "Wait 1 second for debounce",
+        "Verify a results dropdown appears below the search input",
+        "Verify a 'Pages' section shows 'Dashboard' as a matching nav item"
+      ],
+      "expected": "Typing a nav item name shows it in 'Pages' section of results"
+    },
+    {
+      "id": "QA-115",
+      "category": "GLOBAL_SEARCH",
+      "target": "api_data_search",
+      "priority": "P0",
+      "source": "discovery.components.sidebar.global_search",
+      "steps": [
+        "Clear search, type 'test' in the global search input",
+        "Wait 3 seconds for API debounce + response",
+        "Verify results appear grouped by type (Merchants, Users, Coupons, etc.) if data exists",
+        "If APIs return errors, verify graceful handling (shows 'No results' not crash)"
+      ],
+      "expected": "Global search queries multiple API endpoints and shows grouped results"
+    },
+    {
+      "id": "QA-116",
+      "category": "GLOBAL_SEARCH",
+      "target": "keyboard_arrow_navigation",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.global_search",
+      "steps": [
+        "Type 'Dash' in search to show results",
+        "Press ArrowDown key",
+        "Verify first result item gets highlighted (aria-selected='true')",
+        "Press ArrowDown again, verify next item highlighted",
+        "Press ArrowUp, verify previous item re-highlighted"
+      ],
+      "expected": "Arrow keys navigate through search results with visual highlight"
+    },
+    {
+      "id": "QA-117",
+      "category": "GLOBAL_SEARCH",
+      "target": "keyboard_enter_select",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.global_search",
+      "steps": [
+        "Type 'Dash' in search, press ArrowDown to highlight 'Dashboard'",
+        "Press Enter",
+        "Verify navigation to /dashboard",
+        "Verify search input clears and dropdown closes"
+      ],
+      "expected": "Enter key selects highlighted result and navigates"
+    },
+    {
+      "id": "QA-118",
+      "category": "GLOBAL_SEARCH",
+      "target": "escape_clears",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.global_search",
+      "steps": [
+        "Type 'Mer' in search input",
+        "Press Escape key",
+        "Verify search input value is cleared (empty)",
+        "Verify dropdown closes"
+      ],
+      "expected": "Escape clears search and closes dropdown"
+    },
+    {
+      "id": "QA-119",
+      "category": "GLOBAL_SEARCH",
+      "target": "click_result",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.global_search",
+      "steps": [
+        "Type 'Dash' in search to show results",
+        "Click on 'Dashboard' in the 'Pages' results section",
+        "Verify navigation to /dashboard",
+        "Verify search input clears and dropdown closes"
+      ],
+      "expected": "Clicking a result navigates and clears search"
+    },
+    {
+      "id": "QA-120",
+      "category": "GLOBAL_SEARCH",
+      "target": "click_outside_closes",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.global_search",
+      "steps": [
+        "Type 'Dash' in search to show dropdown",
+        "Click on the main content area (outside the search panel)",
+        "Verify the dropdown closes",
+        "Verify search text remains in input (not cleared on blur)"
+      ],
+      "expected": "Clicking outside closes dropdown without clearing search text"
+    },
+    {
+      "id": "QA-121",
+      "category": "GLOBAL_SEARCH",
+      "target": "min_chars",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.global_search",
+      "steps": [
+        "Type just 'a' (1 character) in search",
+        "Verify dropdown shows 'Type at least 2 characters to search' message",
+        "Verify no API calls are fired for single character"
+      ],
+      "expected": "Single character input shows hint message, no API calls"
+    },
+    {
+      "id": "QA-122",
+      "category": "GLOBAL_SEARCH",
+      "target": "debounce",
+      "priority": "P2",
+      "source": "discovery.components.sidebar.global_search",
+      "steps": [
+        "Type 'test' quickly in search (all 4 chars at once)",
+        "Verify only 1 batch of API calls fires (not 4 separate batches for t, te, tes, test)",
+        "Verify 300ms debounce delay before API calls"
+      ],
+      "expected": "Search debounces at 300ms to avoid excessive API calls"
+    },
+    {
+      "id": "QA-123",
+      "category": "GLOBAL_SEARCH",
+      "target": "grouped_results",
+      "priority": "P2",
+      "source": "discovery.components.sidebar.global_search",
+      "steps": [
+        "Type a query that matches both nav items and API data",
+        "Verify results are grouped with section headers (Pages, Merchants, Users, etc.)",
+        "Verify each section header is uppercase, small text, visually distinct"
+      ],
+      "expected": "Results are grouped by type with clear section headers"
+    },
+    {
+      "id": "QA-124",
+      "category": "GLOBAL_SEARCH",
+      "target": "no_results",
+      "priority": "P2",
+      "source": "discovery.components.sidebar.global_search",
+      "steps": [
+        "Type 'zzzznonexistent99' in search",
+        "Wait 3 seconds for debounce + API response",
+        "Verify 'No results for ...' message is displayed",
+        "Verify no crash or blank panel"
+      ],
+      "expected": "Non-matching query shows styled no-results message"
+    },
+    {
+      "id": "QA-125",
+      "category": "GLOBAL_SEARCH",
+      "target": "api_error_graceful",
+      "priority": "P1",
+      "source": "discovery.components.sidebar.global_search",
+      "steps": [
+        "Type a search query when API returns 401/500 errors",
+        "Verify the component does not crash",
+        "Verify 'Searching...' spinner resolves to 'No results' within 8 seconds (timeout)",
+        "Verify the page remains functional"
+      ],
+      "expected": "API errors handled gracefully with timeout fallback"
+    },
+    {
+      "id": "QA-126",
+      "category": "GLOBAL_SEARCH",
+      "target": "result_icons",
+      "priority": "P3",
+      "source": "discovery.components.sidebar.global_search",
+      "steps": [
+        "Show search results with multiple categories",
+        "Verify each result item has an icon matching its category (home for merchants, tag for coupons, users for users, etc.)",
+        "Verify icons are consistent size and aligned with text"
+      ],
+      "expected": "Category icons render correctly next to each result"
+    },
+    {
+      "id": "QA-127",
+      "category": "GLOBAL_SEARCH",
+      "target": "keyboard_hints",
+      "priority": "P3",
+      "source": "discovery.components.sidebar.global_search",
+      "steps": [
+        "Show search results",
+        "Verify keyboard hints at bottom of dropdown: arrow keys to navigate, Enter to select, Esc to close"
+      ],
+      "expected": "Keyboard shortcut hints displayed at bottom of results panel"
+    },
+    {
+      "id": "QA-128",
+      "category": "GLOBAL_SEARCH",
+      "target": "aria_listbox",
+      "priority": "P2",
+      "source": "discovery.components.sidebar.global_search",
+      "steps": [
+        "Show search results",
+        "Verify dropdown has role='listbox' and aria-label='Search results'",
+        "Verify each result item has role='option'",
+        "Verify selected item has aria-selected='true'"
+      ],
+      "expected": "Results panel uses proper ARIA listbox pattern"
+    },
+    {
+      "id": "QA-129",
+      "category": "GLOBAL_SEARCH",
+      "target": "loading_spinner",
+      "priority": "P2",
+      "source": "discovery.components.sidebar.global_search",
+      "steps": [
+        "Type 2+ characters in search",
+        "Immediately observe the dropdown before API responds",
+        "Verify a loading spinner with 'Searching...' text is shown"
+      ],
+      "expected": "Loading state shows spinner while API calls are in-flight"
+    }
+  ]
+}

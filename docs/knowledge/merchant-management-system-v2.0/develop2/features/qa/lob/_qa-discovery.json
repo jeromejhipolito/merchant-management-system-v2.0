@@ -1,0 +1,221 @@
+{
+  "scope_source": "path",
+  "target": "/lob",
+  "repo": "merchant-management-system-v2.0",
+  "backend_repo": "merchant-management-system",
+  "branch": "develop2",
+  "auth": {
+    "method": "dev-login",
+    "endpoint": "/api/auth/dev-login",
+    "user_id": 2,
+    "user_name": "Merchant Admin",
+    "role": "super admin",
+    "note": "Token injected via POST /api/auth/dev-login with Bearer token. Cookie mms_access_token (httpOnly) + mms_authenticated set by server."
+  },
+  "ports": {
+    "frontend": 3000,
+    "backend_url": "http://merchant-management-system.test"
+  },
+
+  "business_context": {
+    "feature": "Line of Business (LOB)",
+    "business_purpose": "Admins configure business categories (Food & Beverage, Leisure, Services, etc.) that merchants must select. Each LOB can have custom filters (sub-categories like Outdoor Seating, Pet Friendly) and custom fields merchants must fill.",
+    "who_uses_it": ["admins (create/edit/delete LOBs + assign filters)", "merchants (select LOB during registration, fill LOB-specific fields)"],
+    "key_entities": [
+      "LineOfBusiness: name (unique), slug (auto), description, remarks, status (active/inactive), icon (media), commission_rate, tax_rate, feature_toggles (JSON)",
+      "LobOtherField: junction linking LOB to custom Fields",
+      "LobOtherFieldValue: merchant-submitted values for LOB fields",
+      "GeneralFilter: sub-categories/filters per LOB (e.g., Outdoor Seating under Food & Beverage)"
+    ],
+    "business_rules": [
+      "Name must be unique across all LOBs",
+      "Slug auto-generated from name",
+      "Status: active or inactive (toggle switch)",
+      "Soft delete supported with audit trail (created_by, updated_by, deleted_by)",
+      "Version tracking on updates (auto-increment)",
+      "Icon supports JPEG, PNG, SVG, WebP via Spatie Media Library",
+      "DELETE GUARD: if LOB has 1+ merchants linked, delete is BLOCKED — show warning 'Cannot delete [name] — N merchants are using this category. Reassign or remove merchants first.' Only LOBs with 0 merchants can be deleted (soft delete).",
+      "Each LOB can have GeneralFilters (sub-categories) associated",
+      "FILTER DELETE GUARD: if a General Filter has 1+ merchants linked, delete is BLOCKED — show warning 'Cannot delete [filter name] — N merchants are using this filter. Reassign or remove merchants first.' Only filters with 0 merchants can be deleted.",
+      "Commission rate and tax rate are decimal(5,2) nullable",
+      "Feature toggles stored as JSON",
+      "SHOW DELETED: page must have a 'Show Deleted' toggle/button to view soft-deleted LOBs (same pattern as Merchants page). Deleted LOBs should show with restore option.",
+      "PAGINATION: list must be paginated (even if currently 8 items — must handle 50+ categories without infinite scrolling)",
+      "SORT: list must have sort controls (at minimum sort by name, by merchant count, by created date)",
+      "BULK OPERATIONS: must support select multiple categories for bulk status change (active/inactive) or bulk delete (with same delete guard per item)"
+    ],
+    "critical_paths": [
+      "Create LOB → appears in list → merchants can select it",
+      "Edit LOB → changes reflected immediately",
+      "Delete LOB (0 merchants) → confirmation → soft-deleted",
+      "Delete LOB (1+ merchants) → BLOCKED with warning → must reassign merchants first",
+      "Toggle status → active/inactive affects merchant selection",
+      "Assign filters to LOB → filters appear when LOB expanded",
+      "Delete filter (0 merchants) → confirmation → removed from LOB",
+      "Delete filter (1+ merchants) → BLOCKED with warning → must reassign first",
+      "Show Deleted → view soft-deleted LOBs → can restore",
+      "Sort categories by name/merchant count/date",
+      "Bulk select → bulk status change or bulk delete (with guard)"
+    ],
+    "what_could_go_wrong_in_production": [
+      "Deleting LOB with merchants should be BLOCKED but if guard is missing → orphaned merchants lose their category",
+      "Duplicate name accepted → confusion in merchant dropdown",
+      "Status toggle doesn't persist → merchants see inactive LOBs",
+      "Filters not loading for expanded LOB → merchants can't fill required fields",
+      "Icon upload fails silently → LOB shows broken image",
+      "Deleting filter with merchants should be BLOCKED but if guard missing → merchants lose their filter association",
+      "No 'Show Deleted' means soft-deleted LOBs are invisible — admin can't restore accidentally deleted categories",
+      "No pagination means 50+ categories would cause performance issues and scroll fatigue",
+      "No sort means admin can't quickly find categories by name or by most/least merchants",
+      "No bulk operations means admin must toggle/delete categories one by one — inefficient at scale"
+    ]
+  },
+
+  "pages": [
+    {
+      "url": "/lob",
+      "type": "list",
+      "discovered_via": "direct_navigation",
+      "nav_location": "Sidebar > Configuration > Line of Business",
+      "breadcrumb": "Configuration > Line of Business"
+    }
+  ],
+  "sub_pages": {
+    "note": "No separate create/edit/detail pages. LOB uses inline/modal CRUD on the same /lob page. Create via '+ Add Category' button (likely opens modal/sheet). Edit via pencil icon per row. Detail view = click row to expand (shows filters)."
+  },
+
+  "components": {
+    "/lob": {
+      "layout": "card-list (not table)",
+      "heading": {
+        "title": "Line of Business",
+        "subtitle": "Configure business categories and classifications"
+      },
+      "stat_cards": [
+        { "label": "Total Categories", "value": "8", "description": "Main business lines" },
+        { "label": "Active", "value": "8", "description": "Currently enabled" },
+        { "label": "Inactive", "value": "0", "description": "Currently disabled" }
+      ],
+      "buttons": [
+        { "text": "+ Add Category", "location": "top-right", "type": "primary_action" }
+      ],
+      "filters": [
+        {
+          "type": "DROPDOWN_FILTER",
+          "label": "All Status",
+          "options": ["All Status", "Active", "Inactive"],
+          "note": "No 'Deleted' option in dropdown — unlike Merchants page which has 'Show Deleted' button"
+        }
+      ],
+      "search": {
+        "type": "SEARCH",
+        "placeholder": "Search categories...",
+        "location": "next to filter dropdown"
+      },
+      "category_list": {
+        "type": "EXPANDABLE_LIST",
+        "items": [
+          { "name": "tesdasd", "description": "sadasd", "merchants": 0, "status_toggle": true, "has_icon": true },
+          { "name": "Food & Beverage", "description": "Restaurants, cafes, and food service businesses", "merchants": 13, "status_toggle": true, "has_icon": false },
+          { "name": "Leisure", "description": "Leisure", "merchants": 1, "status_toggle": true, "has_icon": false },
+          { "name": "Wellness & Beauty", "description": "Wellness & Beauty", "merchants": 0, "status_toggle": true, "has_icon": false },
+          { "name": "Services", "description": "Services", "merchants": 1, "status_toggle": true, "has_icon": false },
+          { "name": "Retail & Lifestyle", "description": "Retail & Lifestyle", "merchants": 0, "status_toggle": true, "has_icon": false },
+          { "name": "Learning", "description": "Learning", "merchants": 0, "status_toggle": true, "has_icon": false },
+          { "name": "Hotel", "description": "Hotel", "merchants": 0, "status_toggle": true, "has_icon": false }
+        ],
+        "per_item_components": [
+          { "type": "AVATAR", "description": "Icon or letter initial" },
+          { "type": "TEXT", "fields": ["name", "description"] },
+          { "type": "BADGE", "field": "merchant_count", "format": "N merchants" },
+          { "type": "TOGGLE", "field": "status", "values": ["active", "inactive"] },
+          { "type": "BUTTON", "text": "Edit category", "icon": "pencil" },
+          { "type": "BUTTON", "text": "Delete category", "icon": "trash" }
+        ],
+        "expandable_content": {
+          "type": "GENERAL_FILTERS_LIST",
+          "discovered_on_click": true,
+          "example_filters_food_beverage": [
+            "E2E Test Filter", "Outdoor Seating", "Fast Service", "Drive-Thru Service",
+            "Free Wi-Fi", "Smoking Rooms", "Pet Friendly", "Parking", "VIP Rooms", "Event Space"
+          ],
+          "per_filter_components": [
+            { "type": "DOT_INDICATOR", "color": "green" },
+            { "type": "TEXT", "field": "filter_name" },
+            { "type": "BADGE", "field": "merchant_count", "format": "N merchants" }
+          ]
+        }
+      },
+      "pagination": {
+        "exists": false,
+        "note": "All 8 categories shown without pagination"
+      },
+      "missing_elements": [
+        "No 'Show Deleted' button (Merchants page has this but LOB doesn't)",
+        "No 'Deleted' option in status filter dropdown",
+        "No pagination (ok for 8 items, but would break with 100+)",
+        "No sort option (list appears in creation order)",
+        "No bulk operations (select multiple, bulk delete)",
+        "Filters inside expanded category have no edit/delete buttons visible in snapshot (but code shows canWriteFilter/canDeleteFilter permissions)",
+        "No breadcrumb for individual category (stays at /lob?cat=N)"
+      ]
+    }
+  },
+
+  "formrequest_rules": {
+    "CreateLineOfBusinessRequest": {
+      "name": ["required", "string", "max:255", "unique:line_of_businesses"],
+      "slug": ["nullable", "string", "max:255", "unique:line_of_businesses"],
+      "description": ["nullable", "string"],
+      "remarks": ["nullable", "string"],
+      "status": ["nullable", "string", "in:active,inactive"]
+    },
+    "UpdateLineOfBusinessRequest": {
+      "name": ["required", "string", "max:255", "unique:line_of_businesses,name,{id}"],
+      "description": ["nullable", "string"],
+      "remarks": ["nullable", "string"],
+      "status": ["nullable", "string", "in:active,inactive"]
+    },
+    "StoreOtherFieldRequest_Admin": {
+      "fields": ["required", "array"],
+      "fields.*": ["required", "exists:fields,id"]
+    }
+  },
+
+  "relationships": [
+    { "model": "LineOfBusiness", "name": "merchants", "type": "HasMany", "note": "line_of_business_id on merchants table, cascade set null on delete" },
+    { "model": "LineOfBusiness", "name": "lobOtherFields", "type": "HasMany" },
+    { "model": "LineOfBusiness", "name": "generalFilters", "type": "HasMany" },
+    { "model": "LineOfBusiness", "name": "createdBy", "type": "BelongsTo" },
+    { "model": "LineOfBusiness", "name": "updatedBy", "type": "BelongsTo" }
+  ],
+
+  "api_endpoints": [
+    { "method": "GET", "path": "/api/v1/admin/line-of-businesses", "action": "index", "gate": "lineOfBusiness.viewAny" },
+    { "method": "POST", "path": "/api/v1/admin/line-of-businesses", "action": "store", "gate": "lineOfBusiness.create" },
+    { "method": "GET", "path": "/api/v1/admin/line-of-businesses/{id}", "action": "show", "gate": "lineOfBusiness.view" },
+    { "method": "PUT", "path": "/api/v1/admin/line-of-businesses/{id}", "action": "update", "gate": "lineOfBusiness.update" },
+    { "method": "DELETE", "path": "/api/v1/admin/line-of-businesses/{id}", "action": "destroy", "gate": "lineOfBusiness.delete" },
+    { "method": "POST", "path": "/api/v1/admin/line-of-businesses/{id}/restore", "action": "restore", "gate": "lineOfBusiness.restore" },
+    { "method": "DELETE", "path": "/api/v1/admin/line-of-businesses/{id}/force-delete", "action": "forceDelete", "gate": "lineOfBusiness.forceDelete" },
+    { "method": "POST", "path": "/api/v1/admin/line-of-businesses/{id}/other-fields", "action": "createOtherFields" }
+  ],
+
+  "permissions_available": [
+    "lineOfBusiness.create", "lineOfBusiness.viewAny", "lineOfBusiness.view",
+    "lineOfBusiness.update", "lineOfBusiness.delete",
+    "generalFilters.create", "generalFilters.viewAny", "generalFilters.view",
+    "generalFilters.update", "generalFilters.delete"
+  ],
+
+  "scenario_triggers": [],
+
+  "email_testing": {
+    "provider": "skip",
+    "enabled": false,
+    "note": "No Mailables detected for LOB feature"
+  },
+
+  "discovered_at": "2026-03-18T18:50:00+08:00",
+  "commit": "develop2 HEAD"
+}

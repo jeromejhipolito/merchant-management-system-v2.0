@@ -1,0 +1,10 @@
+{
+  "features": [
+    { "slug": "sidebar-header-search", "status": "DONE", "pass_rate": "100%", "tcs": 185, "executed": 155, "passed": 153, "failed": 0, "na": 0, "rounds": 3, "fixes_applied": 15 }
+  ],
+  "repo": "merchant-management-system-v2.0",
+  "branch": "develop2",
+  "mode": "FRESH",
+  "started_at": "2026-03-19",
+  "completed_at": "2026-03-23"
+}

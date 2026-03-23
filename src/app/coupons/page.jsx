@@ -7,6 +7,7 @@ import AppLayout from '@/components/layout/AppLayout'
 import PageHeader from '@/components/ui/PageHeader'
 import KPIStrip from '@/components/ui/KPIStrip'
 import FilterBar, { FilterSelect } from '@/components/ui/FilterBar'
+import AsyncFilterSelect from '@/components/ui/AsyncFilterSelect'
 import DataTable from '@/components/ui/DataTable'
 import StatusBadge from '@/components/ui/StatusBadge'
 import Pagination from '@/components/ui/Pagination'
@@ -14,6 +15,7 @@ import ActionMenu from '@/components/ui/ActionMenu'
 import Button from '@/components/ui/Button'
 import Modal from '@/components/ui/Modal'
 import Toast from '@/components/ui/Toast'
+import PageSkeleton from '@/components/ui/PageSkeleton'
 import useList from '@/hooks/useList'
 import useMutation from '@/hooks/useMutation'
 import useToast from '@/hooks/useToast'
@@ -84,23 +86,28 @@ export default function CouponsPage () {
   const [search, setSearch] = useQueryState('q', parseAsString.withDefault(''))
   const [typeFilter, setTypeFilter] = useQueryState('type', parseAsString.withDefault(''))
   const [merchantFilter, setMerchantFilter] = useQueryState('merchant', parseAsString.withDefault(''))
+  const [showDeleted, setShowDeleted] = useQueryState('deleted', parseAsString.withDefault(''))
   const [deleteTarget, setDeleteTarget] = useState(null)
   const { toast, showToast, dismissToast } = useToast()
   const { mutate: deleteMutate, isLoading: isDeleting } = useMutation('delete')
+  const { mutate: restoreMutate, isLoading: isRestoring } = useMutation('patch')
   const permissions = useAuthStore((s) => s.permissions)
   const canCreate = permissions.includes('coupon.create')
   const canUpdate = permissions.includes('coupon.update')
   const canDelete = permissions.includes('coupon.delete')
 
-  const { data: apiData, meta, isLoading, mutate: refreshList } = useList(ENDPOINTS.promotions.list, {
+  const isShowingDeleted = showDeleted === 'true'
+
+  const { data: apiData, meta, isLoading, isValidating, isFirstLoad, mutate: refreshList } = useList(ENDPOINTS.promotions.list, {
     params: {
       page,
       per_page: perPage,
       sort: sort || undefined,
       'filter[q]': search || undefined,
-      'filter[status]': activeTab || undefined,
-      'filter[discount_type]': typeFilter || undefined,
-      'filter[merchant_id]': merchantFilter || undefined
+      'filter[status]': (!isShowingDeleted && activeTab) ? activeTab : undefined,
+      'filter[discount_type]': (!isShowingDeleted && typeFilter) ? typeFilter : undefined,
+      'filter[merchant_id]': (!isShowingDeleted && merchantFilter) ? merchantFilter : undefined,
+      'filter[trashed]': isShowingDeleted ? 'only' : undefined
     }
   })
 
@@ -203,6 +210,24 @@ export default function CouponsPage () {
     setMerchantFilter(val || null)
     setPage(null)
   }
+
+  const handleToggleDeleted = () => {
+    setShowDeleted(isShowingDeleted ? null : 'true')
+    setActiveTab(null)
+    setTypeFilter(null)
+    setMerchantFilter(null)
+    setPage(null)
+  }
+
+  const handleRestore = useCallback(async (coupon) => {
+    try {
+      await restoreMutate(ENDPOINTS.promotions.restore(coupon.id))
+      showToast({ title: 'Coupon restored', description: `${coupon.name || coupon.coupon_code} has been restored` })
+      refreshList()
+    } catch (err) {
+      showToast({ title: 'Error', description: err?.message || 'Failed to restore coupon', variant: 'error' })
+    }
+  }, [restoreMutate, showToast, refreshList])
 
   const handleDelete = useCallback(async () => {
     if (!deleteTarget) return
@@ -412,17 +437,36 @@ export default function CouponsPage () {
       header: 'Actions',
       key: 'actions',
       width: '60px',
-      render: (row) => (
-        <ActionMenu
-          items={[
-            { label: 'View', icon: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>, onClick: () => router.push(`/coupons/${row.id}`) },
-            canUpdate && { label: 'Edit', icon: <><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></>, onClick: () => router.push(`/coupons/${row.id}/edit`) },
-            canDelete && { label: 'Delete', icon: <><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></>, onClick: () => setDeleteTarget(row), danger: true },
-          ].filter(Boolean)}
-        />
-      )
+      render: (row) => {
+        const isDeleted = !!row.deleted_at
+        return (
+          <ActionMenu
+            items={isDeleted
+              ? [
+                  { label: 'View', icon: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>, onClick: () => router.push(`/coupons/${row.id}`) },
+                  ...(canDelete ? [{
+                    label: 'Restore',
+                    icon: <><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" /></>,
+                    onClick: () => handleRestore({ id: row.id, name: row.name, coupon_code: row.coupon_code })
+                  }] : [])
+                ]
+              : [
+                  { label: 'View', icon: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>, onClick: () => router.push(`/coupons/${row.id}`) },
+                  canUpdate && { label: 'Edit', icon: <><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></>, onClick: () => router.push(`/coupons/${row.id}/edit`) },
+                  canDelete && { label: 'Delete', icon: <><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></>, onClick: () => setDeleteTarget(row), danger: true },
+                ].filter(Boolean)
+            }
+          />
+        )
+      }
     }
   ]
+
+  if (isFirstLoad) return (
+    <AppLayout breadcrumbs={['Operations', 'Coupons']}>
+      <PageSkeleton />
+    </AppLayout>
+  )
 
   return (
     <AppLayout breadcrumbs={['Management', 'Coupons']}>
@@ -431,7 +475,7 @@ export default function CouponsPage () {
         subtitle="Create and manage promotional coupons"
       >
         {canCreate && (
-          <Button variant="action" icon={<><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></>} onClick={() => router.push('/coupons/create-promotion')}>
+          <Button variant="action" icon={<svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>} onClick={() => router.push('/coupons/create-promotion')}>
             Create Coupon
           </Button>
         )}
@@ -444,20 +488,45 @@ export default function CouponsPage () {
         value={search}
         onSearch={(v) => { setSearch(v || null); setPage(null) }}
         actions={
-          <Button variant="ghost" icon={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></>} onClick={handleExport}>
-            Export
-          </Button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleToggleDeleted}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[12px] font-semibold transition-colors cursor-pointer ${
+                isShowingDeleted
+                  ? 'bg-red-50 text-red-600 border border-red-200'
+                  : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200 border border-transparent'
+              }`}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 6h18" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+              </svg>
+              Show Deleted
+            </button>
+            <Button variant="ghost" icon={<svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>} onClick={handleExport}>
+              Export
+            </Button>
+          </div>
         }
       >
-        <FilterSelect options={statusOptions} value={activeTab || ''} onChange={handleStatusChange} label="Filter by status" />
-        <FilterSelect options={typeOptions} value={typeFilter || ''} onChange={handleTypeChange} label="Filter by type" />
-        <FilterSelect options={merchantOptions} value={merchantFilter || ''} onChange={handleMerchantChange} label="Filter by store" />
+        {!isShowingDeleted && <FilterSelect options={statusOptions} value={activeTab || ''} onChange={handleStatusChange} label="Filter by status" />}
+        {!isShowingDeleted && <FilterSelect options={typeOptions} value={typeFilter || ''} onChange={handleTypeChange} label="Filter by type" />}
+        {!isShowingDeleted && (
+          <AsyncFilterSelect
+            endpoint={ENDPOINTS.merchants.list}
+            value={merchantFilter || ''}
+            onChange={(val) => { setMerchantFilter(val || null); setPage(null) }}
+            placeholder='All Stores'
+            formatLabel={(m) => m.name || m.business_name || `Store ${m.id}`}
+            aria-label='Filter by store'
+          />
+        )}
       </FilterBar>
 
       <DataTable
         columns={columns}
         rows={apiData}
         loading={isLoading}
+        validating={isValidating}
         sort={sort}
         onSort={(s) => { setSort(s || null); setPage(null) }}
         onRowClick={(row) => router.push(`/coupons/${row.id}`)}

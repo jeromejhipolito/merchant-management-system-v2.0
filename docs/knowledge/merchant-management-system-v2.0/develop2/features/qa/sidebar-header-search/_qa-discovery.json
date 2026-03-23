@@ -1,0 +1,167 @@
+{
+  "feature": "sidebar-header-search",
+  "scope_source": "path",
+  "scope_input": "/sidebar, /header, /global-search",
+  "business_context": {
+    "business_purpose": "Global layout components providing navigation, notifications, and search across the entire merchant management system",
+    "who_uses_it": ["all authenticated users (admins, merchants, customer support)"],
+    "key_entities": ["sidebar navigation", "topbar/header", "nav search filter", "notifications", "breadcrumbs", "user profile"],
+    "business_rules": [
+      "Sidebar nav items are filtered by user permissions and roles",
+      "Only super admin and customer support see Operations, Configuration, Admin sections",
+      "Only super admin sees Roles page",
+      "Active nav item shows left accent bar and highlighted background",
+      "Sidebar search filters nav items by name (client-side)",
+      "Breadcrumbs map to predefined routes (BREADCRUMB_ROUTES)",
+      "Notifications dropdown fetches from API, shows unread badge count",
+      "User profile shows initials, display name, and role",
+      "Logout clears auth state and redirects to /login",
+      "Mobile sidebar slides in with overlay backdrop"
+    ],
+    "critical_paths": [
+      "User clicks nav item -> navigates to correct page",
+      "User searches nav -> matching items filter correctly",
+      "User clicks notification bell -> dropdown shows notifications",
+      "User clicks logout -> session ends, redirect to login",
+      "User clicks breadcrumb -> navigates to parent page"
+    ],
+    "what_could_go_wrong_in_production": [
+      "Nav link points to wrong route (broken navigation)",
+      "Permission filtering fails (unauthorized access to pages)",
+      "Logout doesn't clear session (security issue)",
+      "Notifications badge shows wrong count",
+      "Sidebar search returns no results for valid items",
+      "Mobile sidebar doesn't close on navigation",
+      "Breadcrumbs show wrong hierarchy"
+    ]
+  },
+  "auth": {
+    "method": "token_injection",
+    "user": "Jerome H.",
+    "role": "Super Admin",
+    "user_id": 2
+  },
+  "frontend": {
+    "port": 3000,
+    "url": "http://localhost:3000"
+  },
+  "backend": {
+    "url": "http://merchant-management-system.test"
+  },
+  "components": {
+    "sidebar": {
+      "file": "src/components/layout/Sidebar.jsx",
+      "type": "SIDEBAR_NAV",
+      "sub_components": [
+        {
+          "name": "logo",
+          "type": "IMAGE",
+          "description": "B-Ticket Merchant Portal logo at top"
+        },
+        {
+          "name": "nav_search",
+          "type": "SEARCH",
+          "description": "Text input that filters nav items by name (client-side)",
+          "placeholder": "Search...",
+          "aria_label": "Search navigation"
+        },
+        {
+          "name": "nav_sections",
+          "type": "NAV_GROUP",
+          "description": "6 sections with 12 total nav items, permission-filtered",
+          "sections": [
+            { "label": "Overview", "items": ["Dashboard"] },
+            { "label": "Operations", "items": ["Merchants", "Ads", "Campaigns"], "roles": ["super admin", "customer support"] },
+            { "label": "Management", "items": ["Coupons", "Store Reviews"] },
+            { "label": "Configuration", "items": ["Business Orgs", "Line of Business"], "roles": ["super admin", "customer support"] },
+            { "label": "Admin", "items": ["Users", "Roles", "Activity Logs"], "roles": ["super admin", "customer support"] },
+            { "label": "Account", "items": ["Profile"] }
+          ]
+        },
+        {
+          "name": "user_profile",
+          "type": "USER_INFO",
+          "description": "Displays user initials in circle, display name, role name"
+        },
+        {
+          "name": "logout_button",
+          "type": "BUTTON",
+          "description": "Logout icon button, clears auth and redirects to /login"
+        },
+        {
+          "name": "active_indicator",
+          "type": "VISUAL",
+          "description": "Left accent bar (3px) + bg highlight on active nav item"
+        },
+        {
+          "name": "mobile_overlay",
+          "type": "MODAL",
+          "description": "Dark overlay backdrop on mobile when sidebar is open"
+        }
+      ]
+    },
+    "topbar": {
+      "file": "src/components/layout/Topbar.jsx",
+      "type": "HEADER",
+      "sub_components": [
+        {
+          "name": "hamburger_menu",
+          "type": "BUTTON",
+          "description": "Mobile-only menu toggle (lg:hidden), toggles sidebar",
+          "aria_label": "Toggle menu"
+        },
+        {
+          "name": "breadcrumbs",
+          "type": "BREADCRUMB",
+          "description": "Breadcrumb nav with predefined route map, links to parent pages",
+          "route_map": {
+            "Dashboard": "/dashboard",
+            "Merchants": "/merchants",
+            "Coupons": "/coupons",
+            "Store Reviews": "/store-reviews",
+            "Business Orgs": "/business",
+            "Line of Business": "/lob",
+            "Users": "/users",
+            "Roles": "/roles",
+            "Ads": "/ads",
+            "Campaigns": "/campaigns"
+          }
+        },
+        {
+          "name": "notifications_dropdown",
+          "type": "DROPDOWN",
+          "description": "Bell icon with unread badge, opens dropdown panel with notification list",
+          "api_endpoints": ["notifications.list", "notifications.unread"],
+          "features": ["unread count badge", "time ago formatting", "empty state", "click outside to close", "Escape key to close", "focus trap"]
+        },
+        {
+          "name": "profile_icon",
+          "type": "LINK",
+          "description": "Icon link to /profile page",
+          "href": "/profile"
+        }
+      ]
+    },
+    "app_layout": {
+      "file": "src/components/layout/AppLayout.jsx",
+      "type": "LAYOUT",
+      "sub_components": [
+        {
+          "name": "skip_to_content",
+          "type": "ACCESSIBILITY",
+          "description": "Skip to main content link, visible on focus only",
+          "href": "#main-content"
+        }
+      ]
+    }
+  },
+  "discovered_pages": [
+    { "url": "/dashboard", "type": "dashboard", "discovered_via": "direct_nav" }
+  ],
+  "console_errors": [
+    "Failed to load: api/proxy/admin/dashboard/time-series",
+    "Failed to load: api/proxy/admin/dashboard/action-queue",
+    "Failed to load: api/proxy/admin/dashboard/distribution",
+    "Failed to load: api/proxy/admin/dashboard/activity"
+  ]
+}

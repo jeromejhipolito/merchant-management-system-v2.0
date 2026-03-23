@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import PageHeader from '@/components/ui/PageHeader'
 import PageSkeleton from '@/components/ui/PageSkeleton'
@@ -12,6 +12,7 @@ import LineChart from '@/components/charts/LineChart'
 import AppLayout from '@/components/layout/AppLayout'
 import CampaignPreview from '@/components/campaigns/CampaignPreview'
 import StatusTimeline from '@/components/campaigns/StatusTimeline'
+import ActivityTimeline from '@/components/ui/ActivityTimeline'
 import useCampaignDetail from '@/hooks/useCampaignDetail'
 import useToast from '@/hooks/useToast'
 
@@ -28,16 +29,21 @@ export default function CampaignDetailPage () {
   const [publishOpen, setPublishOpen] = useState(false)
   const [unpublishOpen, setUnpublishOpen] = useState(false)
 
-  if (isLoading) return <AppLayout breadcrumbs={['Content', 'Campaigns']}><PageSkeleton /></AppLayout>
-  if (!apiCampaign) return <AppLayout breadcrumbs={['Content', 'Campaigns']}><div className='p-6 text-center text-[13px] text-neutral-400'>Campaign not found.</div></AppLayout>
+  const campaignName = apiCampaign?.attributes?.campaign_name || apiCampaign?.campaign_name
+  useEffect(() => {
+    if (campaignName) document.title = `${campaignName} - Campaigns - B-Ticket`
+  }, [campaignName])
+
+  if (isLoading) return <AppLayout breadcrumbs={['Operations', 'Campaigns']}><PageSkeleton /></AppLayout>
+  if (!apiCampaign) return <AppLayout breadcrumbs={['Operations', 'Campaigns']}><div className='p-6 text-center text-[13px] text-neutral-400'>Campaign not found.</div></AppLayout>
 
   const attrs = apiCampaign?.attributes || apiCampaign
   const chartData = timeSeries || []
+
   const isEditable = attrs.status === 'ready_for_publish'
   const isDeletable = ['ready_for_publish', 'paused', 'cancelled'].includes(attrs.status)
   const canPublish = attrs.status === 'ready_for_publish'
   const canUnpublish = ['scheduled', 'active'].includes(attrs.status)
-  const canSync = ['scheduled', 'active'].includes(attrs.status)
   const showPerformance = ['active', 'completed'].includes(attrs.status) && chartData.length > 0
 
   async function handleDelete () {
@@ -63,6 +69,15 @@ export default function CampaignDetailPage () {
     }
   }
 
+  async function handleSync () {
+    try {
+      await sync()
+      showToast({ title: 'Campaign synced', description: `${attrs.campaign_name} has been synced to mobile app` })
+    } catch (err) {
+      showToast({ title: 'Error', description: sanitizeError(err?.response?.data?.message || err.message), variant: 'error' })
+    }
+  }
+
   async function handleUnpublish () {
     try {
       await unpublish()
@@ -74,17 +89,8 @@ export default function CampaignDetailPage () {
     }
   }
 
-  async function handleSync () {
-    try {
-      await sync()
-      showToast({ title: 'Synced', description: `${attrs.campaign_name} queued to mobile app` })
-    } catch (err) {
-      showToast({ title: 'Error', description: sanitizeError(err?.response?.data?.message || err.message), variant: 'error' })
-    }
-  }
-
   return (
-    <AppLayout breadcrumbs={['Content', 'Campaigns', attrs.campaign_name]}>
+    <AppLayout breadcrumbs={['Operations', 'Campaigns', attrs.campaign_name]}>
       <div className='p-6 space-y-5'>
         <PageHeader
           title={attrs.campaign_name}
@@ -104,10 +110,8 @@ export default function CampaignDetailPage () {
               Unpublish
             </Button>
           )}
-          {canSync && (
-            <Button variant='ghost' onClick={handleSync} loading={isProcessing} icon={
-              <><polyline points='23 4 23 10 17 10' /><path d='M20.49 15a9 9 0 1 1-2.12-9.36L23 10' /></>
-            }>
+          {canUnpublish && (
+            <Button variant='outline' onClick={handleSync} loading={isProcessing}>
               Sync
             </Button>
           )}
@@ -115,15 +119,15 @@ export default function CampaignDetailPage () {
             <Button variant='outline' onClick={() => router.push(`/campaigns/${id}/edit`)}>Edit</Button>
           )}
           {isDeletable && (
-            <Button variant='outline' className='text-error border-error/30 hover:bg-error-light' onClick={() => setDeleteOpen(true)} loading={isProcessing}>
-              Delete
-            </Button>
+            <Button variant='outline' className='text-error border-error/30 hover:bg-error-light' onClick={() => setDeleteOpen(true)} loading={isProcessing} aria-label='Delete campaign' icon={
+              <><polyline points='3 6 5 6 21 6' /><path d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2' /></>
+            } />
           )}
         </PageHeader>
 
         <StatusTimeline
           status={attrs.status}
-          createdAt={attrs.created_at ? new Date(attrs.created_at).toLocaleDateString() : null}
+          createdAt={attrs.created_at ? new Date(attrs.created_at).toISOString().split('T')[0] : null}
           startDate={attrs.start_date}
           endDate={attrs.end_date}
         />
@@ -184,7 +188,7 @@ export default function CampaignDetailPage () {
                 {attrs.created_at && (
                   <div className='flex justify-between'>
                     <span className='text-neutral-500'>Created</span>
-                    <span className='font-semibold text-[12px]'>{new Date(attrs.created_at).toLocaleDateString()}</span>
+                    <span className='font-semibold text-[12px]'>{new Date(attrs.created_at).toISOString().split('T')[0]}</span>
                   </div>
                 )}
               </div>
@@ -193,6 +197,8 @@ export default function CampaignDetailPage () {
             {error && (
               <div className='bg-error-light border border-error/20 rounded-xl px-4 py-3 text-[12px] text-error'>{error}</div>
             )}
+
+            <ActivityTimeline modelType='campaign' modelId={id} maxItems={10} />
           </div>
         </div>
 
@@ -201,6 +207,11 @@ export default function CampaignDetailPage () {
           variant='delete'
           title='Delete Campaign?'
           message={<span>Are you sure you want to delete <strong>{attrs.campaign_name}</strong>? This action cannot be undone.</span>}
+          consequences={[
+            'Campaign will be permanently removed',
+            'Any synced data in the mobile app will be affected',
+          ]}
+          confirmText={attrs.uuid}
           onClose={() => setDeleteOpen(false)}
           onConfirm={handleDelete}
           isLoading={isProcessing}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 import { useQueryState, parseAsString, parseAsInteger } from 'nuqs'
 import { useRouter } from 'next/navigation'
 import AppLayout from '@/components/layout/AppLayout'
@@ -13,6 +13,7 @@ import Sheet from '@/components/ui/Sheet'
 import FormField from '@/components/ui/FormField'
 import Input from '@/components/ui/Input'
 import DataTable from '@/components/ui/DataTable'
+import ImageCropper from '@/components/ui/ImageCropper'
 import PageSkeleton from '@/components/ui/PageSkeleton'
 import EmptyState from '@/components/ui/EmptyState'
 import Toast from '@/components/ui/Toast'
@@ -148,22 +149,25 @@ function cropAndCompress (file, size = 300, maxBytes = 2 * 1024 * 1024) {
 function LogoCropper ({ value, onChange, existingUrl }) {
   const inputRef = useRef(null)
   const [preview, setPreview] = useState(existingUrl || null)
-  const [processing, setProcessing] = useState(false)
+  const [cropSrc, setCropSrc] = useState(null)
+  const [cropFileName, setCropFileName] = useState('')
 
-  const handleFile = useCallback(async (e) => {
+  useEffect(() => {
+    if (!value) setPreview(existingUrl || null)
+  }, [existingUrl, value])
+
+  const handleFile = useCallback((e) => {
     const file = e.target.files?.[0]
     if (!file) return
-    setProcessing(true)
-    try {
-      const cropped = await cropAndCompress(file)
-      setPreview(URL.createObjectURL(cropped))
-      onChange(cropped)
-    } catch {
-      setPreview(null)
-      onChange(null)
-    } finally {
-      setProcessing(false)
-    }
+    setCropSrc(URL.createObjectURL(file))
+    setCropFileName(file.name)
+  }, [])
+
+  const handleCropDone = useCallback((croppedFile, croppedUrl) => {
+    setPreview(croppedUrl)
+    onChange(croppedFile)
+    setCropSrc(null)
+    setCropFileName('')
   }, [onChange])
 
   function handleRemove () {
@@ -192,16 +196,26 @@ function LogoCropper ({ value, onChange, existingUrl }) {
           </svg>
         </div>
       )}
+      {cropSrc && (
+        <ImageCropper
+          src={cropSrc}
+          fileName={cropFileName}
+          aspect={1}
+          outputWidth={300}
+          outputHeight={300}
+          onCropDone={handleCropDone}
+          onCancel={() => { setCropSrc(null); setCropFileName(''); if (inputRef.current) inputRef.current.value = '' }}
+        />
+      )}
       <div className='flex-1'>
         <button
           type='button'
           onClick={() => inputRef.current?.click()}
-          disabled={processing}
-          className='px-3 py-1.5 text-[12px] font-medium text-action border border-action/30 rounded-md bg-action-light hover:bg-action/15 transition-colors cursor-pointer disabled:opacity-50'
+          className='px-3 py-1.5 text-[12px] font-medium text-action border border-action/30 rounded-md bg-action-light hover:bg-action/15 transition-colors cursor-pointer'
         >
-          {processing ? 'Processing...' : preview ? 'Change Image' : 'Upload Image'}
+          {preview ? 'Change Image' : 'Upload Image'}
         </button>
-        <p className='text-[11px] text-neutral-400 mt-1'>Auto-cropped to 300×300. Max 2MB.</p>
+        <p className='text-[11px] text-neutral-400 mt-1'>Square 1:1 ratio, 300×300px. Max 2MB.</p>
         <input ref={inputRef} type='file' accept='image/*' onChange={handleFile} className='hidden' />
       </div>
     </div>
@@ -351,7 +365,7 @@ export default function BusinessManagementPage() {
   const { toast, showToast, dismissToast } = useToast()
   const debouncedSearch = useDebouncedValue(search, 300)
 
-  const { data: apiData, meta, isLoading, isFirstLoad, error, refresh } = useList(ENDPOINTS.business.list, {
+  const { data: apiData, meta, isLoading, isFirstLoad, isValidating, error, refresh } = useList(ENDPOINTS.business.list, {
     params: {
       page,
       sort: sortBy || '-created_at',
@@ -409,7 +423,7 @@ export default function BusinessManagementPage() {
     )
   }
 
-  if (!isLoading && apiData.length === 0 && !search && !typeFilter && !statusFilter) {
+  if (!isLoading && !isValidating && apiData.length === 0 && !search && !typeFilter && !statusFilter) {
     return (
       <AppLayout breadcrumbs={['Configuration', 'Business Management']}>
         <div>
@@ -437,7 +451,7 @@ export default function BusinessManagementPage() {
   }
 
   const hasFilters = !!(debouncedSearch || statusFilter)
-  const showFilteredEmpty = !isLoading && apiData.length === 0 && hasFilters
+  const showFilteredEmpty = !isLoading && !isValidating && apiData.length === 0 && hasFilters
 
   return (
     <AppLayout breadcrumbs={['Configuration', 'Business Management']}>
@@ -594,6 +608,7 @@ export default function BusinessManagementPage() {
               }
             ]}
             rows={apiData}
+            validating={isValidating}
             onRowClick={(org) => router.push(`/business/${org.uuid}`)}
           />
         ) : (

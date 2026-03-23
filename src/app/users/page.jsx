@@ -11,7 +11,9 @@ import DataTable from '@/components/ui/DataTable'
 import ActionMenu from '@/components/ui/ActionMenu'
 import Button from '@/components/ui/Button'
 import Pagination from '@/components/ui/Pagination'
+import PageSkeleton from '@/components/ui/PageSkeleton'
 import useList from '@/hooks/useList'
+import useDebouncedValue from '@/hooks/useDebouncedValue'
 import useToast from '@/hooks/useToast'
 import Toast from '@/components/ui/Toast'
 import { ENDPOINTS } from '@/lib/endpoints'
@@ -86,14 +88,15 @@ export default function UsersPage () {
   const [statusFilter, setStatusFilter] = useQueryState('status', parseAsString.withDefault(''))
   const [sort, setSort] = useQueryState('sort', parseAsString.withDefault(''))
   const [perPage, setPerPage] = useQueryState('per_page', parseAsInteger.withDefault(30))
+  const debouncedSearch = useDebouncedValue(search, 300)
   const { toast, showToast, dismissToast } = useToast()
 
-  const { data: apiData, meta, isLoading, error } = useList(ENDPOINTS.users.list, {
+  const { data: apiData, meta, isLoading, isValidating, isFirstLoad, error } = useList(ENDPOINTS.users.list, {
     params: {
       page,
       include: 'roles',
       per_page: perPage,
-      'filter[q]': search || undefined,
+      'filter[q]': debouncedSearch || undefined,
       'filter[role]': roleFilter || undefined,
       sort: sort || undefined
     }
@@ -240,6 +243,12 @@ export default function UsersPage () {
     }
   ]
 
+  if (isFirstLoad) return (
+    <AppLayout breadcrumbs={['Admin', 'Users']}>
+      <PageSkeleton />
+    </AppLayout>
+  )
+
   return (
     <AppLayout breadcrumbs={['Admin', 'Users & Roles']}>
       <div className="pb-4 max-w-[1400px]">
@@ -325,6 +334,7 @@ export default function UsersPage () {
           columns={columns}
           rows={rows}
           loading={isLoading}
+          validating={isValidating}
           onRowClick={(row) => router.push(`/users/${row.id}`)}
           sort={sort}
           onSort={(s) => { setSort(s || null); setPage(null) }}

@@ -15,7 +15,8 @@ async function proxyRequest (request, { params }) {
 
     const headers = {
       Accept: 'application/json',
-      'X-API-Version': '1.1.0'
+      'X-API-Version': '1.1.0',
+      'User-Agent': request.headers.get('user-agent') || 'MMS-Proxy/1.0'
     }
 
     if (token) {

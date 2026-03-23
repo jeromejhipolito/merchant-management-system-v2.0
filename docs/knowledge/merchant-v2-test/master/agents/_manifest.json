@@ -1,0 +1,48 @@
+{
+  "repo": "merchant-v2-test",
+  "branch": "master",
+  "generated_at": "2026-03-01T00:00:00Z",
+  "agents": [
+    {
+      "file": "nextjs-frontend-agent.md",
+      "name": "Next.js Frontend Review",
+      "description": "Reviews Next.js 14 App Router patterns, Server vs Client component boundaries, SWR data fetching hooks (useList/useDetail/useMutation), routing conventions, middleware, Zustand store usage, and performance for the merchant-v2-test codebase.",
+      "triggers": [
+        "src/app/**",
+        "src/lib/**",
+        "src/hooks/**",
+        "src/middleware.js",
+        "src/stores/**",
+        "next.config.mjs"
+      ]
+    },
+    {
+      "file": "ui-components-agent.md",
+      "name": "UI Components Review",
+      "description": "Reviews the 40+ custom UI component library (DataTable, Sheet, GenericModal, FormField, FilterBar, Button), form handling with react-hook-form + Zod, dual portal layout (Admin Sidebar vs MerchantSidebar), accessibility standards, and Tailwind-only styling conventions.",
+      "triggers": [
+        "src/components/**",
+        "src/app/**/*.jsx",
+        "src/app/**/*.js",
+        "src/hooks/useOnboarding.js"
+      ]
+    },
+    {
+      "file": "auth-security-agent.md",
+      "name": "Auth & Security Review",
+      "description": "Reviews PKCE OAuth2 flow integrity (state CSRF check, code verifier entropy, S256 challenge method), cookie-based token storage security, the Axios interceptor token refresh queue, Next.js middleware route protection, logout token revocation, and XSS/sensitive-data risks.",
+      "triggers": [
+        "src/lib/auth.js",
+        "src/lib/pkce.js",
+        "src/lib/api.js",
+        "src/lib/env.js",
+        "src/middleware.js",
+        "src/stores/authStore.js",
+        "src/app/auth/**",
+        "src/app/login/**",
+        "src/app/register/**",
+        "src/app/otp/**"
+      ]
+    }
+  ]
+}

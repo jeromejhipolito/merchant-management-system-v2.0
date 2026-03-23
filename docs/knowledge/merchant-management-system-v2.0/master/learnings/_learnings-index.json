@@ -1,0 +1,45 @@
+{
+  "repo": "merchant-management-system-v2.0",
+  "branch": "master",
+  "format_version": 3,
+  "last_updated": "2026-03-01",
+  "total_learnings": 2,
+  "domains": {
+    "testing": 2
+  },
+  "priorities": {
+    "high": 2,
+    "normal": 0,
+    "low": 0,
+    "critical": 0
+  },
+  "learnings": [
+    {
+      "id": "lob-crud-component-test-pattern",
+      "file": "lob-crud-component-test-pattern.md",
+      "title": "LOB CRUD Component Test Pattern (vitest + @testing-library/react)",
+      "domain": "testing",
+      "priority": "high",
+      "tags": ["vitest", "testing-library", "useList", "api-mock", "crud", "lob", "filters"],
+      "created": "2026-03-01",
+      "plan": "2026-02-28-lob-filters-crud-wiring",
+      "summary": "Module-level vi.mock pattern for useList + api, setupMocks factory with mockReturnValue vs mockImplementation distinction for single vs multi-endpoint pages, SVG-based button selectors for icon-only delete/edit buttons, toggle PUT full-object assertion, sheet open/close pattern, accordion expand-first pattern for nested filter rows."
+    },
+    {
+      "id": "e2e-auth-provisioning-cookie-injection",
+      "file": "e2e-auth-provisioning-cookie-injection.md",
+      "title": "E2E Auth Provisioning via e2e-setup.php + Playwright Cookie Injection",
+      "domain": "testing",
+      "priority": "high",
+      "tags": ["playwright", "e2e", "auth", "cookie", "jwt", "passport", "next-middleware"],
+      "created": "2026-03-01",
+      "plan": "2026-02-28-lob-filters-crud-wiring",
+      "summary": "Breakthrough pattern for bypassing Next.js middleware auth wall in Playwright E2E tests. Backend e2e-setup.php generates a real Passport JWT token (APP_ENV=local safety gate), Playwright injects it as mms_access_token cookie (domain: localhost, httpOnly: false) before any navigation. Middleware only checks cookie existence, API interceptor attaches it as Bearer — all API calls return 200. Resolved auth wall that blocked all previous E2E attempts."
+    }
+  ],
+  "cross_references": [],
+  "source_plans": [
+    "docs/knowledge/merchant-management-system-v2.0/master/QA-API-TESTING-2026-02-28-lob-filters-crud-wiring.md",
+    "docs/knowledge/merchant-management-system-v2.0/master/QA-UI-INTEGRATION-TESTING-2026-02-28-lob-filters-crud-wiring.md"
+  ]
+}

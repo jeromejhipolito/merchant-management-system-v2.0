@@ -57,10 +57,10 @@ const useAuthStore = create((set, get) => ({
     set({ isLoading: true })
     try {
       const response = await api.get(ENDPOINTS.auth.user)
-      set({ user: response.data, isLoading: false, error: null })
+      set({ user: response.data, error: null })
       await get().fetchPermissions()
       await get().fetchAvatar()
-      set({ isHydrated: true })
+      set({ isLoading: false, isHydrated: true })
     } catch {
       set({ user: null, permissions: [], avatarUrl: null, isLoading: false, isHydrated: true })
     }

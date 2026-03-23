@@ -15,6 +15,7 @@ import ActionMenu from '@/components/ui/ActionMenu'
 import Button from '@/components/ui/Button'
 import EmptyState from '@/components/ui/EmptyState'
 import Toast from '@/components/ui/Toast'
+import PageSkeleton from '@/components/ui/PageSkeleton'
 import useList from '@/hooks/useList'
 import useMutation from '@/hooks/useMutation'
 import useToast from '@/hooks/useToast'
@@ -64,6 +65,8 @@ export default function AdsPage () {
   const canDelete = permissions.includes('ads.delete')
   const [activeTab, setActiveTab] = useQueryState('tab', parseAsString.withDefault('all'))
   const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1))
+  const [perPage, setPerPage] = useQueryState('per_page', parseAsInteger.withDefault(15))
+  const [sort, setSort] = useQueryState('sort', parseAsString.withDefault('-created_at'))
   const [search, setSearch] = useQueryState('q', parseAsString.withDefault(''))
   const [showDeleted, setShowDeleted] = useQueryState('deleted', parseAsString.withDefault(''))
   const [deleteTarget, setDeleteTarget] = useState(null)
@@ -76,9 +79,11 @@ export default function AdsPage () {
 
   const isShowingDeleted = showDeleted === 'true'
 
-  const { data, meta, isLoading, refresh } = useList(ENDPOINTS.ads.list, {
+  const { data, meta, isLoading, isValidating, isFirstLoad, refresh } = useList(ENDPOINTS.ads.list, {
     params: {
       page,
+      per_page: perPage,
+      sort: sort || undefined,
       include: 'adsCategory,adsCategoryLocation,media',
       'filter[q]': search || undefined,
       'filter[status]': (!isShowingDeleted && activeTab !== 'all') ? activeTab : undefined,
@@ -248,6 +253,7 @@ export default function AdsPage () {
     {
       header: 'Ad Creative',
       key: 'ads_campaign_name',
+      sortKey: 'ads_campaign_name',
       render: (row) => {
         const bannerUrl = row.meta?.media?.ads_banners
         return (
@@ -291,6 +297,7 @@ export default function AdsPage () {
     {
       header: 'Duration',
       key: 'start_date',
+      sortKey: 'start_date',
       render: (row) => (
         <div>
           <div className="text-[12px] text-neutral-600">{formatDate(row.start_date)}</div>
@@ -301,6 +308,7 @@ export default function AdsPage () {
     {
       header: 'Status',
       key: 'status',
+      sortKey: 'status',
       render: (row) => <StatusBadge status={row.status} />
     },
     {
@@ -350,8 +358,14 @@ export default function AdsPage () {
     }
   ]
 
+  if (isFirstLoad) return (
+    <AppLayout breadcrumbs={['Operations', 'Ads']}>
+      <PageSkeleton />
+    </AppLayout>
+  )
+
   return (
-    <AppLayout breadcrumbs={['Management', 'Ads & Promos']}>
+    <AppLayout breadcrumbs={['Operations', 'Ads']}>
       {toast && <Toast {...toast} onDismiss={dismissToast} />}
 
       {deleteTarget && (
@@ -423,11 +437,11 @@ export default function AdsPage () {
         title="Ads Management"
         subtitle="Review and manage merchant advertisements"
       >
-        <Button variant="ghost" icon={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></>} onClick={handleExport}>
+        <Button variant="ghost" icon={<svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>} onClick={handleExport}>
           Export
         </Button>
         {canCreate && (
-          <Button variant="action" icon={<><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></>} onClick={() => router.push('/ads/create')}>
+          <Button variant="action" icon={<svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>} onClick={() => router.push('/ads/create')}>
             Create Ad
           </Button>
         )}
@@ -485,6 +499,9 @@ export default function AdsPage () {
         columns={columns}
         rows={data}
         loading={isLoading}
+        validating={isValidating}
+        sort={sort}
+        onSort={(s) => { setSort(s || null); setPage(null) }}
         onRowClick={(row) => router.push(`/ads/${row.id}`)}
         emptyState={
           <EmptyState
@@ -495,19 +512,35 @@ export default function AdsPage () {
                 ? <Button variant="ghost" onClick={handleToggleDeleted}>Show Active Ads</Button>
                 : search || activeTab !== 'all'
                   ? <Button variant="ghost" onClick={() => { setSearch(null); setActiveTab(null); setPage(null) }}>Clear Filters</Button>
-                  : canCreate ? <Button variant="action" icon={<><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></>} onClick={() => router.push('/ads/create')}>Create Ad</Button> : null
+                  : canCreate ? <Button variant="action" icon={<svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>} onClick={() => router.push('/ads/create')}>Create Ad</Button> : null
             }
           />
         }
       />
 
-      <Pagination
-        page={meta?.current_page || page}
-        totalPages={meta?.last_page || 1}
-        total={meta?.total || 0}
-        perPage={meta?.per_page || 8}
-        onChange={setPage}
-      />
+      <div className='flex items-center justify-between'>
+        <Pagination
+          page={meta?.current_page || page}
+          totalPages={meta?.last_page || 1}
+          total={meta?.total || 0}
+          perPage={meta?.per_page || perPage}
+          onPageChange={setPage}
+        />
+        <div className='flex items-center gap-2 pr-5'>
+          <span className='text-[11px] text-neutral-400'>Per page</span>
+          <select
+            value={perPage}
+            onChange={(e) => { setPerPage(Number(e.target.value)); setPage(null) }}
+            className='h-8 px-2 text-[12px] bg-surface-base border border-neutral-200 rounded-md text-neutral-600 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-500/20'
+          >
+            <option value={10}>10</option>
+            <option value={15}>15</option>
+            <option value={20}>20</option>
+            <option value={30}>30</option>
+            <option value={50}>50</option>
+          </select>
+        </div>
+      </div>
     </AppLayout>
   )
 }

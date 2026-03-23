@@ -1,0 +1,120 @@
+{
+  "round": 2,
+  "type": "INTERACTIVE_SCAN",
+  "new_components_found": 18,
+  "summary": "Major discoveries missed in Round 1",
+
+  "create_form": {
+    "opens_via": "Sheet/modal overlay on right side",
+    "title": "Add Category",
+    "subtitle": "Create a new business category",
+    "fields": [
+      { "label": "Icon", "type": "file_upload", "required": false, "accepts": "JPEG, PNG, SVG, WebP (max 2MB)", "ui": "drag-and-drop zone with 'browse files' link" },
+      { "label": "Category Name", "type": "text", "required": true, "placeholder": "e.g. Food & Beverage", "has_asterisk": true },
+      { "label": "Description", "type": "textarea", "required": false, "placeholder": "Brief description of this category" },
+      { "label": "Remarks", "type": "textarea", "required": false, "placeholder": "Internal notes" },
+      { "label": "Status", "type": "select", "required": false, "options": ["Active", "Inactive"], "default": "Active" }
+    ],
+    "buttons": {
+      "cancel": { "text": "Cancel", "variant": "outline" },
+      "submit": { "text": "Create", "variant": "primary" }
+    }
+  },
+
+  "edit_form": {
+    "opens_via": "Sheet/modal overlay, same as create",
+    "title": "Edit Category",
+    "subtitle": "Editing: {name}",
+    "fields": "Same as create, pre-populated with existing values",
+    "buttons": {
+      "cancel": { "text": "Cancel" },
+      "submit": { "text": "Save Changes" }
+    }
+  },
+
+  "delete_confirmation": {
+    "type": "modal_dialog",
+    "icon": "red trash icon",
+    "title": "Delete {name}?",
+    "message": "Are you sure you want to delete {name}? This will soft-delete the category. It can be restored later.",
+    "buttons": {
+      "cancel": { "text": "Cancel" },
+      "confirm": { "text": "Delete", "variant": "destructive_red" }
+    },
+    "note": "No delete guard implemented yet — does NOT check merchant count before allowing delete"
+  },
+
+  "detail_panel_desktop": {
+    "visible_on": "lg: breakpoint only (hidden on mobile/tablet)",
+    "position": "sticky right sidebar",
+    "type": "DETAIL_PANEL",
+    "sections": [
+      {
+        "name": "header",
+        "content": "icon/initial + name + description on dark gradient background"
+      },
+      {
+        "name": "details",
+        "fields": ["Status", "Merchants (count)", "Remarks", "Created (date)", "Updated (date)"]
+      },
+      {
+        "name": "actions",
+        "buttons": ["Edit Category (full width)", "Delete (icon button)"]
+      },
+      {
+        "name": "filters_section",
+        "title": "Filters ({count})",
+        "has_add_button": true,
+        "add_button_text": "+ Add Filter",
+        "per_filter_hover_actions": ["toggle (status)", "edit (pencil)", "delete (trash)"],
+        "hover_behavior": "opacity-0 by default, visible on group-hover",
+        "empty_state": "No filters yet. Add filters to organize this category."
+      }
+    ]
+  },
+
+  "filter_form_sheet": {
+    "opens_via": "Sheet overlay",
+    "title_create": "Add Filter",
+    "title_edit": "Edit Filter",
+    "fields": [
+      { "label": "Filter Name", "type": "text", "required": true, "placeholder": "e.g. Price Range" },
+      { "label": "Description", "type": "textarea", "required": false, "placeholder": "Brief description of this filter" },
+      { "label": "Remarks", "type": "textarea", "required": false, "placeholder": "Internal notes" },
+      { "label": "Status", "type": "select", "required": false, "options": ["Active", "Inactive"], "default": "active" }
+    ],
+    "auto_sets": "line_of_business_id from selected category"
+  },
+
+  "pagination": {
+    "exists": true,
+    "conditional": "Only shows when meta.last_page > 1",
+    "currently_hidden": "because 8 items fit in 1 page",
+    "uses_nuqs": "page state via useQueryState('page', parseAsInteger)"
+  },
+
+  "url_state_management": {
+    "uses_nuqs": true,
+    "params": {
+      "cat": "parseAsString — expanded category",
+      "q": "parseAsString — search query",
+      "status": "parseAsString — status filter",
+      "page": "parseAsInteger — pagination page"
+    }
+  },
+
+  "additional_tcs_needed": {
+    "create_form_fields": "5 fields discovered (icon, name, description, remarks, status) — need per-field validation TCs",
+    "edit_form_prepopulation": "verify all 5 fields pre-populated correctly",
+    "detail_panel_desktop": "only shows on lg: — need responsive test that panel appears/disappears at breakpoint",
+    "detail_panel_fields": "verify Status, Merchants, Remarks, Created, Updated all accurate",
+    "filter_crud": "full CRUD for General Filters — create, edit, delete, toggle status",
+    "filter_form_validation": "name required, status in active/inactive",
+    "filter_hover_actions": "toggle/edit/delete only visible on hover — accessibility concern",
+    "filter_empty_state": "no filters → shows empty state message",
+    "filter_add_button": "+ Add Filter in detail panel",
+    "pagination_conditional": "test with 20+ items to verify pagination appears",
+    "url_state": "q, status, cat, page all persist in URL — deep link testing",
+    "delete_guard_missing": "CURRENT: delete always allowed regardless of merchant count — this is the bug to find"
+  }
+}

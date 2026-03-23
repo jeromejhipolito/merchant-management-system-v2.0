@@ -18,6 +18,7 @@ export const ENDPOINTS = {
     manualCreate: '/admin/merchant/manual-create',
     update: (slug) => `/admin/merchants/${slug}`,
     delete: (slug) => `/admin/merchants/${slug}`,
+    restore: (id) => `/admin/merchants/${id}/restore`,
     servicesGroups: (uuid) => `/merchant/${uuid}/services-groups`,
     serviceGroupCreate: '/service-groups',
     serviceGroup: (id) => `/service-groups/${id}`,
@@ -51,6 +52,7 @@ export const ENDPOINTS = {
     detail: (id) => `/campaigns/${id}`,
     update: (id) => `/campaigns/${id}`,
     destroy: (id) => `/campaigns/${id}`,
+    restore: (id) => `/campaigns/${id}/restore`,
     publish: (id) => `/campaigns/${id}/publish`,
     unpublish: (id) => `/campaigns/${id}/unpublish`,
     sync: (id) => `/campaigns/${id}/sync`,
@@ -62,6 +64,7 @@ export const ENDPOINTS = {
     detail: (id) => `/promotions/${id}`,
     update: (id) => `/promotions/${id}`,
     destroy: (uuid) => `/promotions/${uuid}`,
+    restore: (id) => `/promotions/${id}/restore`,
     updateStatus: (id) => `/promotions/update-status/${id}`,
     draft: '/promotions/draft',
     updateDraft: (id) => `/promotions/draft/${id}`,
@@ -98,6 +101,7 @@ export const ENDPOINTS = {
   business: {
     list: '/business-organizations',
     detail: (id) => `/business-organizations/${id}`,
+    destroy: (id) => `/business-organizations/${id}`,
     toggleStatus: (id) => `/business-organizations/${id}/toggle-status`,
     merchants: (id) => `/business-organizations/${id}/merchants`
   },

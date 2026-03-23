@@ -1,15 +1,22 @@
 import { useRef } from 'react'
 
-export default function DataTable({ columns, rows: rawRows, onRowClick, emptyState, loading, sort, onSort }) {
+export default function DataTable({ columns, rows: rawRows, onRowClick, emptyState, loading, validating, sort, onSort }) {
   const rows = Array.isArray(rawRows) ? rawRows : []
   const hasLoaded = useRef(false)
   if (!loading) hasLoaded.current = true
 
-  const showSkeleton = loading && rows.length === 0
-  const showEmpty = !loading && rows.length === 0
+  const isBusy = loading || validating
+  const showSkeleton = isBusy && rows.length === 0 && !hasLoaded.current
+  const showEmpty = !isBusy && rows.length === 0 && hasLoaded.current
+  const isRefetching = isBusy && hasLoaded.current && !showSkeleton
 
   return (
-    <div className="bg-surface-base rounded-lg border border-neutral-200 overflow-hidden">
+    <div className="bg-surface-base rounded-lg border border-neutral-200 overflow-hidden relative">
+      {isRefetching && (
+        <div className='absolute inset-0 bg-white/60 z-10 flex items-center justify-center pointer-events-none'>
+          <div className='w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin' />
+        </div>
+      )}
       <div className="overflow-x-auto">
         <table className="w-full border-collapse">
           <thead>
@@ -62,7 +69,7 @@ export default function DataTable({ columns, rows: rawRows, onRowClick, emptySta
                 </tr>
               ))
             )}
-            {!loading && rows.map((row, ri) => (
+            {rows.length > 0 && rows.map((row, ri) => (
               <tr
                 key={ri}
                 onClick={() => onRowClick?.(row, ri)}

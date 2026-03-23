@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import useAuthStore from '@/stores/authStore'
 import BTicketLogo from '@/components/ui/BTicketLogo'
+import GlobalSearch from './GlobalSearch'
 
 const ADMIN_ROLES = ['super admin', 'customer support']
 
@@ -106,8 +107,7 @@ function getRoleName (user) {
 export default function Sidebar ({ mobileOpen = false, onClose }) {
   const pathname = usePathname()
   const router = useRouter()
-  const { user, permissions, avatarUrl, isLoading, hydrate, logout, getUserRole } = useAuthStore()
-  const [searchQuery, setSearchQuery] = useState('')
+  const { user, permissions, avatarUrl, isLoading, isHydrated, hydrate, logout, getUserRole } = useAuthStore()
 
   useEffect(() => {
     hydrate()
@@ -115,7 +115,6 @@ export default function Sidebar ({ mobileOpen = false, onClose }) {
 
   useEffect(() => {
     if (mobileOpen) onClose?.()
-    setSearchQuery('')
   }, [pathname])
 
   async function handleLogout () {
@@ -123,19 +122,15 @@ export default function Sidebar ({ mobileOpen = false, onClose }) {
     router.push('/login')
   }
 
-  const query = searchQuery.toLowerCase().trim()
   const userRole = getUserRole()
 
-  const filteredSections = NAV_SECTIONS.map((section) => {
+  const permittedSections = NAV_SECTIONS.map((section) => {
     const permittedItems = section.items.filter((item) => {
       const hasPermission = !item.permission || permissions.includes(item.permission)
       const hasRole = !item.roles || item.roles.includes(userRole)
       return hasPermission && hasRole
     })
-    const matchingItems = query
-      ? permittedItems.filter((item) => item.name.toLowerCase().includes(query))
-      : permittedItems
-    return { ...section, items: matchingItems }
+    return { ...section, items: permittedItems }
   }).filter((section) => section.items.length > 0)
 
   return (
@@ -151,56 +146,55 @@ export default function Sidebar ({ mobileOpen = false, onClose }) {
         <BTicketLogo variant='dark' width={130} />
       </Link>
 
-      <div className='px-4 pt-3 pb-2'>
-        <div className='relative'>
-          <svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='#fff' strokeWidth='2' className='absolute left-2.5 top-1/2 -translate-y-1/2 opacity-40'>
-            <circle cx='11' cy='11' r='8' />
-            <line x1='21' y1='21' x2='16.65' y2='16.65' />
-          </svg>
-          <input
-            type='search'
-            placeholder='Search...'
-            aria-label='Search navigation'
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Escape') setSearchQuery('') }}
-            className='w-full bg-white/[0.07] border border-white/10 rounded-md py-[7px] pl-8 pr-2.5 text-white/70 text-xs font-body outline-none placeholder:text-white/[0.35] focus:bg-white/10'
-          />
-        </div>
-      </div>
+      <GlobalSearch navSections={permittedSections} onNavigate={onClose} />
 
       <nav aria-label='Main navigation' className='flex-1 pb-2'>
-        {filteredSections.length === 0 && query && (
-          <div className='px-5 py-4 text-[12px] text-white/40 text-center'>No results found</div>
-        )}
-        {filteredSections.map((section) => (
-          <div key={section.label} className='py-2'>
-            <div className='px-5 pb-1.5 text-[12px] font-semibold tracking-[0.08em] uppercase text-white/60'>
-              {section.label}
+        {!isHydrated ? (
+          <>
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className='py-2'>
+                <div className='px-5 pb-1.5'>
+                  <div className='h-3 w-16 bg-white/10 rounded animate-pulse' />
+                </div>
+                {[1, 2].map((j) => (
+                  <div key={j} className='flex items-center gap-2.5 py-2.5 px-5'>
+                    <div className='w-[15px] h-[15px] bg-white/10 rounded animate-pulse flex-shrink-0' />
+                    <div className={`h-3.5 bg-white/10 rounded animate-pulse ${j === 1 ? 'w-20' : 'w-14'}`} />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </>
+        ) : (
+          permittedSections.map((section) => (
+            <div key={section.label} className='py-2'>
+              <div className='px-5 pb-1.5 text-[12px] font-semibold tracking-[0.08em] uppercase text-white/60'>
+                {section.label}
+              </div>
+              {section.items.map((item) => {
+                const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href))
+                return (
+                  <Link
+                    key={item.name}
+                    href={item.href}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`flex items-center gap-2.5 py-3 lg:py-2 px-5 text-[13px] font-medium transition-all duration-150 relative no-underline select-none ${
+                      isActive
+                        ? 'bg-action/[0.18] text-white'
+                        : 'text-white/60 hover:bg-white/[0.06] hover:text-white'
+                    }`}
+                  >
+                    {isActive && (
+                      <span className='absolute left-0 top-0 bottom-0 w-[3px] bg-action rounded-r-sm' />
+                    )}
+                    <NavIcon name={item.icon} />
+                    {item.name}
+                  </Link>
+                )
+              })}
             </div>
-            {section.items.map((item) => {
-              const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href))
-              return (
-                <Link
-                  key={item.name}
-                  href={item.href}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`flex items-center gap-2.5 py-2 px-5 text-[13px] font-medium transition-all duration-150 relative no-underline select-none ${
-                    isActive
-                      ? 'bg-action/[0.18] text-white'
-                      : 'text-white/60 hover:bg-white/[0.06] hover:text-white'
-                  }`}
-                >
-                  {isActive && (
-                    <span className='absolute left-0 top-0 bottom-0 w-[3px] bg-action rounded-r-sm' />
-                  )}
-                  <NavIcon name={item.icon} />
-                  {item.name}
-                </Link>
-              )
-            })}
-          </div>
-        ))}
+          ))
+        )}
       </nav>
 
       <div className='mt-auto px-4 py-4 border-t border-white/[0.08] flex items-center gap-2.5'>

@@ -1,9 +1,10 @@
 'use client'
 
 import useSWR from 'swr'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 
 const EMPTY_ARRAY = []
+const loadedEndpoints = new Set()
 
 export default function useList (endpoint, { params = {}, enabled = true } = {}) {
   const paramsKey = JSON.stringify(params)
@@ -11,7 +12,7 @@ export default function useList (endpoint, { params = {}, enabled = true } = {})
     const searchParams = new URLSearchParams()
     Object.entries(params).forEach(([key, value]) => {
       if (value !== undefined && value !== null && value !== '') {
-        const paramKey = key === 'page' ? 'page[number]' : key
+        const paramKey = key === 'page' ? 'page[number]' : key === 'per_page' ? 'page[size]' : key
         searchParams.set(paramKey, value)
       }
     })
@@ -20,10 +21,14 @@ export default function useList (endpoint, { params = {}, enabled = true } = {})
   }, [endpoint, paramsKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const { data, error, isLoading, isValidating, mutate } = useSWR(
-    enabled ? query : null
+    enabled ? query : null,
+    { keepPreviousData: true }
   )
 
   const refresh = useCallback(() => mutate(), [mutate])
+
+  if (data) loadedEndpoints.add(endpoint)
+  const everLoaded = loadedEndpoints.has(endpoint)
 
   const items = data?.data ?? EMPTY_ARRAY
   const meta = data?.meta ?? null
@@ -32,6 +37,7 @@ export default function useList (endpoint, { params = {}, enabled = true } = {})
     data: items,
     meta,
     isLoading,
+    isFirstLoad: !everLoaded && isLoading,
     isValidating,
     error,
     refresh,

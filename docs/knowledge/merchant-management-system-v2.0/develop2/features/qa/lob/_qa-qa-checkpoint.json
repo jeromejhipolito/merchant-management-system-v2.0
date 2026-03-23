@@ -1,0 +1,40 @@
+{
+  "current_phase": "EXECUTE",
+  "phase_file": "_shared/qa-phase-execute.md",
+  "feature_slug": "lob",
+  "repo": "merchant-management-system-v2.0",
+  "branch": "develop2",
+  "mode": "FRESH",
+  "discovery_complete": true,
+  "user_verified": true,
+  "enumerate_complete": true,
+  "convergence_rounds": 3,
+  "total_tcs": 185,
+  "last_tc_executed": null,
+  "executed": 0,
+  "passed": 0,
+  "failed": 0,
+  "blocked": 0,
+  "na": 0,
+  "tc_breakdown": {
+    "P0": 16,
+    "P1": 62,
+    "P2": 74,
+    "P3": 33
+  },
+  "categories_covered": [
+    "USER_STORY (8)", "VIEW (4)", "CREATE (5)", "EDIT (4)", "DELETE (5)",
+    "TOGGLE (3)", "SEARCH (5)", "FILTER (3)", "VALIDATION (8)",
+    "EXPAND (6)", "FILTER_DELETE (5)", "FILTER_EDIT (3)", "FILTER_CREATE (6)",
+    "FILTER_TOGGLE (3)", "FILTER_FORM_VALIDATION (2)", "FILTER_EMPTY_STATE (1)",
+    "DATA_QUALITY (5)", "ERROR_HANDLING (5)", "STAT_CARD (3)",
+    "VISUAL (10)", "SECURITY (3)", "DEAD_INTERACTION (4)",
+    "MICRO_INTERACTION (4)", "NAVIGATION (3)", "MISSING_FEATURE (4)",
+    "TRANSITION (5)", "PROPERTY (4)", "BUG_SMELL (5)", "FORM_UX (4)",
+    "GUT (3)", "ACCESSIBILITY (4)", "PERFORMANCE (2)",
+    "DATA_VARIATION (3)", "DATA_VARIATION_FILTER (2)", "JOURNEY (1)",
+    "DETAIL_PANEL (11)", "LOB_FORM_DEEP (10)", "EDIT_PREPOP (5)",
+    "URL_STATE (5)", "COMBO_DEEP (2)", "DELETE_DIALOG_DEEP (3)",
+    "DELETE_GUARD_BUG (1)"
+  ]
+}

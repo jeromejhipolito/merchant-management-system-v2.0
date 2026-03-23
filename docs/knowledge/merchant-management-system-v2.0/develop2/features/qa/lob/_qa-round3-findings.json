@@ -1,0 +1,111 @@
+{
+  "round": 3,
+  "type": "DEEP_SCAN",
+  "new_components_found": 12,
+
+  "detail_panel_verified": {
+    "visible_at": "1440px desktop (lg: breakpoint)",
+    "hidden_at": "mobile/tablet widths",
+    "sections": {
+      "header": "Dark gradient with icon/initial + name + description",
+      "details": {
+        "fields": ["Status (Active)", "Merchants (13)", "Remarks (— if empty)", "Created (3/9/2026)", "Updated (3/11/2026)"]
+      },
+      "actions": {
+        "edit_button": "Full width green 'Edit Category' button",
+        "delete_button": "Small icon button next to edit"
+      },
+      "filters_section": {
+        "title": "Filters (10)",
+        "add_button": "+ Add Filter",
+        "per_filter_actions": {
+          "toggle": "switch (checked = active)",
+          "edit": "pencil icon button (aria-label: Edit filter)",
+          "delete": "trash icon button (aria-label: Delete filter)",
+          "visibility": "Always visible at desktop width (NOT hover-only as code suggests — the snapshot shows them as always present)"
+        },
+        "filters_listed": ["E2E Test Filter", "Outdoor Seating", "Fast Service", "Drive-Thru Service", "Free Wi-Fi", "Smoking Rooms", "Pet Friendly", "Parking", "VIP Rooms", "Event Space"]
+      }
+    }
+  },
+
+  "filter_form": {
+    "title_create": "Add Filter",
+    "subtitle_create": "Create a new filter for this category",
+    "title_edit": "Edit Filter",
+    "fields": [
+      { "label": "Filter Name", "type": "text", "required": true, "placeholder": "e.g. Price Range", "has_asterisk": true },
+      { "label": "Description", "type": "textarea", "required": false, "placeholder": "Brief description of this filter", "rows": 3 },
+      { "label": "Remarks", "type": "textarea", "required": false, "placeholder": "Internal notes", "rows": 2 },
+      { "label": "Status", "type": "select", "required": false, "options": ["Active", "Inactive"], "default": "Active" }
+    ],
+    "auto_sets": "line_of_business_id from currently selected category",
+    "buttons": { "cancel": "Cancel", "submit_create": "Create", "submit_edit": "Save Changes" }
+  },
+
+  "additional_tcs_from_round3": [
+    "DETAIL_PANEL: verify panel shows on desktop 1440px",
+    "DETAIL_PANEL: verify panel hidden on tablet 768px",
+    "DETAIL_PANEL: verify panel hidden on mobile 375px",
+    "DETAIL_PANEL: verify header shows correct icon/name/description",
+    "DETAIL_PANEL: verify Status field shows correct value",
+    "DETAIL_PANEL: verify Merchants count matches list row",
+    "DETAIL_PANEL: verify Remarks shows — when empty",
+    "DETAIL_PANEL: verify Created/Updated dates correct format",
+    "DETAIL_PANEL: Edit Category button opens edit sheet",
+    "DETAIL_PANEL: Delete button opens delete confirmation",
+    "DETAIL_PANEL: switching selected category updates panel",
+    "FILTER_CREATE: click + Add Filter opens form sheet",
+    "FILTER_CREATE: fill name only (required) → submit → filter added to list",
+    "FILTER_CREATE: fill all fields → submit → verify all saved",
+    "FILTER_CREATE: empty name → validation error",
+    "FILTER_CREATE: verify new filter appears in detail panel list immediately",
+    "FILTER_CREATE: verify filter count incremented in Filters (N) header",
+    "FILTER_EDIT: click edit pencil on filter → form opens with pre-populated data",
+    "FILTER_EDIT: change name → save → reflected in list",
+    "FILTER_EDIT: change status → save → dot color changes",
+    "FILTER_TOGGLE: click toggle on filter → status changes active/inactive",
+    "FILTER_TOGGLE: toggle persists after page refresh",
+    "FILTER_TOGGLE: inactive filter shows gray dot instead of green",
+    "FILTER_DELETE: click delete on filter → confirmation dialog?",
+    "FILTER_DELETE: filter with 0 merchants → delete allowed",
+    "FILTER_DELETE: filter with 1+ merchants → should be BLOCKED",
+    "FILTER_DELETE: verify filter removed from detail panel list",
+    "FILTER_DELETE: verify filter count decremented",
+    "LOB_FORM: verify icon drag-and-drop zone works",
+    "LOB_FORM: verify icon accepts JPEG/PNG/SVG/WebP",
+    "LOB_FORM: verify icon rejects other file types",
+    "LOB_FORM: verify icon max 2MB enforced",
+    "LOB_FORM: verify icon preview after upload",
+    "LOB_FORM: verify icon remove after upload",
+    "LOB_FORM: description textarea is resizable",
+    "LOB_FORM: remarks textarea is resizable",
+    "LOB_FORM: status dropdown defaults to Active on create",
+    "LOB_FORM: cancel closes sheet without saving",
+    "LOB_FORM: X button (top right) closes sheet",
+    "LOB_FORM: sheet overlay click behavior (close or not?)",
+    "EDIT_PREPOP: name field pre-populated with current name",
+    "EDIT_PREPOP: description field pre-populated",
+    "EDIT_PREPOP: remarks field pre-populated",
+    "EDIT_PREPOP: status dropdown shows current status",
+    "EDIT_PREPOP: existing icon shown (if any)",
+    "URL_STATE: ?q= persists search query",
+    "URL_STATE: ?status= persists filter",
+    "URL_STATE: ?cat= persists expanded category",
+    "URL_STATE: ?page= persists page (when paginated)",
+    "URL_STATE: bookmark URL with all params → loads correct state",
+    "URL_STATE: browser back after expanding → cat removed from URL",
+    "COMBO: search + status filter combined correctly",
+    "COMBO: expand category + search → only matching categories shown, expanded still correct?",
+    "FILTER_EMPTY_STATE: category with 0 filters → detail panel shows 'No filters yet'",
+    "DATA_VARIATION_FILTER: create filter QA-Filter-001-minimal (name only)",
+    "DATA_VARIATION_FILTER: create filter QA-Filter-002-maximal (all fields + special chars)",
+    "DELETE_DIALOG: message correctly says soft-delete + can be restored",
+    "DELETE_DIALOG: X button closes dialog (not just Cancel)",
+    "DELETE_DIALOG: escape key closes dialog"
+  ],
+
+  "converged": false,
+  "delta": 56,
+  "recommendation": "Generate ~80 additional TCs from these findings. Total should reach ~200+ TCs."
+}

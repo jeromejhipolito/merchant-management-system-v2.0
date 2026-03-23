@@ -9,6 +9,7 @@ import KPIStrip from '@/components/ui/KPIStrip'
 import FilterBar, { StatusTabs } from '@/components/ui/FilterBar'
 import DataTable from '@/components/ui/DataTable'
 import StatusBadge from '@/components/ui/StatusBadge'
+import ActionMenu from '@/components/ui/ActionMenu'
 import Modal from '@/components/ui/Modal'
 import Toast from '@/components/ui/Toast'
 import useToast from '@/hooks/useToast'
@@ -54,6 +55,12 @@ function TableSkeleton () {
               <th className='text-left px-4 py-3 bg-neutral-50/60'>
                 <Skeleton height={10} width={50} />
               </th>
+              <th className='text-left px-4 py-3 bg-neutral-50/60'>
+                <Skeleton height={10} width={40} />
+              </th>
+              <th className='text-left px-4 py-3 bg-neutral-50/60'>
+                <Skeleton height={10} width={30} />
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -68,12 +75,10 @@ function TableSkeleton () {
                     </div>
                   </div>
                 </td>
-                <td className='px-4 py-3'>
-                  <Skeleton height={14} width={100} />
-                </td>
-                <td className='px-4 py-3'>
-                  <Skeleton height={22} width={72} rounded='rounded-full' />
-                </td>
+                <td className='px-4 py-3'><Skeleton height={14} width={100} /></td>
+                <td className='px-4 py-3'><Skeleton height={22} width={72} rounded='rounded-full' /></td>
+                <td className='px-4 py-3'><Skeleton height={22} width={40} rounded='rounded-full' /></td>
+                <td className='px-4 py-3'><Skeleton height={14} width={20} /></td>
               </tr>
             ))}
           </tbody>
@@ -110,6 +115,15 @@ const defaultKpis = [
   }
 ]
 
+function buildTrend (today, yesterday) {
+  const diff = today - yesterday
+  if (diff === 0) return null
+  return {
+    direction: diff > 0 ? 'up' : 'down',
+    label: `${diff > 0 ? '+' : ''}${diff} vs yesterday`
+  }
+}
+
 function StatusToggle ({ checked, loading, onClick, disabled, disabledReason }) {
   return (
     <div className='relative group'>
@@ -143,16 +157,31 @@ export default function MerchantsPage () {
   const { toast, showToast, dismissToast } = useToast()
   const { permissions } = useAuthStore()
   const canCreate = permissions.includes('merchant.create')
+  const canEdit = permissions.includes('merchant.update')
+  const canDelete = permissions.includes('merchant.delete')
   const [activeTab, setActiveTab] = useQueryState('tab', parseAsString.withDefault('all'))
   const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1))
   const [search, setSearch] = useQueryState('q', parseAsString.withDefault(''))
+  const [showDeleted, setShowDeleted] = useQueryState('deleted', parseAsString.withDefault(''))
+  const [sort, setSort] = useQueryState('sort', parseAsString.withDefault('-created_at'))
+  const [perPage, setPerPage] = useQueryState('per_page', parseAsInteger.withDefault(30))
   const [showStatusModal, setShowStatusModal] = useState(false)
   const [statusTarget, setStatusTarget] = useState(null)
   const [statusLoading, setStatusLoading] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [deleteLoading, setDeleteLoading] = useState(false)
+
+  const isShowingDeleted = showDeleted === 'true'
 
   function handleToggleClick (row) {
     setStatusTarget(row)
     setShowStatusModal(true)
+  }
+
+  const handleToggleDeleted = () => {
+    setShowDeleted(isShowingDeleted ? null : 'true')
+    setActiveTab(null)
+    setPage(null)
   }
 
   async function handleConfirmToggle () {
@@ -174,10 +203,42 @@ export default function MerchantsPage () {
     }
   }
 
+  async function handleDelete () {
+    if (!deleteTarget) return
+    setDeleteLoading(true)
+    try {
+      await api.delete(ENDPOINTS.merchants.delete(deleteTarget.slug))
+      showToast({ title: 'Merchant deleted', description: `${deleteTarget.name} has been deleted` })
+      mutate()
+    } catch (err) {
+      const errorMsg = err.errors
+        ? Object.values(err.errors).flat()[0]
+        : err.message
+      showToast({ title: 'Delete failed', description: errorMsg || 'Something went wrong', variant: 'error' })
+    } finally {
+      setDeleteLoading(false)
+      setDeleteTarget(null)
+    }
+  }
+
+  async function handleRestore (row) {
+    try {
+      await api.patch(ENDPOINTS.merchants.restore(row.id))
+      showToast({ title: 'Merchant restored', description: `${row.name} has been restored` })
+      mutate()
+    } catch (err) {
+      const errorMsg = err.errors
+        ? Object.values(err.errors).flat()[0]
+        : err.message
+      showToast({ title: 'Restore failed', description: errorMsg || 'Something went wrong', variant: 'error' })
+    }
+  }
+
   const columns = [
     {
       header: 'Merchant',
       key: 'name',
+      sortKey: 'name',
       render: (row) => (
         <div className="flex items-center gap-2.5">
           <Avatar name={row.name} size={32} src={row.meta?.media?.logo} />
@@ -192,6 +253,7 @@ export default function MerchantsPage () {
     {
       header: 'Status',
       key: 'status',
+      sortKey: 'status',
       render: (row) => <StatusBadge status={row.status} />
     },
     {
@@ -199,6 +261,7 @@ export default function MerchantsPage () {
       key: 'is_active',
       width: '80px',
       render: (row) => {
+        if (isShowingDeleted) return <span className="text-[11px] text-neutral-400">—</span>
         const missingOrg = !row.business_organization_id
         const missingLogo = !row.meta?.media?.logo
         const missingFeatureImage = !row.meta?.media?.feature_image
@@ -222,22 +285,77 @@ export default function MerchantsPage () {
         )
       }
     },
+    {
+      header: '',
+      key: 'actions',
+      width: '50px',
+      render: (row) => {
+        const isDeleted = !!row.deleted_at
+
+        return (
+          <ActionMenu
+            items={isDeleted
+              ? [
+                  {
+                    label: 'View',
+                    icon: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>,
+                    onClick: () => router.push(`/merchants/${row.slug}`)
+                  },
+                  ...(canDelete
+                    ? [{
+                        label: 'Restore',
+                        icon: <><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" /></>,
+                        onClick: () => handleRestore(row)
+                      }]
+                    : [])
+                ]
+              : [
+                  {
+                    label: 'View',
+                    icon: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>,
+                    onClick: () => router.push(`/merchants/${row.slug}`)
+                  },
+                  ...(canEdit
+                    ? [{
+                        label: 'Edit',
+                        icon: <><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></>,
+                        onClick: () => router.push(`/merchants/${row.slug}/edit`)
+                      }]
+                    : []),
+                  ...(canDelete
+                    ? [{
+                        label: 'Delete',
+                        icon: <><path d="M3 6h18" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></>,
+                        danger: true,
+                        onClick: () => setDeleteTarget(row)
+                      }]
+                    : [])
+                ]
+            }
+          />
+        )
+      }
+    }
   ]
 
-  const { data, meta, isLoading, mutate } = useList(ENDPOINTS.merchants.list, {
+  const { data, meta, isLoading, isValidating, mutate } = useList(ENDPOINTS.merchants.list, {
     params: {
       page,
+      per_page: perPage,
+      sort: sort || undefined,
       'filter[q]': search || undefined,
-      'filter[status]': activeTab !== 'all' ? activeTab : undefined
+      'filter[status]': (!isShowingDeleted && activeTab !== 'all') ? activeTab : undefined,
+      'filter[trashed]': isShowingDeleted ? 'only' : undefined
     }
   })
 
-  const kpis = meta?.statistics
+  const stats = meta?.statistics
+  const kpis = stats
     ? [
-        { ...defaultKpis[0], value: String(meta.statistics.total || meta.total || 0) },
-        { ...defaultKpis[1], value: String(meta.statistics.approved || 0) },
-        { ...defaultKpis[2], value: String(meta.statistics.pending || 0) },
-        { ...defaultKpis[3], value: String(meta.statistics.rejected || 0) }
+        { ...defaultKpis[0], value: String(stats.total || 0), trend: buildTrend(stats.total_today || 0, stats.total_yesterday || 0) },
+        { ...defaultKpis[1], value: String(stats.approved || 0), trend: buildTrend(stats.approved_today || 0, stats.approved_yesterday || 0) },
+        { ...defaultKpis[2], value: String(stats.pending || 0), trend: buildTrend(stats.pending_today || 0, stats.pending_yesterday || 0) },
+        { ...defaultKpis[3], value: String(stats.rejected || 0), trend: buildTrend(stats.rejected_today || 0, stats.rejected_yesterday || 0) }
       ]
     : defaultKpis
 
@@ -268,6 +386,17 @@ export default function MerchantsPage () {
         onConfirm={handleConfirmToggle}
         isLoading={statusLoading}
       />
+      <Modal
+        open={!!deleteTarget}
+        variant='confirm'
+        title='Delete Merchant?'
+        message={<span>Are you sure you want to delete <strong>{deleteTarget?.name}</strong>? This merchant will be moved to deleted records and can be restored later.</span>}
+        confirmLabel='Delete'
+        confirmColor='red'
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDelete}
+        isLoading={deleteLoading}
+      />
       <PageHeader
         title="Merchant Management"
         subtitle="Manage and monitor all registered merchants"
@@ -285,8 +414,23 @@ export default function MerchantsPage () {
         searchPlaceholder="Search by name or ID..."
         value={search}
         onSearch={(v) => { setSearch(v || null); setPage(null) }}
+        actions={
+          <button
+            onClick={handleToggleDeleted}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[12px] font-semibold transition-colors cursor-pointer ${
+              isShowingDeleted
+                ? 'bg-red-50 text-red-600 border border-red-200'
+                : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200 border border-transparent'
+            }`}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 6h18" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+            </svg>
+            Show Deleted
+          </button>
+        }
       >
-        <StatusTabs tabs={statusTabs} active={activeTab} onChange={handleTabChange} />
+        {!isShowingDeleted && <StatusTabs tabs={statusTabs} active={activeTab} onChange={handleTabChange} />}
       </FilterBar>
 
       {isLoading
@@ -296,18 +440,36 @@ export default function MerchantsPage () {
             columns={columns}
             rows={data}
             loading={isLoading}
+            validating={isValidating}
+            sort={sort}
+            onSort={(s) => { setSort(s || null); setPage(null) }}
             onRowClick={(row) => router.push(`/merchants/${row.slug}`)}
           />
           )}
 
       {!isLoading && (
-        <Pagination
-          page={meta?.current_page || page}
-          totalPages={meta?.last_page || 1}
-          total={meta?.total || 0}
-          perPage={meta?.per_page || 8}
-          onPageChange={setPage}
-        />
+        <div className='flex items-center justify-between'>
+          <Pagination
+            page={meta?.current_page || page}
+            totalPages={meta?.last_page || 1}
+            total={meta?.total || 0}
+            perPage={meta?.per_page || perPage}
+            onPageChange={setPage}
+          />
+          <div className='flex items-center gap-2 pr-5'>
+            <span className='text-[11px] text-neutral-400'>Per page</span>
+            <select
+              value={perPage}
+              onChange={(e) => { setPerPage(Number(e.target.value)); setPage(null) }}
+              className='h-8 px-2 text-[12px] bg-surface-base border border-neutral-200 rounded-md text-neutral-600 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-500/20'
+            >
+              <option value={10}>10</option>
+              <option value={20}>20</option>
+              <option value={30}>30</option>
+              <option value={50}>50</option>
+            </select>
+          </div>
+        </div>
       )}
     </AppLayout>
   )
