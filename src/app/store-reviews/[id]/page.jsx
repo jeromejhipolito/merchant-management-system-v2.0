@@ -239,18 +239,32 @@ export default function StoreReviewDetailPage () {
               {media.length > 0 && (
                 <div className='mt-4'>
                   <div className='text-[11px] font-semibold text-neutral-500 uppercase tracking-wider mb-2'>
-                    Photos ({media.length})
+                    Media ({media.length})
                   </div>
                   <div className='flex gap-2 flex-wrap'>
-                    {media.map((m, i) => (
-                      <img
-                        key={m.uuid || i}
-                        src={m.url}
-                        alt={`Review photo ${i + 1}`}
-                        className='w-24 h-24 rounded-lg object-cover border border-neutral-200 cursor-pointer hover:opacity-80 transition-opacity'
-                        onClick={() => setLightbox({ items: media, index: i })}
-                      />
-                    ))}
+                    {media.map((m, i) => {
+                      const isVideo = m.url?.match(/\.(mp4|webm|mov|avi)$/i) || m.mime_type?.startsWith?.('video/')
+                      return isVideo ? (
+                        <div
+                          key={m.uuid || i}
+                          className='relative w-24 h-24 rounded-lg overflow-hidden border border-neutral-200 cursor-pointer hover:opacity-80 transition-opacity bg-black'
+                          onClick={() => setLightbox({ items: media, index: i })}
+                        >
+                          <video src={m.url} className='w-full h-full object-cover' muted preload='metadata' />
+                          <div className='absolute inset-0 flex items-center justify-center bg-black/30'>
+                            <svg width='24' height='24' viewBox='0 0 24 24' fill='white'><polygon points='5 3 19 12 5 21 5 3' /></svg>
+                          </div>
+                        </div>
+                      ) : (
+                        <img
+                          key={m.uuid || i}
+                          src={m.url}
+                          alt={`Review media ${i + 1}`}
+                          className='w-24 h-24 rounded-lg object-cover border border-neutral-200 cursor-pointer hover:opacity-80 transition-opacity'
+                          onClick={() => setLightbox({ items: media, index: i })}
+                        />
+                      )
+                    })}
                   </div>
                 </div>
               )}
