@@ -218,8 +218,8 @@ export default function CreateAdPage () {
       await createAd(ENDPOINTS.ads.list, formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       })
-      showToast({ title: 'Ad created successfully', variant: 'success' })
-      router.push('/ads')
+      showToast({ title: 'Ad created successfully', description: 'Your ad is now pending review.', variant: 'success' })
+      router.push('/ads?tab=for_review')
     } catch (err) {
       if (err?.errors) {
         setErrors(err.errors)
