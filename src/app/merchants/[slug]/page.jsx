@@ -869,10 +869,10 @@ function ReviewsTab ({ merchantId, showToast }) {
     if (!merchantId) return
     let cancelled = false
     setLoading(true)
-    api.get(ENDPOINTS.bticketReviews.byMerchant(merchantId))
+    api.get(ENDPOINTS.storeReviews.list, { params: { 'filter[merchant_id]': merchantId, 'page[size]': 50 } })
       .then(res => {
         if (cancelled) return
-        const raw = res?.data?.data || res?.data || []
+        const raw = res?.data || []
         const items = Array.isArray(raw) ? raw : []
         setReviews(items.map(item => item.attributes ? { id: item.id, ...item.attributes } : item))
       })
@@ -1055,7 +1055,7 @@ export default function MerchantDetailPage () {
   const { slug } = useParams()
   const router = useRouter()
   const { toast, showToast, dismissToast } = useToast()
-  const { data: merchant, isLoading, mutate } = useDetail(ENDPOINTS.merchants.detail, slug)
+  const { data: merchant, isLoading, mutate } = useDetail(ENDPOINTS.merchants.detail, slug, { include: 'generalFilters,businessOrganization,address,lineOfBusiness' })
   const { permissions, isHydrated } = useAuthStore()
   const canEdit = !isHydrated || permissions.includes('merchant.update')
   const canDelete = !isHydrated || permissions.includes('merchant.delete')
@@ -1215,15 +1215,28 @@ export default function MerchantDetailPage () {
           </button>
 
           <div className='flex items-start justify-between mb-7 gap-4'>
-            <div className='flex flex-col gap-2'>
-              <h1 className='font-display text-[26px] font-bold text-neutral-900 leading-tight'>{merchant?.name ?? '—'}</h1>
-              <div className='flex items-center gap-2.5 flex-wrap'>
-                <StatusBadge status={merchant?.status ?? 'inactive'} />
-                <span className='text-[12px] text-neutral-500'>ID: {merchant?.code ?? '—'}</span>
-                <span className='text-neutral-300 text-[12px]'>·</span>
-                <span className='text-[12px] text-neutral-500'>Registered {merchant?.created_at ? new Date(merchant.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '—'}</span>
-                <span className='text-neutral-300 text-[12px]'>·</span>
-                <span className='text-[12px] text-neutral-500'>{merchant?.line_of_business_name ?? '—'}</span>
+            <div className='flex items-start gap-4'>
+              {(merchant?.businessOrganization?.logo_url || merchant?.logo_url) ? (
+                <img
+                  src={merchant?.businessOrganization?.logo_url || merchant?.logo_url}
+                  alt={merchant?.businessOrganization?.name || merchant?.name}
+                  className='w-14 h-14 rounded-xl object-cover border border-neutral-200 flex-shrink-0'
+                />
+              ) : (
+                <div className='w-14 h-14 rounded-xl bg-brand-50 border border-neutral-200 flex items-center justify-center flex-shrink-0'>
+                  <span className='text-[18px] font-bold text-brand-600'>{(merchant?.name || '?').charAt(0).toUpperCase()}</span>
+                </div>
+              )}
+              <div className='flex flex-col gap-2'>
+                <h1 className='font-display text-[26px] font-bold text-neutral-900 leading-tight'>{merchant?.name ?? '—'}</h1>
+                <div className='flex items-center gap-2.5 flex-wrap'>
+                  <StatusBadge status={merchant?.status ?? 'inactive'} />
+                  <span className='text-[12px] text-neutral-500'>ID: {merchant?.code ?? '—'}</span>
+                  <span className='text-neutral-300 text-[12px]'>·</span>
+                  <span className='text-[12px] text-neutral-500'>Registered {merchant?.created_at ? new Date(merchant.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '—'}</span>
+                  <span className='text-neutral-300 text-[12px]'>·</span>
+                  <span className='text-[12px] text-neutral-500'>{merchant?.line_of_business_name ?? '—'}</span>
+                </div>
               </div>
             </div>
             <div className='flex items-center gap-2 flex-shrink-0'>
@@ -1306,13 +1319,37 @@ export default function MerchantDetailPage () {
                 <FieldGroup label='Business Name' value={merchant?.name} />
                 <FieldGroup label='Registration Number' value={merchant?.registration_no} mono />
                 <FieldGroup label='Line of Business' value={merchant?.line_of_business_name} />
-                <FieldGroup label='Business Organization' value={merchant?.business_organization_name} />
+                <div>
+                  <div className='text-[12px] font-medium text-neutral-500 mb-1.5'>Business Organization</div>
+                  <div className='flex items-center gap-2.5'>
+                    {merchant?.businessOrganization?.logo_url && (
+                      <img
+                        src={merchant.businessOrganization.logo_url}
+                        alt={merchant?.business_organization_name || 'Organization'}
+                        className='w-8 h-8 rounded-md object-cover border border-neutral-200 flex-shrink-0'
+                      />
+                    )}
+                    <span className='text-[13px] text-neutral-800'>{merchant?.business_organization_name || '—'}</span>
+                  </div>
+                </div>
                 <FieldGroup label='Branch' value={merchant?.branch} />
                 <FieldGroup label='TIN Number' value={merchant?.tin_number} mono />
                 <FieldGroup label='Store Code' value={merchant?.code} mono />
                 <FieldGroup label='Description' value={merchant?.description} full />
                 <FieldGroup label='Store Link' value={merchant?.store_link} />
                 <FieldGroup label='URL Slug' value={merchant?.slug} mono />
+                {merchant?.generalFilters?.length > 0 && (
+                  <div className='col-span-2 pt-2'>
+                    <div className='text-[12px] font-medium text-neutral-500 mb-2'>General Filters</div>
+                    <div className='flex flex-wrap gap-2'>
+                      {merchant.generalFilters.map((filter) => (
+                        <span key={filter.id} className='inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-medium bg-brand-50 text-brand-700 border border-brand-200'>
+                          {filter.name}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
