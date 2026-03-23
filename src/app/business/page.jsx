@@ -76,11 +76,17 @@ function OrgCard({ org, index, onEdit, onView, onToggleStatus }) {
         <StatusBadge status={org.status} />
       </div>
 
-      {org.description && (
-        <div className="px-4 pb-3">
-          <p className="text-[12px] text-neutral-500 line-clamp-2">{org.description}</p>
+      <div className="px-4 pb-3 flex items-center gap-3">
+        {org.description && (
+          <p className="text-[12px] text-neutral-500 line-clamp-2 flex-1">{org.description}</p>
+        )}
+        {!org.description && <div className="flex-1" />}
+        <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-neutral-50 border border-neutral-100 flex-shrink-0">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="text-neutral-400"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></svg>
+          <span className="text-[12px] font-semibold text-neutral-700">{org.merchants_count ?? 0}</span>
+          <span className="text-[11px] text-neutral-400">merchants</span>
         </div>
-      )}
+      </div>
 
       <div className="px-4 py-3 border-t border-neutral-100 flex items-center justify-between">
         <div className="flex items-center gap-1.5 text-[12px] text-neutral-400">
@@ -336,6 +342,7 @@ export default function BusinessManagementPage() {
   const [typeFilter] = useQueryState('type', parseAsString.withDefault(''))
   const [statusFilter, setStatusFilter] = useQueryState('status', parseAsString.withDefault(''))
   const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1))
+  const [sortBy, setSortBy] = useQueryState('sort', parseAsString.withDefault('-created_at'))
   const [view, setView] = useQueryState('view', parseAsString.withDefault('cards'))
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editOrg, setEditOrg] = useState(null)
@@ -344,10 +351,10 @@ export default function BusinessManagementPage() {
   const { toast, showToast, dismissToast } = useToast()
   const debouncedSearch = useDebouncedValue(search, 300)
 
-  const { data: apiData, meta, isLoading, error, refresh } = useList(ENDPOINTS.business.list, {
+  const { data: apiData, meta, isLoading, isFirstLoad, error, refresh } = useList(ENDPOINTS.business.list, {
     params: {
       page,
-      sort: '-created_at',
+      sort: sortBy || '-created_at',
       'filter[q]': debouncedSearch || undefined,
       'filter[status]': statusFilter || undefined
     }
@@ -384,7 +391,7 @@ export default function BusinessManagementPage() {
     setSheetOpen(true)
   }
 
-  if (isLoading) {
+  if (isFirstLoad) {
     return (
       <AppLayout breadcrumbs={['Configuration', 'Business Management']}>
         <PageSkeleton />
@@ -484,6 +491,19 @@ export default function BusinessManagementPage() {
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
           </select>
+          <select
+            value={sortBy}
+            onChange={(e) => { setSortBy(e.target.value || null); setPage(null) }}
+            className="bg-surface-base border border-neutral-200 rounded-lg px-3 py-2 text-[13px] text-neutral-700 outline-none focus:border-action cursor-pointer"
+            aria-label="Sort by"
+          >
+            <option value="-created_at">Newest first</option>
+            <option value="created_at">Oldest first</option>
+            <option value="name">Name A-Z</option>
+            <option value="-name">Name Z-A</option>
+            <option value="merchants_count">Merchants: Low to High</option>
+            <option value="-merchants_count">Merchants: High to Low</option>
+          </select>
           <div className="ml-auto flex items-center gap-1 bg-neutral-100 rounded-lg p-[3px]">
             <button
               onClick={() => setView('cards')}
@@ -541,6 +561,12 @@ export default function BusinessManagementPage() {
                 header: 'Description',
                 render: (org) => (
                   <span className='text-[12px] text-neutral-500 line-clamp-1'>{org.description || '—'}</span>
+                )
+              },
+              {
+                header: 'Merchants',
+                render: (org) => (
+                  <span className='text-[13px] font-semibold text-neutral-800'>{org.merchants_count ?? 0}</span>
                 )
               },
               {
