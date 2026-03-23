@@ -12,6 +12,56 @@ import useAuthStore from '@/stores/authStore'
 import api from '@/lib/api'
 import { ENDPOINTS } from '@/lib/endpoints'
 
+function MediaLightbox ({ items, initialIndex, onClose }) {
+  const [index, setIndex] = useState(initialIndex || 0)
+  const current = items[index]
+  const isVideo = current?.url?.match?.(/\.(mp4|webm|mov)$/i)
+
+  useEffect(() => {
+    function handleKey (e) {
+      if (e.key === 'Escape') onClose()
+      if (e.key === 'ArrowRight' && index < items.length - 1) setIndex(i => i + 1)
+      if (e.key === 'ArrowLeft' && index > 0) setIndex(i => i - 1)
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [index, items.length, onClose])
+
+  return (
+    <div className='fixed inset-0 z-[70] flex items-center justify-center bg-black/80' onClick={onClose}>
+      <div className='relative max-w-[90vw] max-h-[90vh]' onClick={e => e.stopPropagation()}>
+        {isVideo ? (
+          <video src={current.url} controls autoPlay className='max-w-[90vw] max-h-[85vh] rounded-lg' />
+        ) : (
+          <img src={current.url} alt='' className='max-w-[90vw] max-h-[85vh] rounded-lg object-contain' />
+        )}
+
+        <button onClick={onClose} className='absolute -top-3 -right-3 w-8 h-8 rounded-full bg-white shadow-lg flex items-center justify-center text-neutral-600 hover:text-neutral-900 cursor-pointer border-none text-[16px] font-bold'>
+          ×
+        </button>
+
+        {items.length > 1 && (
+          <>
+            {index > 0 && (
+              <button onClick={() => setIndex(i => i - 1)} className='absolute left-[-48px] top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 shadow flex items-center justify-center cursor-pointer border-none'>
+                <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><polyline points='15 18 9 12 15 6' /></svg>
+              </button>
+            )}
+            {index < items.length - 1 && (
+              <button onClick={() => setIndex(i => i + 1)} className='absolute right-[-48px] top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 shadow flex items-center justify-center cursor-pointer border-none'>
+                <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5'><polyline points='9 18 15 12 9 6' /></svg>
+              </button>
+            )}
+            <div className='absolute bottom-[-32px] left-1/2 -translate-x-1/2 text-[12px] text-white/70 font-medium'>
+              {index + 1} / {items.length}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function StarRating ({ rating, size = 16 }) {
   return (
     <div className='flex items-center gap-0.5'>
@@ -69,6 +119,8 @@ export default function StoreReviewDetailPage () {
     window.addEventListener('beforeunload', handleBeforeUnload)
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
   }, [replyText, replyImages])
+
+  const [lightbox, setLightbox] = useState(null)
 
   const { data: raw, isLoading, mutate } = useSWR(
     id ? `${ENDPOINTS.storeReviews.detail(id)}?include=customer,merchant,comment` : null
@@ -195,7 +247,8 @@ export default function StoreReviewDetailPage () {
                         key={m.uuid || i}
                         src={m.url}
                         alt={`Review photo ${i + 1}`}
-                        className='w-24 h-24 rounded-lg object-cover border border-neutral-200'
+                        className='w-24 h-24 rounded-lg object-cover border border-neutral-200 cursor-pointer hover:opacity-80 transition-opacity'
+                        onClick={() => setLightbox({ items: media, index: i })}
                       />
                     ))}
                   </div>
@@ -264,7 +317,8 @@ export default function StoreReviewDetailPage () {
                         key={img.uuid || i}
                         src={img.url}
                         alt={`Reply photo ${i + 1}`}
-                        className='w-24 h-24 rounded-lg object-cover border border-brand-200'
+                        className='w-24 h-24 rounded-lg object-cover border border-brand-200 cursor-pointer hover:opacity-80 transition-opacity'
+                        onClick={() => setLightbox({ items: commentAttrs.images, index: i })}
                       />
                     ))}
                   </div>
@@ -346,6 +400,14 @@ export default function StoreReviewDetailPage () {
           </div>
         )}
       </div>
+
+      {lightbox && (
+        <MediaLightbox
+          items={lightbox.items}
+          initialIndex={lightbox.index}
+          onClose={() => setLightbox(null)}
+        />
+      )}
     </AppLayout>
   )
 }
