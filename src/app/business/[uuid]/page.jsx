@@ -11,7 +11,6 @@ import FormField from '@/components/ui/FormField'
 import Input from '@/components/ui/Input'
 import Toast from '@/components/ui/Toast'
 import useDetail from '@/hooks/useDetail'
-import useList from '@/hooks/useList'
 import useToast from '@/hooks/useToast'
 import { ENDPOINTS } from '@/lib/endpoints'
 import api from '@/lib/api'
@@ -292,7 +291,20 @@ function DeleteDialog ({ open, onClose, org, onDeleted, showToast }) {
 }
 
 function MerchantsList ({ orgUuid, router }) {
-  const { data: merchants, isLoading } = useList(ENDPOINTS.business.merchants(orgUuid))
+  const [merchants, setMerchants] = useState([])
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    if (!orgUuid) return
+    setIsLoading(true)
+    api.get(ENDPOINTS.business.merchants(orgUuid))
+      .then(res => {
+        const list = res?.data?.data || res?.data || []
+        setMerchants(list)
+      })
+      .catch(() => setMerchants([]))
+      .finally(() => setIsLoading(false))
+  }, [orgUuid])
 
   return (
     <div className='bg-white border border-neutral-200 rounded-xl shadow-sm mt-6'>
@@ -323,8 +335,8 @@ function MerchantsList ({ orgUuid, router }) {
               onClick={() => router.push(`/merchants/${merchant.slug || merchant.uuid}`)}
               className='flex items-center gap-4 px-6 py-3.5 hover:bg-neutral-50 transition-colors cursor-pointer'
             >
-              {merchant.logo_url ? (
-                <img src={merchant.logo_url} alt={merchant.name} className='w-9 h-9 rounded-lg object-cover border border-neutral-200 flex-shrink-0' />
+              {(merchant.logo_url || merchant.logo) ? (
+                <img src={merchant.logo_url || merchant.logo} alt={merchant.name} className='w-9 h-9 rounded-lg object-cover border border-neutral-200 flex-shrink-0' />
               ) : (
                 <div className='w-9 h-9 rounded-lg bg-action-light flex items-center justify-center flex-shrink-0'>
                   <span className='text-[12px] font-bold text-action'>{(merchant.name || '?').charAt(0).toUpperCase()}</span>
