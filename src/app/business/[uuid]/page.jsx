@@ -12,6 +12,7 @@ import Input from '@/components/ui/Input'
 import Toast from '@/components/ui/Toast'
 import useDetail from '@/hooks/useDetail'
 import useToast from '@/hooks/useToast'
+import ActivityTimeline from '@/components/ui/ActivityTimeline'
 import { ENDPOINTS } from '@/lib/endpoints'
 import api from '@/lib/api'
 
@@ -558,13 +559,8 @@ export default function BusinessOrganizationDetailPage () {
             )}
 
             <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm'>
-              <div className='text-[14px] font-semibold text-neutral-900 mb-4 font-display'>Audit Info</div>
-              <div className='flex flex-col gap-3'>
-                <FieldGroup label='Created By' value={org?.created_by} />
-                <FieldGroup label='Created At' value={org?.created_at} />
-                <FieldGroup label='Last Updated By' value={org?.updated_by} />
-                <FieldGroup label='Last Updated At' value={org?.updated_at} />
-              </div>
+              <div className='text-[14px] font-semibold text-neutral-900 mb-4 font-display'>Activity History</div>
+              <ActivityTimeline modelType='business-organization' modelId={uuid} maxItems={10} />
             </div>
           </div>
         </div>
