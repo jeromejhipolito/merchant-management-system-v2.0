@@ -8,6 +8,7 @@ import PageSkeleton from '@/components/ui/PageSkeleton'
 import Button from '@/components/ui/Button'
 import Toast from '@/components/ui/Toast'
 import useDetail from '@/hooks/useDetail'
+import { mutate } from 'swr'
 import useMutation from '@/hooks/useMutation'
 import useToast from '@/hooks/useToast'
 import useAuthStore from '@/stores/authStore'
@@ -61,6 +62,7 @@ export default function AdDetailPage () {
       setRemarksModal(null)
       setRemarks('')
       await refreshAd()
+      mutate(ENDPOINTS.activityLogs.forModel('ads', id))
     } catch (err) {
       showToast({ title: 'Failed to update status', description: err?.message || 'Please try again.', variant: 'error' })
     } finally {
