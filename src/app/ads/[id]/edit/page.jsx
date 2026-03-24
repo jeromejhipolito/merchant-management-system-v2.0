@@ -76,8 +76,6 @@ export default function EditAdPage () {
     promotion_id: '',
     start_date: '',
     end_date: '',
-    daily_budget: '',
-    total_budget: '',
     i_understand: false,
   })
   const [banner, setBanner] = useState(null)
@@ -145,8 +143,6 @@ export default function EditAdPage () {
       promotion_id: promotionId ? String(promotionId) : '',
       start_date: formatDateForInput(rawAd.start_date),
       end_date: formatDateForInput(rawAd.end_date),
-      daily_budget: '',
-      total_budget: '',
       i_understand: !!rawAd.i_understand,
     })
     setInitialized(true)
@@ -249,8 +245,6 @@ export default function EditAdPage () {
     if (form.link_type) formData.append('link_type', form.link_type)
     if (form.link_type === 'outside_link' && form.outside_link) formData.append('outside_link', form.outside_link)
     if (form.link_type === 'coupon_link' && form.promotion_id) formData.append('promotion_id', form.promotion_id)
-    if (form.daily_budget) formData.append('daily_budget', form.daily_budget)
-    if (form.total_budget) formData.append('total_budget', form.total_budget)
     if (banner) formData.append('banner', banner)
 
     try {
@@ -394,24 +388,6 @@ export default function EditAdPage () {
                   />
                 </FormField>
               </FormRow>
-              <FormRow cols={2}>
-                <FormField label='Daily Budget' error={errors.daily_budget}>
-                  <TextInput
-                    type='number'
-                    placeholder='0.00'
-                    value={form.daily_budget}
-                    onChange={(e) => updateField('daily_budget', e.target.value)}
-                  />
-                </FormField>
-                <FormField label='Total Budget' error={errors.total_budget}>
-                  <TextInput
-                    type='number'
-                    placeholder='0.00'
-                    value={form.total_budget}
-                    onChange={(e) => updateField('total_budget', e.target.value)}
-                  />
-                </FormField>
-              </FormRow>
             </FormCard>
 
             <FormCard
@@ -467,8 +443,6 @@ export default function EditAdPage () {
               placementName={selectedLocation?.name}
               startDate={form.start_date}
               endDate={form.end_date}
-              dailyBudget={form.daily_budget}
-              totalBudget={form.total_budget}
             />
             <PlacementGuide locations={allLocations} />
           </div>

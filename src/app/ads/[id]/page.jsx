@@ -231,9 +231,9 @@ export default function AdDetailPage () {
               </>
             )}
             {!isInactive && canUpdateStatus && attrs.status === 'paused' && (
-              <Button variant='action' onClick={() => handleStatusUpdate('continue')} disabled={!!statusLoading}>
+              <Button variant='action' onClick={() => handleStatusUpdate('running')} disabled={!!statusLoading}>
                 <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='mr-1.5'><polyline points='20 6 9 17 4 12' /></svg>
-                {statusLoading === 'continue' ? 'Activating...' : 'Activate'}
+                {statusLoading === 'running' ? 'Activating...' : 'Activate'}
               </Button>
             )}
             {!isInactive && canEdit && (
@@ -346,7 +346,7 @@ export default function AdDetailPage () {
 
             <div className='bg-white border border-neutral-200 rounded-xl p-6 shadow-sm'>
               <div className='text-[14px] font-semibold text-neutral-900 mb-4 font-display'>Activity History</div>
-              <ActivityTimeline modelType='ad' modelId={id} maxItems={10} />
+              <ActivityTimeline modelType='ads' modelId={id} maxItems={10} />
             </div>
           </div>
         </div>

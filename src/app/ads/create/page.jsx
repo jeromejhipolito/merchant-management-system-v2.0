@@ -59,8 +59,6 @@ export default function CreateAdPage () {
     promotion_id: '',
     start_date: '',
     end_date: '',
-    daily_budget: '',
-    total_budget: '',
     i_understand: false,
   })
   const [banner, setBanner] = useState(null)
@@ -209,8 +207,6 @@ export default function CreateAdPage () {
     if (form.link_type) formData.append('link_type', form.link_type)
     if (form.link_type === 'outside_link' && form.outside_link) formData.append('outside_link', form.outside_link)
     if (form.link_type === 'coupon_link' && form.promotion_id) formData.append('promotion_id', form.promotion_id)
-    if (form.daily_budget) formData.append('daily_budget', form.daily_budget)
-    if (form.total_budget) formData.append('total_budget', form.total_budget)
     if (banner) formData.append('banner', banner)
 
     try {
@@ -357,41 +353,6 @@ export default function CreateAdPage () {
                   />
                 </FormField>
               </FormRow>
-              <FormRow cols={2}>
-                <FormField label='Daily Budget' error={errors.daily_budget}>
-                  <TextInput
-                    type='number'
-                    placeholder='0.00'
-                    value={form.daily_budget}
-                    onChange={(e) => updateField('daily_budget', e.target.value)}
-                  />
-                </FormField>
-                <FormField label='Total Budget' error={errors.total_budget}>
-                  <TextInput
-                    type='number'
-                    placeholder='0.00'
-                    value={form.total_budget}
-                    onChange={(e) => updateField('total_budget', e.target.value)}
-                  />
-                </FormField>
-              </FormRow>
-              {form.start_date && form.end_date && form.daily_budget && (
-                <div className='mt-2 flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2'>
-                  <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='text-blue-500 flex-shrink-0'>
-                    <circle cx='12' cy='12' r='10' /><line x1='12' y1='16' x2='12' y2='12' /><line x1='12' y1='8' x2='12.01' y2='8' />
-                  </svg>
-                  <span className='text-[11px] text-blue-700'>
-                    Estimated total: &#x20B1;{(() => {
-                      const days = Math.ceil((new Date(form.end_date) - new Date(form.start_date)) / (1000 * 60 * 60 * 24))
-                      return days > 0 ? (days * Number(form.daily_budget)).toLocaleString('en-PH', { minimumFractionDigits: 2 }) : '0.00'
-                    })()}
-                    {' '}({(() => {
-                      const days = Math.ceil((new Date(form.end_date) - new Date(form.start_date)) / (1000 * 60 * 60 * 24))
-                      return days > 0 ? `${days} days` : '0 days'
-                    })()})
-                  </span>
-                </div>
-              )}
             </FormCard>
 
             <FormCard
@@ -446,8 +407,6 @@ export default function CreateAdPage () {
               placementName={selectedLocation?.name}
               startDate={form.start_date}
               endDate={form.end_date}
-              dailyBudget={form.daily_budget}
-              totalBudget={form.total_budget}
             />
             <PlacementGuide locations={allLocations} />
           </div>
